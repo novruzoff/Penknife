@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import PenknifeCore
 
 @main
 struct PenknifeApp: App {

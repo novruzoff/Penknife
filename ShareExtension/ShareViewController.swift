@@ -7,6 +7,7 @@
 
 import UIKit
 import Social
+import PenknifeCore
 
 class ShareViewController: SLComposeServiceViewController {
 

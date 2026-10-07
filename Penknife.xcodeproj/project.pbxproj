@@ -8,6 +8,8 @@
 
 /* Begin PBXBuildFile section */
 		CD30C6BD3074A70400439932 /* ShareExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = CD30C6B33074A70400439932 /* ShareExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		CD6FCE913075F9D400D76420 /* PenknifeCore in Frameworks */ = {isa = PBXBuildFile; productRef = CD6FCE903075F9D400D76420 /* PenknifeCore */; };
+		CD6FCE943075F9E500D76420 /* PenknifeCore in Frameworks */ = {isa = PBXBuildFile; productRef = CD6FCE933075F9E500D76420 /* PenknifeCore */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -93,6 +95,7 @@
 		CD30C6843074A6A000439932 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			files = (
+				CD6FCE913075F9D400D76420 /* PenknifeCore in Frameworks */,
 			);
 		};
 		CD30C6913074A6A100439932 /* Frameworks */ = {
@@ -108,6 +111,7 @@
 		CD30C6B03074A70400439932 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			files = (
+				CD6FCE943075F9E500D76420 /* PenknifeCore in Frameworks */,
 			);
 		};
 /* End PBXFrameworksBuildPhase section */
@@ -120,6 +124,7 @@
 				CD30C6973074A6A100439932 /* PenknifeTests */,
 				CD30C6A13074A6A100439932 /* PenknifeUITests */,
 				CD30C6B43074A70400439932 /* ShareExtension */,
+				CD6FCE923075F9E500D76420 /* Frameworks */,
 				CD30C6883074A6A000439932 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -133,6 +138,13 @@
 				CD30C6B33074A70400439932 /* ShareExtension.appex */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		CD6FCE923075F9E500D76420 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			name = Frameworks;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -156,6 +168,9 @@
 				CD30C6893074A6A000439932 /* Penknife */,
 			);
 			name = Penknife;
+			packageProductDependencies = (
+				CD6FCE903075F9D400D76420 /* PenknifeCore */,
+			);
 			productName = Penknife;
 			productReference = CD30C6873074A6A000439932 /* Penknife.app */;
 			productType = "com.apple.product-type.application";
@@ -216,6 +231,9 @@
 				CD30C6B43074A70400439932 /* ShareExtension */,
 			);
 			name = ShareExtension;
+			packageProductDependencies = (
+				CD6FCE933075F9E500D76420 /* PenknifeCore */,
+			);
 			productName = ShareExtension;
 			productReference = CD30C6B33074A70400439932 /* ShareExtension.appex */;
 			productType = "com.apple.product-type.app-extension";
@@ -255,6 +273,9 @@
 			);
 			mainGroup = CD30C67E3074A6A000439932;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				CD6FCE8F3075F9D400D76420 /* XCLocalSwiftPackageReference "Packages/PenknifeKit" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = CD30C6883074A6A000439932 /* Products */;
 			projectDirPath = "";
@@ -728,6 +749,25 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		CD6FCE8F3075F9D400D76420 /* XCLocalSwiftPackageReference "Packages/PenknifeKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/PenknifeKit;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		CD6FCE903075F9D400D76420 /* PenknifeCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = PenknifeCore;
+		};
+		CD6FCE933075F9E500D76420 /* PenknifeCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = CD6FCE8F3075F9D400D76420 /* XCLocalSwiftPackageReference "Packages/PenknifeKit" */;
+			productName = PenknifeCore;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = CD30C67F3074A6A000439932 /* Project object */;
 	validationLevel = 1;
