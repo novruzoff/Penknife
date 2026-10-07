@@ -2,6 +2,12 @@
 
 import PackageDescription
 
+let swiftSettings: [SwiftSetting] = [
+    .swiftLanguageMode(.v6),
+    .enableUpcomingFeature("NonisolatedNonsendingByDefault"),
+    .enableUpcomingFeature("InferIsolatedConformances"),
+]
+
 let package = Package(
     name: "PenknifeKit",
     platforms: [.iOS(.v26)],
@@ -12,21 +18,13 @@ let package = Package(
         .target(
             name: "PenknifeCore",
             path: "Sources/PenknifeCore",
-            swiftSettings: [
-                .swiftLanguageMode(.v6),
-                .enableUpcomingFeature("NonisolatedNonsendingByDefault"),
-                .enableUpcomingFeature("InferIsolatedConformances"),
-            ]
+            swiftSettings: swiftSettings
         ),
         .testTarget(
             name: "PenknifeCoreTests",
             dependencies: ["PenknifeCore"],
             path: "Tests/PenknifeCoreTests",
-            swiftSettings: [
-                .swiftLanguageMode(.v6),
-                .enableUpcomingFeature("NonisolatedNonsendingByDefault"),
-                .enableUpcomingFeature("InferIsolatedConformances"),
-            ]
+            swiftSettings: swiftSettings
         ),
     ]
 )
