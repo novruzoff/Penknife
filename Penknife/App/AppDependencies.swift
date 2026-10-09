@@ -5,6 +5,8 @@
 
 import SwiftUI
 import PenknifeCore
+import PenknifeTools
+import LinkCleaner
 
 /// The app's shared, long-lived dependencies, built once at launch and
 /// handed to the view hierarchy through the SwiftUI environment.
@@ -21,10 +23,10 @@ struct AppDependencies {
     /// misconfigured, not that the user did something wrong, so both stop
     /// the app immediately with a message naming the cause.
     static func live() -> AppDependencies {
-        // No tools exist yet; engines are added here as they are built.
+        // Every shipped tool is listed in ToolCatalog.
         let registry: ToolRegistry
         do {
-            registry = try ToolRegistry([])
+            registry = try ToolRegistry(ToolCatalog.engines)
         } catch ToolRegistryError.duplicateID(let id) {
             fatalError("Two tool engines are registered with the same ID '\(id.rawValue)'.")
         } catch {
@@ -83,20 +85,25 @@ extension View {
 
 extension AppDependencies {
     /// Dependencies for previews: an empty registry and settings backed by
-    /// the standard defaults, so previews never need the App Group.
+    /// a dedicated suite, so previews never need the App Group and never
+    /// write to the app's own defaults.
     static var preview: AppDependencies {
-        AppDependencies(
+        guard let defaults = UserDefaults(suiteName: "penknife.previews") else {
+            fatalError("The 'penknife.previews' defaults suite could not be created.")
+        }
+        return AppDependencies(
             registry: .empty,
-            settings: ObservableSettings(store: SettingsStore(defaults: .standard))
+            settings: ObservableSettings(store: SettingsStore(defaults: defaults))
         )
     }
 
-    /// Preview dependencies with a few sample tools so list layouts can be
-    /// checked before any real tool exists.
+    /// Preview dependencies with a few sample tools plus the real Link
+    /// Cleaner, so list layouts can be checked with several categories.
     static var previewWithSampleTools: AppDependencies {
         let registry: ToolRegistry
         do {
             registry = try ToolRegistry([
+                LinkCleanerEngine(),
                 PreviewStripMetadataEngine(),
                 PreviewWordCountEngine(),
                 PreviewJSONFormatterEngine(),

@@ -72,14 +72,8 @@ struct ToolRow: View {
 extension View {
     /// Registers the destination for tool rows pushed by `ToolID`.
     func toolDestination() -> some View {
-        navigationDestination(for: ToolID.self) { _ in
-            // Placeholder: the real tool screen factory arrives with the
-            // first tool and will build the screen from the tool's ID.
-            ContentUnavailableView(
-                "Tool Unavailable",
-                systemImage: "wrench.and.screwdriver",
-                description: Text("This tool does not have a screen yet.")
-            )
+        navigationDestination(for: ToolID.self) { id in
+            ToolScreenFactory.screen(for: id)
         }
     }
 }

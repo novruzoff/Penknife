@@ -1,0 +1,13 @@
+import PenknifeCore
+import LinkCleaner
+
+/// The complete list of tools shipped in Penknife.
+///
+/// The app and the Share Extension build their ``ToolRegistry`` from this
+/// list, so a tool becomes available everywhere by being added here.
+public enum ToolCatalog {
+    /// Every tool engine, in registration order within each category.
+    public static let engines: [any ToolEngine] = [
+        LinkCleanerEngine(),
+    ]
+}

@@ -1,0 +1,40 @@
+//
+//  ToolScreenFactory.swift
+//  Penknife
+//
+
+import SwiftUI
+import PenknifeCore
+import LinkCleaner
+
+/// Maps a tool ID to the tool's in-app screen.
+enum ToolScreenFactory {
+    /// Returns the screen for the given tool, or a "Tool Unavailable" view
+    /// for IDs that have no screen. Each new tool adds one case here.
+    @MainActor
+    @ViewBuilder
+    static func screen(for id: ToolID) -> some View {
+        switch id {
+        case LinkCleanerEngine.descriptor.id:
+            LinkCleanerView()
+        default:
+            ContentUnavailableView(
+                "Tool Unavailable",
+                systemImage: "wrench.and.screwdriver",
+                description: Text("This tool does not have a screen yet.")
+            )
+        }
+    }
+}
+
+#Preview("Link Cleaner") {
+    NavigationStack {
+        ToolScreenFactory.screen(for: LinkCleanerEngine.descriptor.id)
+    }
+}
+
+#Preview("Unknown Tool") {
+    NavigationStack {
+        ToolScreenFactory.screen(for: "unknown")
+    }
+}

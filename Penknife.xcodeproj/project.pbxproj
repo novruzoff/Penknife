@@ -10,6 +10,7 @@
 		CD30C6BD3074A70400439932 /* ShareExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = CD30C6B33074A70400439932 /* ShareExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		CD6FCE913075F9D400D76420 /* PenknifeCore in Frameworks */ = {isa = PBXBuildFile; productRef = CD6FCE903075F9D400D76420 /* PenknifeCore */; };
 		CD6FCE943075F9E500D76420 /* PenknifeCore in Frameworks */ = {isa = PBXBuildFile; productRef = CD6FCE933075F9E500D76420 /* PenknifeCore */; };
+		CDADFD893078B52D00413192 /* PenknifeTools in Frameworks */ = {isa = PBXBuildFile; productRef = CDADFD883078B52D00413192 /* PenknifeTools */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -95,6 +96,7 @@
 		CD30C6843074A6A000439932 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			files = (
+				CDADFD893078B52D00413192 /* PenknifeTools in Frameworks */,
 				CD6FCE913075F9D400D76420 /* PenknifeCore in Frameworks */,
 			);
 		};
@@ -170,6 +172,7 @@
 			name = Penknife;
 			packageProductDependencies = (
 				CD6FCE903075F9D400D76420 /* PenknifeCore */,
+				CDADFD883078B52D00413192 /* PenknifeTools */,
 			);
 			productName = Penknife;
 			productReference = CD30C6873074A6A000439932 /* Penknife.app */;
@@ -766,6 +769,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = CD6FCE8F3075F9D400D76420 /* XCLocalSwiftPackageReference "Packages/PenknifeKit" */;
 			productName = PenknifeCore;
+		};
+		CDADFD883078B52D00413192 /* PenknifeTools */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = CD6FCE8F3075F9D400D76420 /* XCLocalSwiftPackageReference "Packages/PenknifeKit" */;
+			productName = PenknifeTools;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
