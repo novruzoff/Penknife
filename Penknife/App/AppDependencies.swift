@@ -1,0 +1,168 @@
+//
+//  AppDependencies.swift
+//  Penknife
+//
+
+import SwiftUI
+import PenknifeCore
+
+/// The app's shared, long-lived dependencies, built once at launch and
+/// handed to the view hierarchy through the SwiftUI environment.
+struct AppDependencies {
+    /// Every tool the app knows about, in display order.
+    let registry: ToolRegistry
+
+    /// Observable access to the settings shared with the Share Extension.
+    let settings: ObservableSettings
+
+    /// Builds the dependencies used by the running app.
+    ///
+    /// A missing App Group or a duplicate tool ID means the project is
+    /// misconfigured, not that the user did something wrong, so both stop
+    /// the app immediately with a message naming the cause.
+    static func live() -> AppDependencies {
+        // No tools exist yet; engines are added here as they are built.
+        let registry: ToolRegistry
+        do {
+            registry = try ToolRegistry([])
+        } catch ToolRegistryError.duplicateID(let id) {
+            fatalError("Two tool engines are registered with the same ID '\(id.rawValue)'.")
+        } catch {
+            fatalError("Failed to build the tool registry: \(error)")
+        }
+
+        // Settings live in the App Group suite so the Share Extension sees them.
+        let store: SettingsStore
+        do {
+            store = try SettingsStore.appGroup()
+        } catch {
+            fatalError(
+                "App Group '\(AppGroup.identifier)' is unavailable (\(error)). "
+                    + "Check the App Groups entitlement on the Penknife target."
+            )
+        }
+
+        return AppDependencies(
+            registry: registry,
+            settings: ObservableSettings(store: store)
+        )
+    }
+}
+
+extension ToolRegistry {
+    /// A registry with no tools, used as the environment default.
+    ///
+    /// An empty engine list cannot contain duplicates, so the throwing
+    /// initializer never fails here.
+    nonisolated static let empty: ToolRegistry = {
+        do {
+            return try ToolRegistry([])
+        } catch {
+            fatalError("An empty tool registry failed to build: \(error)")
+        }
+    }()
+}
+
+extension EnvironmentValues {
+    /// The tool registry views read to list, search and open tools.
+    @Entry var toolRegistry: ToolRegistry = .empty
+}
+
+extension View {
+    /// Injects the app's shared dependencies into this view hierarchy.
+    func appDependencies(_ dependencies: AppDependencies) -> some View {
+        self
+            .environment(\.toolRegistry, dependencies.registry)
+            .environment(dependencies.settings)
+    }
+}
+
+#if DEBUG
+
+// MARK: - Preview support
+
+extension AppDependencies {
+    /// Dependencies for previews: an empty registry and settings backed by
+    /// the standard defaults, so previews never need the App Group.
+    static var preview: AppDependencies {
+        AppDependencies(
+            registry: .empty,
+            settings: ObservableSettings(store: SettingsStore(defaults: .standard))
+        )
+    }
+
+    /// Preview dependencies with a few sample tools so list layouts can be
+    /// checked before any real tool exists.
+    static var previewWithSampleTools: AppDependencies {
+        let registry: ToolRegistry
+        do {
+            registry = try ToolRegistry([
+                PreviewStripMetadataEngine(),
+                PreviewWordCountEngine(),
+                PreviewJSONFormatterEngine(),
+            ])
+        } catch {
+            fatalError("Sample preview tools failed to register: \(error)")
+        }
+        return AppDependencies(registry: registry, settings: preview.settings)
+    }
+}
+
+/// Sample engine shown only in previews; it does no work.
+private nonisolated struct PreviewStripMetadataEngine: ToolEngine {
+    static let descriptor = ToolDescriptor(
+        id: "preview.stripMetadata",
+        title: "Strip Metadata",
+        summary: "Remove location and camera details from photos.",
+        systemImage: "eye.slash",
+        category: .privacy,
+        tier: .free,
+        hasInAppScreen: true,
+        share: nil,
+        hasAppIntent: false
+    )
+
+    func run(_ inputs: [ToolInput], options: ToolOptions, context: ToolContext) async throws -> ToolOutput {
+        .text("")
+    }
+}
+
+/// Sample engine shown only in previews; it does no work.
+private nonisolated struct PreviewWordCountEngine: ToolEngine {
+    static let descriptor = ToolDescriptor(
+        id: "preview.wordCount",
+        title: "Word Count",
+        summary: "Count words, characters and lines.",
+        systemImage: "textformat.123",
+        category: .text,
+        tier: .free,
+        hasInAppScreen: true,
+        share: nil,
+        hasAppIntent: false
+    )
+
+    func run(_ inputs: [ToolInput], options: ToolOptions, context: ToolContext) async throws -> ToolOutput {
+        .text("")
+    }
+}
+
+/// Sample engine shown only in previews; it does no work.
+private nonisolated struct PreviewJSONFormatterEngine: ToolEngine {
+    static let descriptor = ToolDescriptor(
+        id: "preview.jsonFormatter",
+        title: "JSON Formatter",
+        summary: "Pretty-print and validate JSON.",
+        systemImage: "curlybraces",
+        category: .developer,
+        tier: .free,
+        hasInAppScreen: true,
+        share: nil,
+        hasAppIntent: false
+    )
+
+    func run(_ inputs: [ToolInput], options: ToolOptions, context: ToolContext) async throws -> ToolOutput {
+        .text("")
+    }
+}
+
+#endif
