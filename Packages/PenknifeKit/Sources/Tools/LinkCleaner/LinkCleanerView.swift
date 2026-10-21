@@ -1,6 +1,4 @@
 import SwiftUI
-import UIKit
-import UniformTypeIdentifiers
 import PenknifeCore
 
 /// The in-app Link Cleaner screen: paste or type a link and get a clean
@@ -68,12 +66,7 @@ public struct LinkCleanerView: View {
                         .textSelection(.enabled)
 
                     Button {
-                        // Offer both the URL and plain-text forms so the
-                        // link pastes into apps that accept only one.
-                        UIPasteboard.general.setItems([[
-                            UTType.url.identifier: result.cleaned,
-                            UTType.plainText.identifier: result.cleaned.absoluteString,
-                        ]])
+                        LinkPasteboard.copy(result.cleaned)
                     } label: {
                         Label("Copy", systemImage: "doc.on.doc")
                     }

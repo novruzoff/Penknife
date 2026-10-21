@@ -6,26 +6,50 @@
 //
 
 import UIKit
-import Social
+import SwiftUI
 import PenknifeCore
+import PenknifeTools
+import LinkCleaner
 
-class ShareViewController: SLComposeServiceViewController {
+/// The Share Extension's principal class: loads the shared items and hosts
+/// the SwiftUI share interface.
+final class ShareViewController: UIViewController {
 
-    override func isContentValid() -> Bool {
-        // Do validation of contentText and/or NSExtensionContext attachments here
-        return true
+    override func viewDidLoad() {
+        super.viewDidLoad()
+
+        let session: ShareSession
+        do {
+            session = ShareSession(registry: try ToolRegistry(ToolCatalog.engines))
+        } catch {
+            session = ShareSession(state: .failed(message: error.localizedDescription))
+        }
+
+        let rootView = ShareRootView(
+            session: session,
+            onDone: { [weak self] in
+                self?.extensionContext?.completeRequest(returningItems: nil)
+            },
+            onCancel: { [weak self] in
+                self?.extensionContext?.cancelRequest(withError: CocoaError(.userCancelled))
+            }
+        )
+
+        let host = UIHostingController(rootView: rootView)
+        addChild(host)
+        host.view.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(host.view)
+        NSLayoutConstraint.activate([
+            host.view.topAnchor.constraint(equalTo: view.topAnchor),
+            host.view.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            host.view.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            host.view.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+        ])
+        host.didMove(toParent: self)
+
+        let context = extensionContext
+        Task {
+            await session.load(from: context)
+        }
     }
-
-    override func didSelectPost() {
-        // This is called after the user selects Post. Do the upload of contentText and/or NSExtensionContext attachments.
-    
-        // Inform the host that we're done, so it un-blocks its UI. Note: Alternatively you could call super's -didSelectPost, which will similarly complete the extension context.
-        self.extensionContext!.completeRequest(returningItems: [], completionHandler: nil)
-    }
-
-    override func configurationItems() -> [Any]! {
-        // To add configuration options via table cells at the bottom of the sheet, return an array of SLComposeSheetConfigurationItem here.
-        return []
-    }
-
 }

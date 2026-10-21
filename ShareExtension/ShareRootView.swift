@@ -1,0 +1,158 @@
+//
+//  ShareRootView.swift
+//  ShareExtension
+//
+
+import SwiftUI
+import PenknifeCore
+import LinkCleaner
+
+/// The root of the share sheet: shows the loading state, then the tool
+/// that handles the shared items, or a list when several tools can.
+struct ShareRootView: View {
+    let session: ShareSession
+    let onDone: () -> Void
+    let onCancel: () -> Void
+
+    var body: some View {
+        NavigationStack {
+            content
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Cancel", action: onCancel)
+                    }
+                }
+                .navigationDestination(for: ToolID.self) { id in
+                    if case .ready(let inputs, _) = session.state {
+                        ShareScreenFactory.screen(for: id, inputs: inputs, onDone: onDone)
+                    }
+                }
+        }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch session.state {
+        case .loading:
+            ProgressView()
+        case .unsupported:
+            unsupportedView
+        case .ready(_, let tools) where tools.isEmpty:
+            unsupportedView
+        case .failed(let message):
+            ContentUnavailableView(
+                "Couldn't Load Item",
+                systemImage: "exclamationmark.triangle",
+                description: Text(message)
+            )
+        case .ready(let inputs, let tools) where tools.count == 1:
+            ShareScreenFactory.screen(for: tools[0].id, inputs: inputs, onDone: onDone)
+        case .ready(_, let tools):
+            List(tools) { tool in
+                ShareToolRow(tool: tool)
+            }
+            .navigationTitle("Penknife")
+        }
+    }
+
+    private var unsupportedView: some View {
+        ContentUnavailableView(
+            "Can't Handle This Item",
+            systemImage: "square.and.arrow.up.trianglebadge.exclamationmark",
+            description: Text("Penknife can't handle this item yet.")
+        )
+    }
+}
+
+/// A single tool row, styled like the app's tool list: icon and title,
+/// with the summary underneath. Tapping it pushes the tool's share screen.
+private struct ShareToolRow: View {
+    let tool: ToolDescriptor
+
+    var body: some View {
+        NavigationLink(value: tool.id) {
+            Label {
+                VStack(alignment: .leading) {
+                    Text(tool.title)
+                    Text(tool.summary)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+            } icon: {
+                Image(systemName: tool.systemImage)
+            }
+        }
+    }
+}
+
+/// Maps a tool ID to the tool's share-sheet screen.
+enum ShareScreenFactory {
+    /// Returns the share screen for the given tool and inputs, or a
+    /// "Tool Unavailable" view when the tool has no share screen or the
+    /// inputs do not fit it. Each new tool adds one case here.
+    @MainActor
+    @ViewBuilder
+    static func screen(for id: ToolID, inputs: [ToolInput], onDone: @escaping () -> Void) -> some View {
+        switch (id, inputs.first) {
+        case (LinkCleanerEngine.descriptor.id, .url(let url)?):
+            LinkCleanerShareView(url: url, onDone: onDone)
+        default:
+            ContentUnavailableView(
+                "Tool Unavailable",
+                systemImage: "wrench.and.screwdriver",
+                description: Text("This tool can't be used from the share sheet yet.")
+            )
+        }
+    }
+}
+
+// MARK: - Previews
+
+private let sampleURL = URL(string: "https://www.example.com/article?id=42&utm_source=newsletter&fbclid=IwAR0abc")!
+
+private let sampleTools: [ToolDescriptor] = [
+    LinkCleanerEngine.descriptor,
+    ToolDescriptor(
+        id: "qrCode",
+        title: "QR Code",
+        summary: "Make a QR code for a link.",
+        systemImage: "qrcode",
+        category: .text,
+        tier: .free,
+        hasInAppScreen: true,
+        share: ShareCapability(acceptedKinds: [.url], maxItems: 1, weight: .light),
+        hasAppIntent: false
+    ),
+]
+
+#Preview("Loading") {
+    ShareRootView(session: ShareSession(), onDone: {}, onCancel: {})
+}
+
+#Preview("One Tool") {
+    ShareRootView(
+        session: ShareSession(state: .ready(inputs: [.url(sampleURL)], tools: [LinkCleanerEngine.descriptor])),
+        onDone: {},
+        onCancel: {}
+    )
+}
+
+#Preview("Several Tools") {
+    ShareRootView(
+        session: ShareSession(state: .ready(inputs: [.url(sampleURL)], tools: sampleTools)),
+        onDone: {},
+        onCancel: {}
+    )
+}
+
+#Preview("Unsupported") {
+    ShareRootView(session: ShareSession(state: .unsupported), onDone: {}, onCancel: {})
+}
+
+#Preview("Failed") {
+    ShareRootView(
+        session: ShareSession(state: .failed(message: "The item could not be read.")),
+        onDone: {},
+        onCancel: {}
+    )
+}
