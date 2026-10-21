@@ -1,5 +1,6 @@
 import PenknifeCore
 import LinkCleaner
+import TextTools
 
 /// The complete list of tools shipped in Penknife.
 ///
@@ -9,5 +10,6 @@ public enum ToolCatalog {
     /// Every tool engine, in registration order within each category.
     public static let engines: [any ToolEngine] = [
         LinkCleanerEngine(),
+        TextToolsEngine(),
     ]
 }

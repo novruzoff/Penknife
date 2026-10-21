@@ -13,7 +13,7 @@ let package = Package(
     platforms: [.iOS(.v26)],
     products: [
         .library(name: "PenknifeCore", targets: ["PenknifeCore"]),
-        .library(name: "PenknifeTools", targets: ["PenknifeTools", "LinkCleaner"]),
+        .library(name: "PenknifeTools", targets: ["PenknifeTools", "LinkCleaner", "TextTools"]),
     ],
     targets: [
         .target(
@@ -28,8 +28,14 @@ let package = Package(
             swiftSettings: swiftSettings
         ),
         .target(
+            name: "TextTools",
+            dependencies: ["PenknifeCore"],
+            path: "Sources/Tools/TextTools",
+            swiftSettings: swiftSettings
+        ),
+        .target(
             name: "PenknifeTools",
-            dependencies: ["PenknifeCore", "LinkCleaner"],
+            dependencies: ["PenknifeCore", "LinkCleaner", "TextTools"],
             path: "Sources/PenknifeTools",
             swiftSettings: swiftSettings
         ),
@@ -43,6 +49,12 @@ let package = Package(
             name: "LinkCleanerTests",
             dependencies: ["LinkCleaner", "PenknifeTools", "PenknifeCore"],
             path: "Tests/LinkCleanerTests",
+            swiftSettings: swiftSettings
+        ),
+        .testTarget(
+            name: "TextToolsTests",
+            dependencies: ["TextTools", "PenknifeTools", "PenknifeCore"],
+            path: "Tests/TextToolsTests",
             swiftSettings: swiftSettings
         ),
     ]
