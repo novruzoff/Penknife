@@ -1,5 +1,6 @@
 import SwiftUI
 import PenknifeCore
+import PenknifeUI
 
 /// The in-app Link Cleaner screen: paste or type a link and get a clean
 /// copy, updated live as the text changes.
@@ -65,12 +66,7 @@ public struct LinkCleanerView: View {
                     Text(result.cleaned.absoluteString)
                         .textSelection(.enabled)
 
-                    Button {
-                        LinkPasteboard.copy(result.cleaned)
-                    } label: {
-                        Label("Copy", systemImage: "doc.on.doc")
-                    }
-                    .accessibilityLabel("Copy clean link")
+                    CopyButton(url: result.cleaned, accessibilityLabel: "Copy clean link")
 
                     ShareLink(item: result.cleaned) {
                         Label("Share", systemImage: "square.and.arrow.up")

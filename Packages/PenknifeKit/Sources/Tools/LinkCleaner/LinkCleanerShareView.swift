@@ -1,5 +1,6 @@
 import SwiftUI
 import PenknifeCore
+import PenknifeUI
 
 /// The Link Cleaner screen shown in the share sheet: the cleaned version
 /// of a shared link, ready to copy without leaving the host app.
@@ -24,12 +25,7 @@ public struct LinkCleanerShareView: View {
                 Text(result.cleaned.absoluteString)
                     .textSelection(.enabled)
 
-                Button {
-                    LinkPasteboard.copy(result.cleaned)
-                } label: {
-                    Label("Copy", systemImage: "doc.on.doc")
-                }
-                .accessibilityLabel("Copy clean link")
+                CopyButton(url: result.cleaned, accessibilityLabel: "Copy clean link")
             }
 
             // What was stripped, so the user can see the change.
@@ -46,7 +42,7 @@ public struct LinkCleanerShareView: View {
 
             Section {
                 Button {
-                    LinkPasteboard.copy(result.cleaned)
+                    Pasteboard.copy(url: result.cleaned)
                     onDone()
                 } label: {
                     Label("Copy and Done", systemImage: "checkmark")

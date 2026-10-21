@@ -1,0 +1,70 @@
+import Foundation
+import Testing
+@testable import PenknifeCore
+
+struct SelectionCase: CustomTestStringConvertible, Sendable {
+    let kinds: [SharedItemKind?]
+    let expected: SharedItemSelection?
+    let testDescription: String
+
+    static let all: [SelectionCase] = [
+        SelectionCase(kinds: [.url], expected: SharedItemSelection(kind: .url, indices: [0]), testDescription: "url only"),
+        SelectionCase(kinds: [.text], expected: SharedItemSelection(kind: .text, indices: [0]), testDescription: "text only"),
+        SelectionCase(
+            kinds: [.text, .url],
+            expected: SharedItemSelection(kind: .url, indices: [1]),
+            testDescription: "url plus text uses url"
+        ),
+        SelectionCase(
+            kinds: [.url, .text, .url],
+            expected: SharedItemSelection(kind: .url, indices: [0, 2]),
+            testDescription: "several urls plus text"
+        ),
+        SelectionCase(
+            kinds: [nil, .text],
+            expected: SharedItemSelection(kind: .text, indices: [1]),
+            testDescription: "unknown attachment ignored"
+        ),
+        SelectionCase(kinds: [.text, .image], expected: nil, testDescription: "text plus image unsupported"),
+        SelectionCase(kinds: [.url, .pdf], expected: nil, testDescription: "url plus pdf unsupported"),
+        SelectionCase(kinds: [.movie], expected: nil, testDescription: "movie unsupported"),
+        SelectionCase(kinds: [nil], expected: nil, testDescription: "only unknown"),
+        SelectionCase(kinds: [], expected: nil, testDescription: "empty"),
+    ]
+}
+
+@Test(arguments: SelectionCase.all)
+func selectionPrefersURLsThenText(_ testCase: SelectionCase) {
+    #expect(SharedItemClassifier.selection(forAttachmentKinds: testCase.kinds) == testCase.expected)
+}
+
+@Test(arguments: [
+    ("https://example.com/a?b=1", "https://example.com/a?b=1"),
+    ("  http://example.com\n", "http://example.com"),
+    ("HTTPS://EXAMPLE.COM/Path", "HTTPS://EXAMPLE.COM/Path"),
+])
+func sharedTextThatIsOneLinkBecomesURL(text: String, expected: String) {
+    guard case .url(let url) = SharedItemClassifier.input(forSharedText: text) else {
+        Issue.record("Expected a URL input")
+        return
+    }
+    #expect(url.absoluteString == expected)
+}
+
+@Test(arguments: [
+    "hello world",
+    "see https://example.com",
+    "https://a.example https://b.example",
+    "ftp://example.com/file",
+    "mailto:someone@example.com",
+    "https://",
+    "example.com",
+    "",
+])
+func otherSharedTextStaysText(_ text: String) {
+    guard case .text(let result) = SharedItemClassifier.input(forSharedText: text) else {
+        Issue.record("Expected a text input")
+        return
+    }
+    #expect(result == text)
+}

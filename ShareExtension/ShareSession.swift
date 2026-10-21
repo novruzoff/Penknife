@@ -63,20 +63,31 @@ final class ShareSession {
         }
     }
 
-    /// Converts each provider to a tool input, or returns `nil` when any
-    /// provider holds a kind the extension cannot load yet.
+    /// Converts the selected providers to tool inputs, or returns `nil`
+    /// when the share holds nothing the extension can load yet.
+    ///
+    /// Web links win over text (see
+    /// ``SharedItemClassifier/selection(forAttachmentKinds:)``), and text
+    /// that is exactly one link becomes a link input.
     private static func inputs(from providers: [NSItemProvider]) async throws -> [ToolInput]? {
-        guard !providers.isEmpty else { return nil }
+        let kinds = providers.map {
+            SharedItemClassifier.kind(forTypeIdentifiers: $0.registeredTypeIdentifiers)
+        }
+        guard let selection = SharedItemClassifier.selection(forAttachmentKinds: kinds) else {
+            return nil
+        }
 
         var inputs: [ToolInput] = []
-        for provider in providers {
-            let identifiers = provider.registeredTypeIdentifiers
-            switch SharedItemClassifier.kind(forTypeIdentifiers: identifiers) {
+        for index in selection.indices {
+            let provider = providers[index]
+            switch selection.kind {
             case .url:
                 guard let url = try await loadWebURL(from: provider) else { return nil }
                 inputs.append(.url(url))
-            case .text, .image, .pdf, .movie, nil:
-                // Only links are loaded until tools for other kinds exist.
+            case .text:
+                guard let text = try await loadPlainText(from: provider) else { return nil }
+                inputs.append(SharedItemClassifier.input(forSharedText: text))
+            case .image, .pdf, .movie:
                 return nil
             }
         }
@@ -91,5 +102,25 @@ final class ShareSession {
         guard let identifier else { return nil }
         let item = try await provider.loadItem(forTypeIdentifier: identifier)
         return item as? URL
+    }
+
+    /// Loads the provider's plain-text representation, which apps deliver
+    /// as a `String`, an attributed string or UTF-8 `Data`.
+    private static func loadPlainText(from provider: NSItemProvider) async throws -> String? {
+        let identifier = provider.registeredTypeIdentifiers.first { identifier in
+            UTType(identifier)?.conforms(to: .plainText) ?? false
+        }
+        guard let identifier else { return nil }
+        let item = try await provider.loadItem(forTypeIdentifier: identifier)
+        switch item {
+        case let string as String:
+            return string
+        case let attributed as NSAttributedString:
+            return attributed.string
+        case let data as Data:
+            return String(validating: data, as: UTF8.self)
+        default:
+            return nil
+        }
     }
 }

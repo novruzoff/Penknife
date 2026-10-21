@@ -24,8 +24,10 @@ public enum TextCase: String, Sendable, Codable, CaseIterable {
 ///
 /// ``TextCase/upper``, ``TextCase/lower``, ``TextCase/title`` and
 /// ``TextCase/sentence`` change letters only and keep every space and line
-/// break. The identifier styles first split the text into words, then join
-/// them; see ``words(in:)`` for the splitting rules.
+/// break; title and sentence case also keep acronyms (words of two or
+/// more uppercase letters, such as "NASA" or "HTTP") unchanged. The
+/// identifier styles first split the text into words, then join them; see
+/// ``words(in:)`` for the splitting rules.
 public enum CaseConversion {
     /// Returns `text` converted to `textCase`.
     public static func convert(_ text: String, to textCase: TextCase) -> String {
@@ -109,48 +111,84 @@ public enum CaseConversion {
         return first.uppercased() + word.dropFirst().lowercased()
     }
 
+    /// Splits `text` into alternating word and non-word segments, in
+    /// order. A word is a run of letters, digits and apostrophes, so
+    /// "don't" stays one word.
+    private static func segments(of text: String) -> [(text: Substring, isWord: Bool)] {
+        func isWordCharacter(_ character: Character) -> Bool {
+            character.isLetter || character.isNumber || character == "'" || character == "\u{2019}"
+        }
+
+        var segments: [(text: Substring, isWord: Bool)] = []
+        var start = text.startIndex
+        var index = text.startIndex
+        while index < text.endIndex {
+            let isWord = isWordCharacter(text[index])
+            var end = text.index(after: index)
+            while end < text.endIndex, isWordCharacter(text[end]) == isWord {
+                end = text.index(after: end)
+            }
+            segments.append((text[start..<end], isWord))
+            start = end
+            index = end
+        }
+        return segments
+    }
+
+    /// Whether `word` is an acronym such as "NASA", "ID" or "HTTP": at
+    /// least two characters, all of them uppercase letters. Title and
+    /// sentence case keep acronyms as they are.
+    private static func isAcronym(_ word: Substring) -> Bool {
+        word.count >= 2 && word.allSatisfy { $0.isLetter && $0.isUppercase }
+    }
+
     /// Uppercases the first letter of every word and lowercases the rest,
-    /// leaving all other characters in place.
+    /// leaving acronyms and all non-word characters in place.
     private static func titleCased(_ text: String) -> String {
         var result = ""
-        var atWordStart = true
-        for character in text {
-            if character.isLetter || character.isNumber {
-                result += atWordStart ? character.uppercased() : character.lowercased()
-                atWordStart = false
-            } else if character == "'" || character == "\u{2019}" {
-                // Keep "don't" as one word.
-                result.append(character)
-            } else {
-                result.append(character)
-                atWordStart = true
+        for segment in segments(of: text) {
+            if !segment.isWord || isAcronym(segment.text) {
+                result += segment.text
+            } else if let first = segment.text.first {
+                result += first.uppercased() + segment.text.dropFirst().lowercased()
             }
         }
         return result
     }
 
-    /// Lowercases everything, then uppercases the first letter of the text
-    /// and the first letter of each sentence. A sentence starts after `.`,
-    /// `!` or `?` followed by whitespace, so "3.14" and "e.g." in the
-    /// middle of a word do not start one.
+    /// Lowercases everything except acronyms, then uppercases the first
+    /// letter of the text and the first letter of each sentence. A sentence
+    /// starts after `.`, `!` or `?` followed by whitespace, so "3.14" and
+    /// "e.g." in the middle of a word do not start one.
     private static func sentenceCased(_ text: String) -> String {
         var result = ""
         var atSentenceStart = true
         var afterTerminator = false
-        for character in text {
-            if character.isLetter {
-                result += atSentenceStart ? character.uppercased() : character.lowercased()
-                atSentenceStart = false
+        for segment in segments(of: text) {
+            if segment.isWord {
                 afterTerminator = false
-            } else {
-                result.append(character)
-                if character == "." || character == "!" || character == "?" {
-                    afterTerminator = true
-                } else if character.isWhitespace {
-                    if afterTerminator { atSentenceStart = true }
-                } else if character.isNumber {
+                if isAcronym(segment.text) {
+                    result += segment.text
                     atSentenceStart = false
-                    afterTerminator = false
+                    continue
+                }
+                for character in segment.text {
+                    if character.isLetter {
+                        result += atSentenceStart ? character.uppercased() : character.lowercased()
+                        atSentenceStart = false
+                    } else {
+                        result.append(character)
+                        if character.isNumber { atSentenceStart = false }
+                    }
+                }
+            } else {
+                for character in segment.text {
+                    result.append(character)
+                    if character == "." || character == "!" || character == "?" {
+                        afterTerminator = true
+                    } else if character.isWhitespace, afterTerminator {
+                        atSentenceStart = true
+                    }
                 }
             }
         }

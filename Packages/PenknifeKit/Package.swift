@@ -13,7 +13,7 @@ let package = Package(
     platforms: [.iOS(.v26)],
     products: [
         .library(name: "PenknifeCore", targets: ["PenknifeCore"]),
-        .library(name: "PenknifeTools", targets: ["PenknifeTools", "LinkCleaner", "TextTools"]),
+        .library(name: "PenknifeTools", targets: ["PenknifeTools", "PenknifeUI", "LinkCleaner", "TextTools"]),
     ],
     targets: [
         .target(
@@ -22,14 +22,20 @@ let package = Package(
             swiftSettings: swiftSettings
         ),
         .target(
-            name: "LinkCleaner",
+            name: "PenknifeUI",
             dependencies: ["PenknifeCore"],
+            path: "Sources/PenknifeUI",
+            swiftSettings: swiftSettings
+        ),
+        .target(
+            name: "LinkCleaner",
+            dependencies: ["PenknifeCore", "PenknifeUI"],
             path: "Sources/Tools/LinkCleaner",
             swiftSettings: swiftSettings
         ),
         .target(
             name: "TextTools",
-            dependencies: ["PenknifeCore"],
+            dependencies: ["PenknifeCore", "PenknifeUI"],
             path: "Sources/Tools/TextTools",
             swiftSettings: swiftSettings
         ),

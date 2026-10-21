@@ -59,11 +59,22 @@ struct CaseCase: CustomTestStringConvertible, Sendable {
         CaseCase(input: "hello  wORLD\nsecond line", textCase: .title, expected: "Hello  World\nSecond Line"),
         CaseCase(input: "don't stop", textCase: .title, expected: "Don't Stop"),
         CaseCase(
-            input: "HELLO world. this IS it!  yes\nno",
+            input: "hello WORLD. this Is it!  yes\nno",
             textCase: .sentence,
-            expected: "Hello world. This is it!  Yes\nno"
+            expected: "Hello WORLD. This is it!  Yes\nno"
         ),
         CaseCase(input: "pi is 3.14 today", textCase: .sentence, expected: "Pi is 3.14 today"),
+    ]
+
+    static let acronyms: [CaseCase] = [
+        CaseCase(input: "NASA launch", textCase: .title, expected: "NASA Launch"),
+        CaseCase(input: "the HTTP API", textCase: .title, expected: "The HTTP API"),
+        CaseCase(input: "my user ID card", textCase: .title, expected: "My User ID Card"),
+        CaseCase(input: "A big day", textCase: .title, expected: "A Big Day"),
+        CaseCase(input: "WE watched the NASA launch.", textCase: .sentence, expected: "WE watched the NASA launch."),
+        CaseCase(input: "NASA launched. It WORKED", textCase: .sentence, expected: "NASA launched. It WORKED"),
+        CaseCase(input: "I said HELLO there", textCase: .sentence, expected: "I said HELLO there"),
+        CaseCase(input: "a Mixed Case Title", textCase: .sentence, expected: "A mixed case title"),
     ]
 }
 
@@ -79,6 +90,11 @@ func identifierCasesSplitWordsCorrectly(_ testCase: CaseCase) {
 
 @Test(arguments: CaseCase.spacingPreserved)
 func letterCasesPreserveSpacingAndLines(_ testCase: CaseCase) {
+    #expect(CaseConversion.convert(testCase.input, to: testCase.textCase) == testCase.expected)
+}
+
+@Test(arguments: CaseCase.acronyms)
+func titleAndSentenceCaseKeepAcronyms(_ testCase: CaseCase) {
     #expect(CaseConversion.convert(testCase.input, to: testCase.textCase) == testCase.expected)
 }
 

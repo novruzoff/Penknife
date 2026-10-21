@@ -6,6 +6,7 @@
 import SwiftUI
 import PenknifeCore
 import LinkCleaner
+import TextTools
 
 /// Maps a tool ID to the tool's in-app screen.
 enum ToolScreenFactory {
@@ -17,6 +18,8 @@ enum ToolScreenFactory {
         switch id {
         case LinkCleanerEngine.descriptor.id:
             LinkCleanerView()
+        case TextToolsEngine.descriptor.id:
+            TextToolsView()
         default:
             ContentUnavailableView(
                 "Tool Unavailable",
@@ -30,6 +33,12 @@ enum ToolScreenFactory {
 #Preview("Link Cleaner") {
     NavigationStack {
         ToolScreenFactory.screen(for: LinkCleanerEngine.descriptor.id)
+    }
+}
+
+#Preview("Text Tools") {
+    NavigationStack {
+        ToolScreenFactory.screen(for: TextToolsEngine.descriptor.id)
     }
 }
 
