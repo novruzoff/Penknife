@@ -13,7 +13,7 @@ let package = Package(
     platforms: [.iOS(.v26)],
     products: [
         .library(name: "PenknifeCore", targets: ["PenknifeCore"]),
-        .library(name: "PenknifeTools", targets: ["PenknifeTools", "PenknifeUI", "LinkCleaner", "TextTools"]),
+        .library(name: "PenknifeTools", targets: ["PenknifeTools", "PenknifeUI", "LinkCleaner", "TextTools", "PasswordGenerator"]),
     ],
     targets: [
         .target(
@@ -40,8 +40,16 @@ let package = Package(
             swiftSettings: swiftSettings
         ),
         .target(
+            name: "PasswordGenerator",
+            dependencies: ["PenknifeCore", "PenknifeUI"],
+            path: "Sources/Tools/PasswordGenerator",
+            exclude: ["Resources/WORDLIST_SOURCE.md"],
+            resources: [.copy("Resources/eff_large_wordlist.txt")],
+            swiftSettings: swiftSettings
+        ),
+        .target(
             name: "PenknifeTools",
-            dependencies: ["PenknifeCore", "LinkCleaner", "TextTools"],
+            dependencies: ["PenknifeCore", "LinkCleaner", "TextTools", "PasswordGenerator"],
             path: "Sources/PenknifeTools",
             swiftSettings: swiftSettings
         ),
@@ -61,6 +69,12 @@ let package = Package(
             name: "TextToolsTests",
             dependencies: ["TextTools", "PenknifeTools", "PenknifeCore"],
             path: "Tests/TextToolsTests",
+            swiftSettings: swiftSettings
+        ),
+        .testTarget(
+            name: "PasswordGeneratorTests",
+            dependencies: ["PasswordGenerator", "PenknifeTools", "PenknifeCore"],
+            path: "Tests/PasswordGeneratorTests",
             swiftSettings: swiftSettings
         ),
     ]

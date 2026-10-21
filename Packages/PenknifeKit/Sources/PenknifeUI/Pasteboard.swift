@@ -9,6 +9,22 @@ public enum Pasteboard {
         UIPasteboard.general.string = text
     }
 
+    /// Copies sensitive `text`, such as a password, as plain text that
+    /// stays on this device and clears itself.
+    ///
+    /// The item is marked local-only, so it is not shared with other
+    /// devices through Universal Clipboard, and expires `expiresAfter`
+    /// seconds from now, after which the system removes it.
+    public static func copySensitive(_ text: String, expiresAfter: TimeInterval = 60) {
+        UIPasteboard.general.setItems(
+            [[UTType.utf8PlainText.identifier: text]],
+            options: [
+                .localOnly: true,
+                .expirationDate: Date(timeIntervalSinceNow: expiresAfter),
+            ]
+        )
+    }
+
     /// Copies `url` as both a URL and plain text, so the link pastes into
     /// apps that accept only one of the two forms.
     public static func copy(url: URL) {

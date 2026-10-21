@@ -7,6 +7,7 @@ import SwiftUI
 import PenknifeCore
 import LinkCleaner
 import TextTools
+import PasswordGenerator
 
 /// Maps a tool ID to the tool's in-app screen.
 enum ToolScreenFactory {
@@ -20,6 +21,8 @@ enum ToolScreenFactory {
             LinkCleanerView()
         case TextToolsEngine.descriptor.id:
             TextToolsView()
+        case PasswordGeneratorEngine.descriptor.id:
+            PasswordGeneratorView()
         default:
             ContentUnavailableView(
                 "Tool Unavailable",
@@ -40,6 +43,13 @@ enum ToolScreenFactory {
     NavigationStack {
         ToolScreenFactory.screen(for: TextToolsEngine.descriptor.id)
     }
+}
+
+#Preview("Password Generator") {
+    NavigationStack {
+        ToolScreenFactory.screen(for: PasswordGeneratorEngine.descriptor.id)
+    }
+    .appDependencies(.preview)
 }
 
 #Preview("Unknown Tool") {

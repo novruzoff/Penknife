@@ -1,6 +1,7 @@
 import PenknifeCore
 import LinkCleaner
 import TextTools
+import PasswordGenerator
 
 /// The complete list of tools shipped in Penknife.
 ///
@@ -11,5 +12,6 @@ public enum ToolCatalog {
     public static let engines: [any ToolEngine] = [
         LinkCleanerEngine(),
         TextToolsEngine(),
+        PasswordGeneratorEngine(),
     ]
 }
