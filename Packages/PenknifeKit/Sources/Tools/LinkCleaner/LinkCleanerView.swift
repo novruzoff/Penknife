@@ -9,6 +9,9 @@ public struct LinkCleanerView: View {
     /// The raw text in the link field.
     @State private var input: String
 
+    /// Opens links in the default browser.
+    @Environment(\.openURL) private var openURL
+
     public init() {
         self.init(input: "")
     }
@@ -37,10 +40,12 @@ public struct LinkCleanerView: View {
 
     public var body: some View {
         Form {
-            // Input: a URL field plus the system paste button, which does
-            // not trigger the paste permission prompt.
+            // Input: a multi-line URL field so long tracking links stay
+            // fully visible, the system paste button (which does not
+            // trigger the paste permission prompt) and a Clear button.
             Section {
-                TextField("https://example.com/page", text: $input)
+                TextField("https://example.com/page", text: $input, axis: .vertical)
+                    .lineLimit(1...6)
                     .keyboardType(.URL)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
@@ -52,6 +57,14 @@ public struct LinkCleanerView: View {
                     }
                 }
                 .accessibilityLabel("Paste link")
+
+                Button(role: .destructive) {
+                    input = ""
+                } label: {
+                    Label("Clear", systemImage: "xmark.circle")
+                }
+                .disabled(input.isEmpty)
+                .accessibilityLabel("Clear link")
             } header: {
                 Text("Link")
             } footer: {
@@ -72,6 +85,13 @@ public struct LinkCleanerView: View {
                         Label("Share", systemImage: "square.and.arrow.up")
                     }
                     .accessibilityLabel("Share clean link")
+
+                    Button {
+                        openURL(result.cleaned)
+                    } label: {
+                        Label("Open Link", systemImage: "safari")
+                    }
+                    .accessibilityLabel("Open clean link")
                 }
 
                 // What was stripped, so the user can see the change.
