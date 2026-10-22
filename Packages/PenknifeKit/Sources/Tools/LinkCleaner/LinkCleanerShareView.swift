@@ -40,21 +40,25 @@ public struct LinkCleanerShareView: View {
                 }
             }
 
-            Section {
-                Button {
-                    Pasteboard.copy(url: result.cleaned)
-                    onDone()
-                } label: {
-                    Label("Copy and Done", systemImage: "checkmark")
-                }
-                .accessibilityLabel("Copy clean link and close")
-            }
         }
         .navigationTitle(Text(LinkCleanerEngine.descriptor.title))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 Button("Done", action: onDone)
+            }
+
+            // The primary action stays pinned at the bottom, outside the
+            // scrolling form, so it is always reachable.
+            ToolbarItem(placement: .bottomBar) {
+                Button {
+                    Pasteboard.copy(url: result.cleaned)
+                    onDone()
+                } label: {
+                    Label("Copy and Done", systemImage: "checkmark")
+                }
+                .buttonStyle(.glassProminent)
+                .accessibilityLabel("Copy clean link and close")
             }
         }
     }

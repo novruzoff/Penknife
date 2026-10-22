@@ -44,7 +44,17 @@ public struct TextToolsShareView: View {
                 TextToolsResultSections(result: result)
             }
 
-            Section {
+        }
+        .navigationTitle(Text(TextToolsEngine.descriptor.title))
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Done", action: onDone)
+            }
+
+            // The primary action stays pinned at the bottom, outside the
+            // scrolling form, so it is always reachable.
+            ToolbarItem(placement: .bottomBar) {
                 Button {
                     if let copyable = result?.copyableText {
                         Pasteboard.copy(text: copyable)
@@ -53,15 +63,9 @@ public struct TextToolsShareView: View {
                 } label: {
                     Label("Copy and Done", systemImage: "checkmark")
                 }
+                .buttonStyle(.glassProminent)
                 .disabled(result?.copyableText == nil)
                 .accessibilityLabel("Copy result and close")
-            }
-        }
-        .navigationTitle(Text(TextToolsEngine.descriptor.title))
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .confirmationAction) {
-                Button("Done", action: onDone)
             }
         }
         .onChange(of: operation) { _, newValue in
