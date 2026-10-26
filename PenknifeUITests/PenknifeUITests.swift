@@ -29,4 +29,35 @@ final class PenknifeUITests: XCTestCase {
         tabBar.buttons["Settings"].tap()
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
     }
+
+    /// Opens every tool from the Tools tab and checks that its own screen
+    /// appears, so a tool falling back to "Tool Unavailable" fails here.
+    @MainActor
+    func testEachToolOpensItsScreen() throws {
+        let app = XCUIApplication()
+        app.launch()
+
+        let tabBar = app.tabBars.firstMatch
+        XCTAssertTrue(tabBar.buttons["Tools"].waitForExistence(timeout: 5))
+        tabBar.buttons["Tools"].tap()
+        XCTAssertTrue(app.navigationBars["Penknife"].waitForExistence(timeout: 5))
+
+        for title in ["Link Cleaner", "Text Tools", "Password Generator", "QR Studio"] {
+            // Tap the row by its title, scrolling it into view if needed.
+            let row = app.staticTexts[title].firstMatch
+            if !row.waitForExistence(timeout: 5) || !row.isHittable {
+                app.swipeUp()
+            }
+            XCTAssertTrue(row.isHittable, "No row for \(title)")
+            row.tap()
+
+            // The tool's own screen shows its title in the navigation bar.
+            XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 5), "\(title) did not open its screen")
+            XCTAssertFalse(app.staticTexts["Tool Unavailable"].exists, "\(title) has no screen")
+
+            // Back to the tool list.
+            app.navigationBars[title].buttons.firstMatch.tap()
+            XCTAssertTrue(app.navigationBars["Penknife"].waitForExistence(timeout: 5))
+        }
+    }
 }
