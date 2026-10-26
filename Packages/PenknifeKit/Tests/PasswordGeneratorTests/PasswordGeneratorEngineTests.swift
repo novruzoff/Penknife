@@ -37,10 +37,8 @@ func engineRejectsInputsAndInvalidOptions(inputs: [ToolInput], options: [String:
     await #expect(throws: expected) { try await run(inputs, options) }
 }
 
-@Test func toolCatalogContainsAllThreeTools() throws {
+@Test func toolCatalogRegistersPasswordGenerator() throws {
     let registry = try ToolRegistry(ToolCatalog.engines)
-    let ids = registry.all.map(\.id)
-    #expect(Set(ids) == ["linkCleaner", "textTools", "passwordGenerator"])
-    #expect(ids.count == Set(ids).count)
+    #expect(registry.descriptor(for: PasswordGeneratorEngine.descriptor.id) != nil)
     #expect(registry.descriptor(for: "passwordGenerator")?.share == nil)
 }

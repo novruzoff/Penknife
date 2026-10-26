@@ -7,6 +7,7 @@ import SwiftUI
 import PenknifeCore
 import LinkCleaner
 import TextTools
+import QRStudio
 
 /// The root of the share sheet: shows the loading state, then the tool
 /// that handles the shared items, or a list when several tools can.
@@ -99,6 +100,8 @@ enum ShareScreenFactory {
             LinkCleanerShareView(url: url, onDone: onDone)
         case (TextToolsEngine.descriptor.id, .text(let text)?):
             TextToolsShareView(text: text, onDone: onDone)
+        case (QRStudioEngine.descriptor.id, let input?):
+            QRStudioShareView(input: input, onDone: onDone)
         default:
             ContentUnavailableView(
                 "Tool Unavailable",

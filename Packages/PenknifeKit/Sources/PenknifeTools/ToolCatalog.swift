@@ -2,6 +2,7 @@ import PenknifeCore
 import LinkCleaner
 import TextTools
 import PasswordGenerator
+import QRStudio
 
 /// The complete list of tools shipped in Penknife.
 ///
@@ -13,5 +14,6 @@ public enum ToolCatalog {
         LinkCleanerEngine(),
         TextToolsEngine(),
         PasswordGeneratorEngine(),
+        QRStudioEngine(),
     ]
 }

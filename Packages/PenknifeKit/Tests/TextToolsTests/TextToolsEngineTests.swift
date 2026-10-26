@@ -62,9 +62,8 @@ func invalidRequestsThrowTextToolsError(inputs: [ToolInput], operation: String?,
     await #expect(throws: JSONSyntaxError.self) { try await run([.text("{a:1}")], operation: "jsonPretty") }
 }
 
-@Test func toolCatalogContainsLinkCleanerAndTextTools() throws {
+@Test func toolCatalogRegistersTextTools() throws {
     let registry = try ToolRegistry(ToolCatalog.engines)
-    #expect(registry.descriptor(for: "linkCleaner") != nil)
     #expect(registry.descriptor(for: "textTools")?.category == .text)
-    #expect(registry.tools(forShared: [.text], itemCount: 1).map(\.id) == ["textTools"])
+    #expect(registry.tools(forShared: [.text], itemCount: 1).map(\.id).contains("textTools"))
 }

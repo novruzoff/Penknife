@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A "Copy" button that puts text or a link on the system pasteboard and
+/// A "Copy" button that puts text, a link or an image on the system pasteboard and
 /// plays a success haptic. In sensitive mode the copied text stays on this
 /// device and clears itself after a minute.
 public struct CopyButton: View {
@@ -8,6 +8,7 @@ public struct CopyButton: View {
         case text(String)
         case sensitiveText(String)
         case url(URL)
+        case image(UIImage)
     }
 
     private let content: Content
@@ -40,16 +41,31 @@ public struct CopyButton: View {
         self.accessibilityLabel = accessibilityLabel
     }
 
+    /// Creates a button that copies `image` with
+    /// ``Pasteboard/copy(image:)``. Its title is "Copy Image".
+    ///
+    /// - Parameter accessibilityLabel: What VoiceOver reads, e.g. "Copy QR code image".
+    public init(image: UIImage, accessibilityLabel: LocalizedStringKey = "Copy Image") {
+        self.content = .image(image)
+        self.accessibilityLabel = accessibilityLabel
+    }
+
+    /// The visible title; image copies say what they copy.
+    private var title: LocalizedStringKey {
+        if case .image = content { "Copy Image" } else { "Copy" }
+    }
+
     public var body: some View {
         Button {
             switch content {
             case .text(let text): Pasteboard.copy(text: text)
             case .sensitiveText(let text): Pasteboard.copySensitive(text)
             case .url(let url): Pasteboard.copy(url: url)
+            case .image(let image): Pasteboard.copy(image: image)
             }
             copyCount += 1
         } label: {
-            Label("Copy", systemImage: "doc.on.doc")
+            Label(title, systemImage: "doc.on.doc")
         }
         .accessibilityLabel(Text(accessibilityLabel))
         .sensoryFeedback(.success, trigger: copyCount)
@@ -61,5 +77,6 @@ public struct CopyButton: View {
         CopyButton(text: "Hello, world!", accessibilityLabel: "Copy greeting")
         CopyButton(sensitiveText: "correct-horse-battery", accessibilityLabel: "Copy password")
         CopyButton(url: URL(string: "https://example.com")!, accessibilityLabel: "Copy link")
+        CopyButton(image: UIImage(systemName: "qrcode")!, accessibilityLabel: "Copy QR code image")
     }
 }

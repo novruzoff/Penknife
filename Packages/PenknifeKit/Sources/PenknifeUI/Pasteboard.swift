@@ -1,7 +1,7 @@
 import UIKit
 import UniformTypeIdentifiers
 
-/// Copies text and links to the system pasteboard.
+/// Copies text, links and images to the system pasteboard.
 @MainActor
 public enum Pasteboard {
     /// Copies `text` as plain text.
@@ -32,5 +32,11 @@ public enum Pasteboard {
             UTType.url.identifier: url,
             UTType.plainText.identifier: url.absoluteString,
         ]])
+    }
+
+    /// Copies `image` as an image, so it pastes into apps such as Messages
+    /// and Notes.
+    public static func copy(image: UIImage) {
+        UIPasteboard.general.image = image
     }
 }

@@ -8,6 +8,7 @@ import PenknifeCore
 import LinkCleaner
 import TextTools
 import PasswordGenerator
+import QRStudio
 
 /// Maps a tool ID to the tool's in-app screen.
 enum ToolScreenFactory {
@@ -23,6 +24,8 @@ enum ToolScreenFactory {
             TextToolsView()
         case PasswordGeneratorEngine.descriptor.id:
             PasswordGeneratorView()
+        case QRStudioEngine.descriptor.id:
+            QRStudioView()
         default:
             ContentUnavailableView(
                 "Tool Unavailable",
@@ -50,6 +53,12 @@ enum ToolScreenFactory {
         ToolScreenFactory.screen(for: PasswordGeneratorEngine.descriptor.id)
     }
     .appDependencies(.preview)
+}
+
+#Preview("QR Studio") {
+    NavigationStack {
+        ToolScreenFactory.screen(for: QRStudioEngine.descriptor.id)
+    }
 }
 
 #Preview("Unknown Tool") {

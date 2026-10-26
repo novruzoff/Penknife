@@ -13,7 +13,7 @@ let package = Package(
     platforms: [.iOS(.v26)],
     products: [
         .library(name: "PenknifeCore", targets: ["PenknifeCore"]),
-        .library(name: "PenknifeTools", targets: ["PenknifeTools", "PenknifeUI", "LinkCleaner", "TextTools", "PasswordGenerator"]),
+        .library(name: "PenknifeTools", targets: ["PenknifeTools", "PenknifeUI", "LinkCleaner", "TextTools", "PasswordGenerator", "QRStudio"]),
     ],
     targets: [
         .target(
@@ -48,8 +48,14 @@ let package = Package(
             swiftSettings: swiftSettings
         ),
         .target(
+            name: "QRStudio",
+            dependencies: ["PenknifeCore", "PenknifeUI"],
+            path: "Sources/Tools/QRStudio",
+            swiftSettings: swiftSettings
+        ),
+        .target(
             name: "PenknifeTools",
-            dependencies: ["PenknifeCore", "LinkCleaner", "TextTools", "PasswordGenerator"],
+            dependencies: ["PenknifeCore", "LinkCleaner", "TextTools", "PasswordGenerator", "QRStudio"],
             path: "Sources/PenknifeTools",
             swiftSettings: swiftSettings
         ),
@@ -75,6 +81,18 @@ let package = Package(
             name: "PasswordGeneratorTests",
             dependencies: ["PasswordGenerator", "PenknifeTools", "PenknifeCore"],
             path: "Tests/PasswordGeneratorTests",
+            swiftSettings: swiftSettings
+        ),
+        .testTarget(
+            name: "PenknifeToolsTests",
+            dependencies: ["PenknifeTools", "PenknifeCore"],
+            path: "Tests/PenknifeToolsTests",
+            swiftSettings: swiftSettings
+        ),
+        .testTarget(
+            name: "QRStudioTests",
+            dependencies: ["QRStudio", "PenknifeTools", "PenknifeCore"],
+            path: "Tests/QRStudioTests",
             swiftSettings: swiftSettings
         ),
     ]
