@@ -13,7 +13,7 @@ let package = Package(
     platforms: [.iOS(.v26)],
     products: [
         .library(name: "PenknifeCore", targets: ["PenknifeCore"]),
-        .library(name: "PenknifeTools", targets: ["PenknifeTools", "PenknifeUI", "LinkCleaner", "TextTools", "PasswordGenerator", "QRStudio"]),
+        .library(name: "PenknifeTools", targets: ["PenknifeTools", "PenknifeUI", "LinkCleaner", "TextTools", "PasswordGenerator", "QRStudio", "PhotoPrivacy"]),
     ],
     targets: [
         .target(
@@ -54,8 +54,14 @@ let package = Package(
             swiftSettings: swiftSettings
         ),
         .target(
+            name: "PhotoPrivacy",
+            dependencies: ["PenknifeCore", "PenknifeUI"],
+            path: "Sources/Tools/PhotoPrivacy",
+            swiftSettings: swiftSettings
+        ),
+        .target(
             name: "PenknifeTools",
-            dependencies: ["PenknifeCore", "LinkCleaner", "TextTools", "PasswordGenerator", "QRStudio"],
+            dependencies: ["PenknifeCore", "LinkCleaner", "TextTools", "PasswordGenerator", "QRStudio", "PhotoPrivacy"],
             path: "Sources/PenknifeTools",
             swiftSettings: swiftSettings
         ),
@@ -93,6 +99,12 @@ let package = Package(
             name: "QRStudioTests",
             dependencies: ["QRStudio", "PenknifeTools", "PenknifeCore"],
             path: "Tests/QRStudioTests",
+            swiftSettings: swiftSettings
+        ),
+        .testTarget(
+            name: "PhotoPrivacyTests",
+            dependencies: ["PhotoPrivacy", "PenknifeTools", "PenknifeCore"],
+            path: "Tests/PhotoPrivacyTests",
             swiftSettings: swiftSettings
         ),
     ]

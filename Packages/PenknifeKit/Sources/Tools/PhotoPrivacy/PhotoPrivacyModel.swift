@@ -1,0 +1,279 @@
+import Foundation
+import ImageIO
+import Observation
+import PenknifeCore
+import UIKit
+
+/// The state behind the Photo Privacy screens: the chosen images, what
+/// each contains, and the cleaned copies.
+///
+/// The model owns one ``WorkDirectory``. Images added with
+/// ``importFiles(_:)`` are copied into it, and every cleaning run writes
+/// its copies into a fresh folder inside it. Images passed to
+/// ``init(files:workParent:)`` stay where they are and are never deleted
+/// by the model. Reading and cleaning run off the main actor.
+@MainActor
+@Observable
+final class PhotoPrivacyModel {
+    /// One chosen image.
+    struct Item: Identifiable {
+        let id = UUID()
+
+        /// The image to clean. It is only ever read.
+        let file: URL
+
+        /// The model's own folder holding `file`, deleted with the item;
+        /// `nil` for files the model does not own.
+        var ownedFolder: URL?
+
+        /// A small preview, once loaded.
+        var thumbnail: UIImage?
+
+        /// What the original contains, once read.
+        var summary: ImageMetadataSummary?
+
+        /// The cleaned copy for the current mode, once written.
+        var result: StripResult?
+
+        /// Why reading or cleaning failed.
+        var errorMessage: String?
+
+        /// The name shown for the image.
+        var name: String { file.lastPathComponent }
+    }
+
+    /// Which metadata the copies leave out.
+    var mode: StripMode = .allMetadata
+
+    /// The chosen images, in the order they were added.
+    private(set) var items: [Item] = []
+
+    /// Whether a cleaning run is in progress.
+    private(set) var isCleaning = false
+
+    /// Whether images are being imported.
+    private(set) var isImporting = false
+
+    /// A problem that is not about one image, such as an import failure.
+    private(set) var generalMessage: String?
+
+    /// The parent folder for the model's work directory.
+    private let workParent: URL
+
+    /// Created on first use and deleted by ``tearDown()``.
+    private var workDirectory: WorkDirectory?
+
+    /// The folder holding the current run's cleaned copies.
+    private var outputFolder: URL?
+
+    /// Creates a model.
+    ///
+    /// - Parameters:
+    ///   - files: Images that are already on disk, such as those shared
+    ///     into the extension. They are read in place, never moved or
+    ///     deleted.
+    ///   - workParent: Where the model creates its work directory.
+    init(files: [URL] = [], workParent: URL = WorkDirectory.temporaryParent()) {
+        self.workParent = workParent
+        self.items = files.prefix(PhotoPrivacyEngine.maxImages).map { Item(file: $0) }
+    }
+
+    /// How many more images can be added.
+    var remainingCapacity: Int {
+        max(0, PhotoPrivacyEngine.maxImages - items.count)
+    }
+
+    /// The cleaned copies of the current run, in item order.
+    var cleanedFiles: [URL] {
+        items.compactMap(\.result?.outputURL)
+    }
+
+    /// Whether every image has a cleaned copy for the current mode.
+    var allCleaned: Bool {
+        !items.isEmpty && items.allSatisfy { $0.result != nil }
+    }
+
+    /// Identifies the inputs to a cleaning run; a change starts a new run.
+    var cleaningKey: [String] {
+        [mode.rawValue] + items.map(\.id.uuidString)
+    }
+
+    // MARK: - Adding images
+
+    /// Copies files into the work directory and adds them, up to the
+    /// limit of ``PhotoPrivacyEngine/maxImages`` images in total.
+    ///
+    /// - Parameters:
+    ///   - files: The files to add.
+    ///   - securityScoped: Whether the files come from the Files app and
+    ///     need security-scoped access while they are copied.
+    ///   - removeSourceFolder: Whether each file's folder is a temporary
+    ///     one to delete after the copy.
+    func importFiles(_ files: [URL], securityScoped: Bool = false, removeSourceFolder: Bool = false) async {
+        let accepted = Array(files.prefix(remainingCapacity))
+        if accepted.count < files.count {
+            generalMessage = String(localized: "Only \(PhotoPrivacyEngine.maxImages) images can be cleaned at a time, so some were left out.")
+        } else {
+            generalMessage = nil
+        }
+        guard !accepted.isEmpty else { return }
+
+        isImporting = true
+        defer { isImporting = false }
+        do {
+            let inputs = try makeWorkDirectory().url.appending(path: "Inputs", directoryHint: .isDirectory)
+            let copies = try await Self.copy(accepted, into: inputs, securityScoped: securityScoped, removeSourceFolder: removeSourceFolder)
+            items.append(contentsOf: copies.map { Item(file: $0, ownedFolder: $0.deletingLastPathComponent()) })
+        } catch {
+            generalMessage = error.localizedDescription
+        }
+    }
+
+    /// Removes one image and its cleaned copy.
+    func remove(_ item: Item) {
+        items.removeAll { $0.id == item.id }
+        if let output = item.result?.outputURL {
+            try? FileManager.default.removeItem(at: output)
+        }
+        if let folder = item.ownedFolder {
+            try? FileManager.default.removeItem(at: folder)
+        }
+    }
+
+    // MARK: - Reading and cleaning
+
+    /// Loads the thumbnail and summary of every image that has none yet.
+    func inspectNewItems() async {
+        for item in items where item.summary == nil && item.errorMessage == nil {
+            let inspection = await Self.inspect(item.file)
+            guard let index = items.firstIndex(where: { $0.id == item.id }) else { continue }
+            items[index].thumbnail = inspection.thumbnail.map { UIImage(cgImage: $0) }
+            switch inspection.summary {
+            case .success(let summary): items[index].summary = summary
+            case .failure(let error): items[index].errorMessage = error.localizedDescription
+            }
+        }
+    }
+
+    /// Writes cleaned copies of every image for the current mode into a
+    /// fresh folder, replacing the previous run's copies.
+    ///
+    /// When the run is cancelled, for example because the mode changed,
+    /// its partial output is deleted and the previous results stay.
+    func clean() async {
+        await inspectNewItems()
+        let pending = items.filter { $0.summary != nil }
+        guard !pending.isEmpty else { return }
+
+        let folder: URL
+        do {
+            folder = try makeWorkDirectory().url.appending(path: "Cleaned-\(UUID().uuidString)", directoryHint: .isDirectory)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        } catch {
+            generalMessage = error.localizedDescription
+            return
+        }
+
+        isCleaning = true
+        defer { isCleaning = false }
+        let results = await Self.strip(pending.map(\.file), mode: mode, into: folder)
+        guard !Task.isCancelled else {
+            try? FileManager.default.removeItem(at: folder)
+            return
+        }
+
+        // The run finished: its folder replaces the previous one.
+        if let outputFolder {
+            try? FileManager.default.removeItem(at: outputFolder)
+        }
+        outputFolder = folder
+        for (item, result) in zip(pending, results) {
+            guard let index = items.firstIndex(where: { $0.id == item.id }) else { continue }
+            switch result {
+            case .success(let result):
+                items[index].result = result
+                items[index].errorMessage = nil
+            case .failure(let error):
+                items[index].result = nil
+                items[index].errorMessage = error.localizedDescription
+            }
+        }
+    }
+
+    // MARK: - Cleanup
+
+    /// Deletes the work directory, with every imported image and cleaned
+    /// copy, and forgets all images.
+    func tearDown() {
+        try? workDirectory?.remove()
+        workDirectory = nil
+        outputFolder = nil
+        items = []
+        generalMessage = nil
+    }
+
+    private func makeWorkDirectory() throws -> WorkDirectory {
+        if let workDirectory { return workDirectory }
+        let directory = try WorkDirectory.create(in: workParent)
+        workDirectory = directory
+        return directory
+    }
+
+    // MARK: - Background work
+
+    /// A thumbnail and metadata summary for one file.
+    struct Inspection: Sendable {
+        let thumbnail: CGImage?
+        let summary: Result<ImageMetadataSummary, any Error>
+    }
+
+    /// Reads a file's metadata and a small, upright thumbnail.
+    @concurrent
+    nonisolated static func inspect(_ file: URL) async -> Inspection {
+        let summary = Result { try ImageMetadataSummary.read(from: file) }
+        var thumbnail: CGImage?
+        if let source = CGImageSourceCreateWithURL(file as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary) {
+            let options: [CFString: Any] = [
+                kCGImageSourceCreateThumbnailFromImageAlways: true,
+                kCGImageSourceCreateThumbnailWithTransform: true,
+                kCGImageSourceThumbnailMaxPixelSize: 160,
+            ]
+            thumbnail = CGImageSourceCreateThumbnailAtIndex(source, CGImageSourceGetPrimaryImageIndex(source), options as CFDictionary)
+        }
+        return Inspection(thumbnail: thumbnail, summary: summary)
+    }
+
+    /// Cleans each file in turn, stopping early when cancelled.
+    @concurrent
+    nonisolated static func strip(_ files: [URL], mode: StripMode, into folder: URL) async -> [Result<StripResult, any Error>] {
+        var results: [Result<StripResult, any Error>] = []
+        for file in files {
+            if Task.isCancelled { break }
+            results.append(Result { try PhotoMetadataStripper.strip(file, mode: mode, outputDirectory: folder) })
+        }
+        return results
+    }
+
+    /// Copies files into numbered folders inside `inputs`, so two images
+    /// with the same name never collide.
+    @concurrent
+    nonisolated static func copy(_ files: [URL], into inputs: URL, securityScoped: Bool, removeSourceFolder: Bool) async throws -> [URL] {
+        let manager = FileManager.default
+        try manager.createDirectory(at: inputs, withIntermediateDirectories: true)
+        var copies: [URL] = []
+        for file in files {
+            let folder = inputs.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+            try manager.createDirectory(at: folder, withIntermediateDirectories: false)
+            let destination = folder.appending(path: file.lastPathComponent)
+
+            let accessing = securityScoped && file.startAccessingSecurityScopedResource()
+            defer { if accessing { file.stopAccessingSecurityScopedResource() } }
+            try manager.copyItem(at: file, to: destination)
+            if removeSourceFolder {
+                try? manager.removeItem(at: file.deletingLastPathComponent())
+            }
+            copies.append(destination)
+        }
+        return copies
+    }
+}

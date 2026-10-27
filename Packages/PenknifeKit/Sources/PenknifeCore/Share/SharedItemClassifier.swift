@@ -36,19 +36,18 @@ public enum SharedItemClassifier {
     /// Decides which attachments of a share to use, given the kind of each
     /// attachment in order (`nil` for an unrecognized attachment).
     ///
-    /// - If any attachment is a web URL, only the URLs are used and text
-    ///   attachments are ignored, because apps often share a link together
-    ///   with its page title.
+    /// - If any attachment is a web URL, only the URLs are used, because
+    ///   apps often share a link together with its page title or a
+    ///   preview image.
+    /// - Otherwise, if any attachment is an image, only the images are
+    ///   used, so a caption shared with photos is ignored.
     /// - Otherwise, if any attachment is text, the text is used.
     /// - Otherwise the share is unsupported and the result is `nil`.
     ///
-    /// Images, PDFs and movies make the share unsupported for now, since no
-    /// tool accepts them yet. Unrecognized attachments are ignored.
+    /// PDFs, movies and unrecognized attachments are never selected, since
+    /// no tool accepts them yet.
     public static func selection(forAttachmentKinds kinds: [SharedItemKind?]) -> SharedItemSelection? {
-        if kinds.contains(where: { [.image, .pdf, .movie].contains($0) }) {
-            return nil
-        }
-        for kind in [SharedItemKind.url, .text] {
+        for kind in [SharedItemKind.url, .image, .text] {
             let indices = kinds.indices.filter { kinds[$0] == kind }
             if !indices.isEmpty {
                 return SharedItemSelection(kind: kind, indices: indices)

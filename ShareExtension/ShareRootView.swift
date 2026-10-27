@@ -8,6 +8,7 @@ import PenknifeCore
 import LinkCleaner
 import TextTools
 import QRStudio
+import PhotoPrivacy
 
 /// The root of the share sheet: shows the loading state, then the tool
 /// that handles the shared items, or a list when several tools can.
@@ -26,7 +27,7 @@ struct ShareRootView: View {
                 }
                 .navigationDestination(for: ToolID.self) { id in
                     if case .ready(let inputs, _) = session.state {
-                        ShareScreenFactory.screen(for: id, inputs: inputs, onDone: onDone)
+                        ShareScreenFactory.screen(for: id, inputs: inputs, workParent: session.workDirectory?.url, onDone: onDone)
                     }
                 }
         }
@@ -48,7 +49,7 @@ struct ShareRootView: View {
                 description: Text(message)
             )
         case .ready(let inputs, let tools) where tools.count == 1:
-            ShareScreenFactory.screen(for: tools[0].id, inputs: inputs, onDone: onDone)
+            ShareScreenFactory.screen(for: tools[0].id, inputs: inputs, workParent: session.workDirectory?.url, onDone: onDone)
         case .ready(_, let tools):
             List(tools) { tool in
                 ShareToolRow(tool: tool)
@@ -92,9 +93,17 @@ enum ShareScreenFactory {
     /// Returns the share screen for the given tool and inputs, or a
     /// "Tool Unavailable" view when the tool has no share screen or the
     /// inputs do not fit it. Each new tool adds one case here.
+    ///
+    /// Tools that write files put them inside `workParent`, the share
+    /// session's scratch folder, so they are deleted when the share ends.
     @MainActor
     @ViewBuilder
-    static func screen(for id: ToolID, inputs: [ToolInput], onDone: @escaping () -> Void) -> some View {
+    static func screen(
+        for id: ToolID,
+        inputs: [ToolInput],
+        workParent: URL?,
+        onDone: @escaping () -> Void
+    ) -> some View {
         switch (id, inputs.first) {
         case (LinkCleanerEngine.descriptor.id, .url(let url)?):
             LinkCleanerShareView(url: url, onDone: onDone)
@@ -102,6 +111,8 @@ enum ShareScreenFactory {
             TextToolsShareView(text: text, onDone: onDone)
         case (QRStudioEngine.descriptor.id, let input?):
             QRStudioShareView(input: input, onDone: onDone)
+        case (PhotoPrivacyEngine.descriptor.id, .imageFile?):
+            PhotoPrivacyShareView(inputs: inputs, workParent: workParent, onDone: onDone)
         default:
             ContentUnavailableView(
                 "Tool Unavailable",

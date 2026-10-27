@@ -4,7 +4,9 @@
 //
 
 import Foundation
+import ImageIO
 import Observation
+import UIKit
 import UniformTypeIdentifiers
 import PenknifeCore
 
@@ -26,7 +28,14 @@ final class ShareSession {
 
     private(set) var state: State
 
+    /// This share's scratch folder, holding copies of shared images.
+    /// Created only when images are shared.
+    private(set) var workDirectory: WorkDirectory?
+
     private let registry: ToolRegistry?
+
+    /// How old a leftover work directory must be before it is purged.
+    private static let staleWorkDirectoryAge: TimeInterval = 24 * 60 * 60
 
     /// Creates a session. Pass a `state` other than `.loading` to show a
     /// fixed state, e.g. in previews or when the registry cannot be built.
@@ -39,6 +48,14 @@ final class ShareSession {
     /// to tool inputs, and updates ``state``.
     func load(from extensionContext: NSExtensionContext?) async {
         guard case .loading = state else { return }
+
+        // Remove scratch folders left by shares that ended without
+        // cleaning up, for example when the extension was terminated.
+        try? WorkDirectory.purge(
+            in: WorkDirectory.temporaryParent(),
+            olderThan: .now.addingTimeInterval(-Self.staleWorkDirectoryAge)
+        )
+
         guard let registry else {
             state = .failed(message: String(localized: "Penknife's tools could not be loaded."))
             return
@@ -49,7 +66,7 @@ final class ShareSession {
             .flatMap { $0.attachments ?? [] }
 
         do {
-            guard let inputs = try await Self.inputs(from: providers) else {
+            guard let inputs = try await inputs(from: providers) else {
                 state = .unsupported
                 return
             }
@@ -59,17 +76,27 @@ final class ShareSession {
             )
             state = tools.isEmpty ? .unsupported : .ready(inputs: inputs, tools: tools)
         } catch {
+            cleanUp()
             state = .failed(message: error.localizedDescription)
         }
+    }
+
+    /// Deletes this share's scratch folder and everything in it. Called
+    /// when the share sheet closes with Done or Cancel.
+    func cleanUp() {
+        try? workDirectory?.remove()
+        workDirectory = nil
     }
 
     /// Converts the selected providers to tool inputs, or returns `nil`
     /// when the share holds nothing the extension can load yet.
     ///
-    /// Web links win over text (see
-    /// ``SharedItemClassifier/selection(forAttachmentKinds:)``), and text
-    /// that is exactly one link becomes a link input.
-    private static func inputs(from providers: [NSItemProvider]) async throws -> [ToolInput]? {
+    /// Web links win over images, and images over text (see
+    /// ``SharedItemClassifier/selection(forAttachmentKinds:)``). Text that
+    /// is exactly one link becomes a link input. Images are copied into
+    /// this share's work directory one at a time, so only one is ever
+    /// being read.
+    private func inputs(from providers: [NSItemProvider]) async throws -> [ToolInput]? {
         let kinds = providers.map {
             SharedItemClassifier.kind(forTypeIdentifiers: $0.registeredTypeIdentifiers)
         }
@@ -78,21 +105,141 @@ final class ShareSession {
         }
 
         var inputs: [ToolInput] = []
-        for index in selection.indices {
+        for (position, index) in selection.indices.enumerated() {
             let provider = providers[index]
             switch selection.kind {
             case .url:
-                guard let url = try await loadWebURL(from: provider) else { return nil }
+                guard let url = try await Self.loadWebURL(from: provider) else { return nil }
                 inputs.append(.url(url))
             case .text:
-                guard let text = try await loadPlainText(from: provider) else { return nil }
+                guard let text = try await Self.loadPlainText(from: provider) else { return nil }
                 inputs.append(SharedItemClassifier.input(forSharedText: text))
-            case .image, .pdf, .movie:
+            case .image:
+                // Each image gets its own numbered folder, so two images
+                // with the same name never collide.
+                let folder = try makeWorkDirectory().url.appending(path: "\(position + 1)", directoryHint: .isDirectory)
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+                guard let file = try await Self.loadImageFile(from: provider, into: folder) else { return nil }
+                inputs.append(.imageFile(file))
+            case .pdf, .movie:
                 return nil
             }
         }
         return inputs
     }
+
+    /// Returns this share's work directory, creating it on first use.
+    private func makeWorkDirectory() throws -> WorkDirectory {
+        if let workDirectory { return workDirectory }
+        let directory = try WorkDirectory.create(in: WorkDirectory.temporaryParent())
+        workDirectory = directory
+        return directory
+    }
+
+    // MARK: - Images
+
+    /// Writes the provider's image into `folder` as a file and returns it.
+    ///
+    /// The original file is preferred, so nothing is re-encoded. Apps that
+    /// share only image data or an image object get that written to a
+    /// file instead.
+    private static func loadImageFile(from provider: NSItemProvider, into folder: URL) async throws -> URL? {
+        let imageTypes = provider.registeredTypeIdentifiers
+            .compactMap { UTType($0) }
+            .filter { $0.conforms(to: .image) }
+        // Prefer a standard format when a RAW photo also offers one.
+        let type = imageTypes.first { !$0.conforms(to: .rawImage) } ?? imageTypes.first
+
+        if let type {
+            if let file = try? await copyFileRepresentation(from: provider, type: type, into: folder) {
+                return file
+            }
+            if let file = try? await writeDataRepresentation(from: provider, type: type, into: folder) {
+                return file
+            }
+        }
+        return try await writeImageObject(from: provider, into: folder)
+    }
+
+    /// Copies the provider's file for `type` into `folder`.
+    private static func copyFileRepresentation(from provider: NSItemProvider, type: UTType, into folder: URL) async throws -> URL {
+        try await withCheckedThrowingContinuation { continuation in
+            _ = provider.loadFileRepresentation(for: type, openInPlace: false) { url, _, error in
+                guard let url else {
+                    continuation.resume(throwing: error ?? CocoaError(.fileReadUnknown))
+                    return
+                }
+                // The system deletes this temporary file as soon as the
+                // handler returns, so it is copied right here.
+                let destination = folder.appending(path: url.lastPathComponent)
+                do {
+                    try FileManager.default.copyItem(at: url, to: destination)
+                    continuation.resume(returning: destination)
+                } catch {
+                    continuation.resume(throwing: error)
+                }
+            }
+        }
+    }
+
+    /// Writes the provider's data for `type` to a file in `folder`.
+    private static func writeDataRepresentation(from provider: NSItemProvider, type: UTType, into folder: URL) async throws -> URL {
+        let data: Data = try await withCheckedThrowingContinuation { continuation in
+            _ = provider.loadDataRepresentation(for: type) { data, error in
+                if let data {
+                    continuation.resume(returning: data)
+                } else {
+                    continuation.resume(throwing: error ?? CocoaError(.fileReadUnknown))
+                }
+            }
+        }
+        let destination = folder
+            .appending(path: fileBaseName(for: provider))
+            .appendingPathExtension(type.preferredFilenameExtension ?? "img")
+        try data.write(to: destination, options: .withoutOverwriting)
+        return destination
+    }
+
+    /// Writes an image object shared by the provider to a PNG file in
+    /// `folder`, keeping its orientation as metadata rather than rotating
+    /// the pixels. Returns `nil` when the provider has no image object.
+    private static func writeImageObject(from provider: NSItemProvider, into folder: URL) async throws -> URL? {
+        guard provider.canLoadObject(ofClass: UIImage.self) else { return nil }
+        let image: UIImage = try await withCheckedThrowingContinuation { continuation in
+            _ = provider.loadObject(ofClass: UIImage.self) { object, error in
+                if let image = object as? UIImage {
+                    continuation.resume(returning: image)
+                } else {
+                    continuation.resume(throwing: error ?? CocoaError(.fileReadUnknown))
+                }
+            }
+        }
+        guard let cgImage = image.cgImage else { return nil }
+
+        let destination = folder.appending(path: fileBaseName(for: provider)).appendingPathExtension("png")
+        guard let writer = CGImageDestinationCreateWithURL(destination as CFURL, UTType.png.identifier as CFString, 1, nil) else {
+            throw CocoaError(.fileWriteUnknown)
+        }
+        let orientation = CGImagePropertyOrientation(image.imageOrientation).rawValue
+        let properties: [CFString: Any] = [
+            kCGImagePropertyOrientation: orientation,
+            kCGImagePropertyTIFFDictionary: [kCGImagePropertyTIFFOrientation: orientation],
+        ]
+        CGImageDestinationAddImage(writer, cgImage, properties as CFDictionary)
+        guard CGImageDestinationFinalize(writer) else {
+            throw CocoaError(.fileWriteUnknown)
+        }
+        return destination
+    }
+
+    /// The provider's suggested name without any extension, or "Image".
+    private static func fileBaseName(for provider: NSItemProvider) -> String {
+        let suggested = provider.suggestedName.map { URL(filePath: $0).deletingPathExtension().lastPathComponent } ?? ""
+        let safe = suggested.replacingOccurrences(of: "/", with: "-")
+        return safe.isEmpty ? String(localized: "Image") : safe
+    }
+
+    // MARK: - Links and text
 
     /// Loads the provider's web URL representation as a `URL`.
     private static func loadWebURL(from provider: NSItemProvider) async throws -> URL? {
@@ -121,6 +268,23 @@ final class ShareSession {
             return String(validating: data, as: UTF8.self)
         default:
             return nil
+        }
+    }
+}
+
+extension CGImagePropertyOrientation {
+    /// The EXIF orientation matching a `UIImage` orientation.
+    init(_ orientation: UIImage.Orientation) {
+        switch orientation {
+        case .up: self = .up
+        case .down: self = .down
+        case .left: self = .left
+        case .right: self = .right
+        case .upMirrored: self = .upMirrored
+        case .downMirrored: self = .downMirrored
+        case .leftMirrored: self = .leftMirrored
+        case .rightMirrored: self = .rightMirrored
+        @unknown default: self = .up
         }
     }
 }

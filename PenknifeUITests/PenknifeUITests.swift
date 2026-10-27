@@ -42,7 +42,7 @@ final class PenknifeUITests: XCTestCase {
         tabBar.buttons["Tools"].tap()
         XCTAssertTrue(app.navigationBars["Penknife"].waitForExistence(timeout: 5))
 
-        for title in ["Link Cleaner", "Text Tools", "Password Generator", "QR Studio"] {
+        for title in ["Link Cleaner", "Photo Privacy", "Text Tools", "Password Generator", "QR Studio"] {
             // Tap the row by its title, scrolling it into view if needed.
             let row = app.staticTexts[title].firstMatch
             if !row.waitForExistence(timeout: 5) || !row.isHittable {

@@ -27,10 +27,13 @@ final class ShareViewController: UIViewController {
 
         let rootView = ShareRootView(
             session: session,
+            // Both ways out delete this share's scratch files first.
             onDone: { [weak self] in
+                session.cleanUp()
                 self?.extensionContext?.completeRequest(returningItems: nil)
             },
             onCancel: { [weak self] in
+                session.cleanUp()
                 self?.extensionContext?.cancelRequest(withError: CocoaError(.userCancelled))
             }
         )

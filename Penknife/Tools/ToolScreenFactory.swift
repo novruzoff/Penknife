@@ -9,6 +9,7 @@ import LinkCleaner
 import TextTools
 import PasswordGenerator
 import QRStudio
+import PhotoPrivacy
 
 /// Maps a tool ID to the tool's in-app screen.
 enum ToolScreenFactory {
@@ -26,6 +27,8 @@ enum ToolScreenFactory {
             PasswordGeneratorView()
         case QRStudioEngine.descriptor.id:
             QRStudioView()
+        case PhotoPrivacyEngine.descriptor.id:
+            PhotoPrivacyView()
         default:
             ContentUnavailableView(
                 "Tool Unavailable",
@@ -58,6 +61,12 @@ enum ToolScreenFactory {
 #Preview("QR Studio") {
     NavigationStack {
         ToolScreenFactory.screen(for: QRStudioEngine.descriptor.id)
+    }
+}
+
+#Preview("Photo Privacy") {
+    NavigationStack {
+        ToolScreenFactory.screen(for: PhotoPrivacyEngine.descriptor.id)
     }
 }
 
