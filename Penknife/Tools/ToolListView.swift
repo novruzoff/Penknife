@@ -92,6 +92,9 @@ extension ToolCategory {
     }
 }
 
+// Previews are Debug-only so preview fixtures never ship.
+#if DEBUG
+
 #Preview("Empty") {
     NavigationStack {
         ToolListView()
@@ -105,3 +108,5 @@ extension ToolCategory {
     }
     .appDependencies(.previewWithSampleTools)
 }
+
+#endif

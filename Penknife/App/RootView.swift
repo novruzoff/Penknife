@@ -51,6 +51,9 @@ struct RootView: View {
     }
 }
 
+// Previews are Debug-only so preview fixtures never ship.
+#if DEBUG
+
 #Preview {
     RootView()
         .appDependencies(.preview)
@@ -60,3 +63,5 @@ struct RootView: View {
     RootView()
         .appDependencies(.previewWithSampleTools)
 }
+
+#endif

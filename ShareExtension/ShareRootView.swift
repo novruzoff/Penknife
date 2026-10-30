@@ -125,6 +125,9 @@ enum ShareScreenFactory {
 
 // MARK: - Previews
 
+// Previews are Debug-only so preview fixtures never ship.
+#if DEBUG
+
 private let sampleURL = URL(string: "https://www.example.com/article?id=42&utm_source=newsletter&fbclid=IwAR0abc")!
 
 private let sampleTools: [ToolDescriptor] = [
@@ -173,3 +176,5 @@ private let sampleTools: [ToolDescriptor] = [
         onCancel: {}
     )
 }
+
+#endif

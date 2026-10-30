@@ -39,6 +39,9 @@ enum ToolScreenFactory {
     }
 }
 
+// Previews are Debug-only so preview fixtures never ship.
+#if DEBUG
+
 #Preview("Link Cleaner") {
     NavigationStack {
         ToolScreenFactory.screen(for: LinkCleanerEngine.descriptor.id)
@@ -75,3 +78,5 @@ enum ToolScreenFactory {
         ToolScreenFactory.screen(for: "unknown")
     }
 }
+
+#endif

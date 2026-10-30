@@ -45,6 +45,9 @@ struct ToolSearchView: View {
     }
 }
 
+// Previews are Debug-only so preview fixtures never ship.
+#if DEBUG
+
 #Preview("Empty") {
     NavigationStack {
         ToolSearchView()
@@ -58,3 +61,5 @@ struct ToolSearchView: View {
     }
     .appDependencies(.previewWithSampleTools)
 }
+
+#endif
