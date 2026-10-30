@@ -17,9 +17,19 @@ import UIKit
 /// by ``tearDown()`` or when the model is released. A screen keeps its
 /// model in `@State`, so switching tabs or going to the background keeps
 /// the photos, and closing the screen deletes them.
+///
+/// Cleaned copies always match the current photos and mode. Changing
+/// either deletes the copies at once, so nothing stale can be shared or
+/// saved, and a run that started before the change never publishes: each
+/// run records the model's ``generation`` and discards its results when
+/// the generation has moved on.
 @MainActor
 @Observable
 final class PhotoPrivacyModel {
+    /// Writes one cleaned copy; ``PhotoMetadataStripper/strip(_:mode:outputDirectory:)``
+    /// unless a test passes its own.
+    typealias Stripper = @Sendable (_ input: URL, _ mode: StripMode, _ outputDirectory: URL) async throws -> StripResult
+
     /// One chosen image.
     struct Item: Identifiable {
         let id = UUID()
@@ -49,7 +59,12 @@ final class PhotoPrivacyModel {
 
     /// Which metadata the copies leave out. Both the app and the share
     /// extension screens start from the shared ``StripMode/default``.
-    var mode: StripMode = .default
+    /// Changing it discards the copies made for the previous mode.
+    var mode: StripMode = .default {
+        didSet {
+            if mode != oldValue { invalidateResults() }
+        }
+    }
 
     /// The chosen images, in the order they were added.
     private(set) var items: [Item] = []
@@ -80,6 +95,13 @@ final class PhotoPrivacyModel {
     /// current instead of cleaning every photo again.
     @ObservationIgnored private var finishedCleaningKey: [String]?
 
+    /// Counts changes to the photos or mode. A cleaning run publishes its
+    /// results only if this is unchanged when it finishes.
+    @ObservationIgnored private(set) var generation = 0
+
+    /// Writes each cleaned copy.
+    @ObservationIgnored private let stripper: Stripper
+
     /// Creates a model.
     ///
     /// - Parameters:
@@ -87,8 +109,12 @@ final class PhotoPrivacyModel {
     ///     into the extension. They are read in place, never moved or
     ///     deleted.
     ///   - workParent: Where the model creates its work directory.
-    init(files: [URL] = [], workParent: URL = WorkDirectory.temporaryParent()) {
+    ///   - stripper: Writes each cleaned copy; tests pass one they control.
+    init(files: [URL] = [], workParent: URL = WorkDirectory.temporaryParent(), stripper: Stripper? = nil) {
         self.workParent = workParent
+        self.stripper = stripper ?? { input, mode, outputDirectory in
+            try PhotoMetadataStripper.strip(input, mode: mode, outputDirectory: outputDirectory)
+        }
         self.items = files.prefix(PhotoPrivacyEngine.maxImages).map { Item(file: $0) }
     }
 
@@ -138,19 +164,44 @@ final class PhotoPrivacyModel {
             let inputs = try makeWorkDirectory().url.appending(path: "Inputs", directoryHint: .isDirectory)
             let copies = try await Self.copy(accepted, into: inputs, securityScoped: securityScoped, removeSourceFolder: removeSourceFolder)
             items.append(contentsOf: copies.map { Item(file: $0, ownedFolder: $0.deletingLastPathComponent()) })
+            // The selection changed: the copies made so far are out of date.
+            invalidateResults()
         } catch {
             generalMessage = error.localizedDescription
         }
     }
 
-    /// Removes one image and its cleaned copy.
+    /// Removes one image, and the cleaned copies of the whole selection,
+    /// which is cleaned again without it.
     func remove(_ item: Item) {
         items.removeAll { $0.id == item.id }
-        if let output = item.result?.outputURL {
-            try? FileManager.default.removeItem(at: output)
-        }
         if let folder = item.ownedFolder {
             try? FileManager.default.removeItem(at: folder)
+        }
+        invalidateResults()
+    }
+
+    /// Discards every cleaned copy, on disk and in ``items``, and starts a
+    /// new generation so a run still in progress cannot publish.
+    ///
+    /// Called whenever the photos or the mode change. Share and Save are
+    /// enabled only by ``allCleaned``, which is false from here until a
+    /// run for the current inputs finishes.
+    private func invalidateResults() {
+        generation += 1
+        if let outputFolder {
+            try? FileManager.default.removeItem(at: outputFolder)
+        }
+        outputFolder = nil
+        finishedCleaningKey = nil
+        // The discarded run no longer counts; the next one sets this again.
+        isCleaning = false
+        for index in items.indices {
+            items[index].result = nil
+            // Cleaning errors belong to the old run; reading errors stay.
+            if items[index].summary != nil {
+                items[index].errorMessage = nil
+            }
         }
     }
 
@@ -172,13 +223,16 @@ final class PhotoPrivacyModel {
     /// Writes cleaned copies of every image for the current mode into a
     /// fresh folder, replacing the previous run's copies.
     ///
-    /// When the run is cancelled, for example because the mode changed,
-    /// its partial output is deleted and the previous results stay.
+    /// A run that is cancelled, or whose inputs changed while it ran,
+    /// deletes what it wrote and publishes nothing; the change has already
+    /// discarded the previous results.
     func clean() async {
         // The inputs this run cleans, recorded before any await.
         let key = cleaningKey
+        let run = generation
         guard finishedCleaningKey != key else { return }
         await inspectNewItems()
+        guard run == generation, !Task.isCancelled else { return }
         let pending = items.filter { $0.summary != nil }
         guard !pending.isEmpty else { return }
 
@@ -192,9 +246,13 @@ final class PhotoPrivacyModel {
         }
 
         isCleaning = true
-        defer { isCleaning = false }
-        let results = await Self.strip(pending.map(\.file), mode: mode, into: folder)
-        guard !Task.isCancelled else {
+        // A discarded run leaves the flag to the run that replaced it.
+        defer { if run == generation { isCleaning = false } }
+        let results = await Self.strip(pending.map(\.file), mode: mode, into: folder, using: stripper)
+
+        // Late results for inputs that are no longer current are deleted,
+        // never shown.
+        guard run == generation, !Task.isCancelled else {
             try? FileManager.default.removeItem(at: folder)
             return
         }
@@ -223,6 +281,9 @@ final class PhotoPrivacyModel {
     /// Deletes the work directory, with every imported image and cleaned
     /// copy, and forgets all images.
     func tearDown() {
+        // A run still in progress must not publish into the empty list.
+        generation += 1
+        isCleaning = false
         // The only reference: releasing it deletes the directory.
         scratch = nil
         outputFolder = nil
@@ -266,13 +327,18 @@ final class PhotoPrivacyModel {
         return Inspection(thumbnail: thumbnail, summary: summary)
     }
 
-    /// Cleans each file in turn, stopping early when cancelled.
+    /// Cleans each file in turn with `stripper`, stopping early when
+    /// cancelled.
     @concurrent
-    nonisolated static func strip(_ files: [URL], mode: StripMode, into folder: URL) async -> [Result<StripResult, any Error>] {
+    nonisolated static func strip(_ files: [URL], mode: StripMode, into folder: URL, using stripper: Stripper) async -> [Result<StripResult, any Error>] {
         var results: [Result<StripResult, any Error>] = []
         for file in files {
             if Task.isCancelled { break }
-            results.append(Result { try PhotoMetadataStripper.strip(file, mode: mode, outputDirectory: folder) })
+            do {
+                results.append(.success(try await stripper(file, mode, folder)))
+            } catch {
+                results.append(.failure(error))
+            }
         }
         return results
     }
