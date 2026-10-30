@@ -85,7 +85,8 @@ let package = Package(
         ),
         .testTarget(
             name: "PasswordGeneratorTests",
-            dependencies: ["PasswordGenerator", "PenknifeTools", "PenknifeCore"],
+            // PenknifeUI for the sensitive copy expiry the footer is built from.
+            dependencies: ["PasswordGenerator", "PenknifeTools", "PenknifeCore", "PenknifeUI"],
             path: "Tests/PasswordGeneratorTests",
             swiftSettings: swiftSettings
         ),

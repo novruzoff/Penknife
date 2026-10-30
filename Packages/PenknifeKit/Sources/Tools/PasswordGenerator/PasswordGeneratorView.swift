@@ -99,9 +99,8 @@ public struct PasswordGeneratorView: View {
                 )
             } footer: {
                 // Describes CopyButton(sensitiveText:), which copies with
-                // Pasteboard.copySensitive: local-only, expiring after its
-                // default of 60 seconds.
-                Text(copyFooter)
+                // Pasteboard.copySensitive and its default expiry.
+                Text(Self.copyFooter(for: mode))
             }
 
         case .failure(let error):
@@ -126,14 +125,21 @@ public struct PasswordGeneratorView: View {
         }
     }
 
-    /// What happens to a copied value. Keep the number in step with the
-    /// expiry that `Pasteboard.copySensitive` uses by default.
-    private var copyFooter: LocalizedStringKey {
+    /// What happens to a copied value, with the expiry read from
+    /// ``Pasteboard/sensitiveCopyExpiry`` and formatted for `locale`,
+    /// e.g. "1 minute", so the text cannot drift from the real value.
+    nonisolated static func copyFooter(
+        for mode: Mode,
+        expiry: TimeInterval = Pasteboard.sensitiveCopyExpiry,
+        locale: Locale = .current
+    ) -> String {
+        let duration = Duration.seconds(expiry)
+            .formatted(.units(allowed: [.hours, .minutes, .seconds], width: .wide).locale(locale))
         switch mode {
         case .password:
-            "Copied passwords stay on this iPhone, are not shared through Universal Clipboard, and are removed from the clipboard after 60 seconds."
+            return String(localized: "Copied passwords stay on this iPhone, are not shared through Universal Clipboard, and are removed from the clipboard after \(duration).", locale: locale)
         case .passphrase:
-            "Copied passphrases stay on this iPhone, are not shared through Universal Clipboard, and are removed from the clipboard after 60 seconds."
+            return String(localized: "Copied passphrases stay on this iPhone, are not shared through Universal Clipboard, and are removed from the clipboard after \(duration).", locale: locale)
         }
     }
 

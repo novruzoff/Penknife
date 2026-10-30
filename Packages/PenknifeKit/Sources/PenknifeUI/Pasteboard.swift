@@ -9,20 +9,37 @@ public enum Pasteboard {
         UIPasteboard.general.string = text
     }
 
+    /// How many seconds a sensitive copy stays on the clipboard before the
+    /// system removes it. The single source for this value: it is the
+    /// default of ``copySensitive(_:expiresAfter:)``, and text that tells
+    /// the user when a copy clears is built from it.
+    public nonisolated static let sensitiveCopyExpiry: TimeInterval = 60
+
     /// Copies sensitive `text`, such as a password, as plain text that
     /// stays on this device and clears itself.
     ///
     /// The item is marked local-only, so it is not shared with other
     /// devices through Universal Clipboard, and expires `expiresAfter`
     /// seconds from now, after which the system removes it.
-    public static func copySensitive(_ text: String, expiresAfter: TimeInterval = 60) {
+    public static func copySensitive(_ text: String, expiresAfter: TimeInterval = sensitiveCopyExpiry) {
         UIPasteboard.general.setItems(
             [[UTType.utf8PlainText.identifier: text]],
-            options: [
-                .localOnly: true,
-                .expirationDate: Date(timeIntervalSinceNow: expiresAfter),
-            ]
+            options: sensitiveOptions(expiresAfter: expiresAfter)
         )
+    }
+
+    /// The options for a sensitive copy: local-only, expiring
+    /// `expiresAfter` seconds after `now`. Kept apart from
+    /// ``copySensitive(_:expiresAfter:)`` so tests can check them without
+    /// touching the real clipboard.
+    nonisolated static func sensitiveOptions(
+        expiresAfter: TimeInterval = sensitiveCopyExpiry,
+        now: Date = .now
+    ) -> [UIPasteboard.OptionsKey: Any] {
+        [
+            .localOnly: true,
+            .expirationDate: now.addingTimeInterval(expiresAfter),
+        ]
     }
 
     /// Copies `url` as both a URL and plain text, so the link pastes into
