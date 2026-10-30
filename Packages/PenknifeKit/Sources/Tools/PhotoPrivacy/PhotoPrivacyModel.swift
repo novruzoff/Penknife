@@ -2,6 +2,7 @@ import Foundation
 import ImageIO
 import Observation
 import PenknifeCore
+import PhotoMetadata
 import UIKit
 
 /// The state behind the Photo Privacy screens: the chosen images, what
@@ -364,33 +365,5 @@ final class PhotoPrivacyModel {
             copies.append(destination)
         }
         return copies
-    }
-}
-
-/// Deletes a ``WorkDirectory`` when the last reference to it goes away.
-///
-/// ``PhotoPrivacyModel`` keeps its work directory in one of these, so the
-/// directory is deleted whenever the model is released, without relying
-/// on `onDisappear`, which also runs when the user only switches tabs.
-///
-/// The cleanup is not a `deinit` on the model itself. The model is
-/// `@MainActor`, and its plain `deinit` is nonisolated, so it could not
-/// read the model's main-actor state. Swift 6.2 and later also offer an
-/// `isolated deinit`, but when the last release happens off the main
-/// actor, that deinit is scheduled to run later on the main actor, which
-/// makes deletion asynchronous. This class is `Sendable` and holds only a
-/// `Sendable` value, so its nonisolated `deinit` deletes the directory
-/// synchronously on whichever thread releases it.
-final class ScratchDirectory: Sendable {
-    let directory: WorkDirectory
-
-    init(_ directory: WorkDirectory) {
-        self.directory = directory
-    }
-
-    deinit {
-        // Best effort: a directory that is already gone is fine, and the
-        // launch-time purge removes anything left behind.
-        try? directory.remove()
     }
 }

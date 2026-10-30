@@ -9,6 +9,8 @@ import LinkCleaner
 import TextTools
 import QRStudio
 import PhotoPrivacy
+import ImageTools
+import ImageToolsUI
 
 /// The root of the share sheet: shows the loading state, then the tool
 /// that handles the shared items, or a list when several tools can.
@@ -113,6 +115,8 @@ enum ShareScreenFactory {
             QRStudioShareView(input: input, onDone: onDone)
         case (PhotoPrivacyEngine.descriptor.id, .imageFile?):
             PhotoPrivacyShareView(inputs: inputs, workParent: workParent, onDone: onDone)
+        case (ImageToolsEngine.descriptor.id, .imageFile?):
+            ImageToolsShareView(inputs: inputs, workParent: workParent, onDone: onDone)
         default:
             ContentUnavailableView(
                 "Tool Unavailable",

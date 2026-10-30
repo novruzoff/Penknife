@@ -13,7 +13,7 @@ let package = Package(
     platforms: [.iOS(.v26)],
     products: [
         .library(name: "PenknifeCore", targets: ["PenknifeCore"]),
-        .library(name: "PenknifeTools", targets: ["PenknifeTools", "PenknifeUI", "LinkCleaner", "TextTools", "PasswordGenerator", "QRStudio", "PhotoPrivacy"]),
+        .library(name: "PenknifeTools", targets: ["PenknifeTools", "PenknifeUI", "PhotoMetadata", "LinkCleaner", "TextTools", "PasswordGenerator", "QRStudio", "PhotoPrivacy", "ImageTools", "ImageToolsUI"]),
     ],
     targets: [
         .target(
@@ -25,6 +25,14 @@ let package = Package(
             name: "PenknifeUI",
             dependencies: ["PenknifeCore"],
             path: "Sources/PenknifeUI",
+            swiftSettings: swiftSettings
+        ),
+        // Reading, stripping and verifying photo metadata, without UI, so
+        // tools other than Photo Privacy can reuse the verified stripper.
+        .target(
+            name: "PhotoMetadata",
+            dependencies: ["PenknifeCore"],
+            path: "Sources/PhotoMetadata",
             swiftSettings: swiftSettings
         ),
         .target(
@@ -55,13 +63,28 @@ let package = Package(
         ),
         .target(
             name: "PhotoPrivacy",
-            dependencies: ["PenknifeCore", "PenknifeUI"],
+            dependencies: ["PenknifeCore", "PenknifeUI", "PhotoMetadata"],
             path: "Sources/Tools/PhotoPrivacy",
+            swiftSettings: swiftSettings
+        ),
+        // The Image Tools engine: Foundation, ImageIO, Core Graphics and
+        // UTType only. Its screens are in ImageToolsUI.
+        .target(
+            name: "ImageTools",
+            dependencies: ["PenknifeCore", "PhotoMetadata"],
+            path: "Sources/Tools/ImageTools",
+            swiftSettings: swiftSettings
+        ),
+        // Image Tools' app and share-sheet screens.
+        .target(
+            name: "ImageToolsUI",
+            dependencies: ["PenknifeCore", "PenknifeUI", "ImageTools"],
+            path: "Sources/Tools/ImageToolsUI",
             swiftSettings: swiftSettings
         ),
         .target(
             name: "PenknifeTools",
-            dependencies: ["PenknifeCore", "LinkCleaner", "TextTools", "PasswordGenerator", "QRStudio", "PhotoPrivacy"],
+            dependencies: ["PenknifeCore", "LinkCleaner", "TextTools", "PasswordGenerator", "QRStudio", "PhotoPrivacy", "ImageTools"],
             path: "Sources/PenknifeTools",
             swiftSettings: swiftSettings
         ),
@@ -103,8 +126,16 @@ let package = Package(
             swiftSettings: swiftSettings
         ),
         .testTarget(
+            name: "ImageToolsTests",
+            dependencies: ["ImageTools", "ImageToolsUI", "PhotoMetadata", "PenknifeTools", "PenknifeCore"],
+            path: "Tests/ImageToolsTests",
+            swiftSettings: swiftSettings
+        ),
+        .testTarget(
             name: "PhotoPrivacyTests",
-            dependencies: ["PhotoPrivacy", "PenknifeTools", "PenknifeCore"],
+            // PhotoMetadata and PenknifeUI hold code these tests cover that
+            // moved out of PhotoPrivacy unchanged.
+            dependencies: ["PhotoPrivacy", "PhotoMetadata", "PenknifeUI", "PenknifeTools", "PenknifeCore"],
             path: "Tests/PhotoPrivacyTests",
             swiftSettings: swiftSettings
         ),

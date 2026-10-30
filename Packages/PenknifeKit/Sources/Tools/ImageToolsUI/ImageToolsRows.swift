@@ -1,0 +1,172 @@
+import CoreTransferable
+import ImageTools
+import PenknifeUI
+import SwiftUI
+import UniformTypeIdentifiers
+
+/// One image in an Image Tools list: a thumbnail, the new pixel size and
+/// format, bytes before and after, and every flag that applies.
+///
+/// Numbers are never truncated: lines wrap at large Dynamic Type sizes.
+/// The row is one VoiceOver element that reads all of it.
+struct ImageToolsItemRow: View {
+    let item: ImageToolsModel.Item
+    let isProcessing: Bool
+    /// What happened when this image's copy was saved to Photos; `nil`
+    /// when it was not saved, as always in the share extension.
+    var saveOutcome: PhotoLibrarySaver.Outcome? = nil
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            thumbnail
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(verbatim: item.name)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+
+                if let result = item.result {
+                    Text(sizeLine(result))
+                        .font(.subheadline)
+                    Text(bytesLine(result))
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                    ForEach(flagLines(result), id: \.self) { line in
+                        Text(line)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                } else if isProcessing, item.errorMessage == nil {
+                    ProgressView()
+                        .controlSize(.small)
+                        .accessibilityLabel("Converting")
+                }
+
+                if let message = item.errorMessage {
+                    Label(message, systemImage: "exclamationmark.triangle")
+                        .font(.subheadline)
+                }
+
+                switch saveOutcome {
+                case .saved:
+                    Label("Saved to Photos", systemImage: "photo.badge.checkmark")
+                        .font(.subheadline)
+                case .failed(let message):
+                    Label("Not saved to Photos: \(message)", systemImage: "exclamationmark.triangle")
+                        .font(.subheadline)
+                case nil:
+                    EmptyView()
+                }
+            }
+            // Wrap rather than truncate the numbers at large text sizes.
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder
+    private var thumbnail: some View {
+        Group {
+            if let image = item.thumbnail {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFill()
+            } else {
+                Image(systemName: "photo")
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .frame(width: 56, height: 56)
+        .clipShape(.rect(cornerRadius: 8))
+        .accessibilityHidden(true)
+    }
+
+    /// E.g. "1024 × 768 pixels, JPEG".
+    private func sizeLine(_ result: ImageToolsResult) -> String {
+        let format = result.format.localizedDescription ?? result.format.preferredFilenameExtension?.uppercased() ?? ""
+        return String(localized: "\(result.pixelWidth) × \(result.pixelHeight) pixels, \(format)")
+    }
+
+    /// E.g. "2.4 MB to 380 KB".
+    private func bytesLine(_ result: ImageToolsResult) -> String {
+        let before = Int64(result.originalByteSize).formatted(.byteCount(style: .file))
+        let after = Int64(result.byteSize).formatted(.byteCount(style: .file))
+        return String(localized: "\(before) to \(after)")
+    }
+
+    /// One short, true sentence per flag that matters to the user. The
+    /// "re-encoded" flag is always set and is stated once in the section
+    /// footer instead.
+    private func flagLines(_ result: ImageToolsResult) -> [String] {
+        var lines: [String] = []
+        let flags = result.flags
+        if flags.contains(.notEnlarged) {
+            lines.append(String(localized: "Not enlarged: the image is smaller than the chosen size."))
+        }
+        // The quality used: chosen, or found by a target-size search.
+        if let quality = result.quality {
+            lines.append(String(localized: "Quality \(quality.formatted(.percent.precision(.fractionLength(0))))"))
+        }
+        if flags.contains(.targetSizeNotReached) {
+            lines.append(flags.contains(.qualityIgnored)
+                ? String(localized: "Target size not reached: this format is lossless and can't be compressed further.")
+                : String(localized: "Target size not reached: this is the smallest file, at the lowest quality."))
+        } else if flags.contains(.qualityIgnored) {
+            lines.append(String(localized: "Lossless format: quality settings don't apply."))
+        }
+        if flags.contains(.alphaFlattened) {
+            lines.append(String(localized: "Transparent areas, if any, were filled with white."))
+        }
+        if flags.contains(.hdrNotKept) {
+            lines.append(String(localized: "HDR not kept: the copy is standard range."))
+        }
+        if flags.contains(.depthNotKept) {
+            lines.append(String(localized: "Depth and Portrait data not kept."))
+        }
+        if flags.contains(.locationRemoved) {
+            lines.append(String(localized: "Location removed."))
+        }
+        return lines
+    }
+}
+
+/// The total bytes before and after for the whole batch.
+struct ImageToolsTotalsRow: View {
+    let original: Int
+    let output: Int
+
+    var body: some View {
+        LabeledContent {
+            Text(summary)
+                .multilineTextAlignment(.trailing)
+                .fixedSize(horizontal: false, vertical: true)
+        } label: {
+            Text("Total")
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    /// E.g. "12.3 MB to 2.1 MB, 83% smaller".
+    private var summary: String {
+        let before = Int64(original).formatted(.byteCount(style: .file))
+        let after = Int64(output).formatted(.byteCount(style: .file))
+        guard original > 0 else { return String(localized: "\(before) to \(after)") }
+        let change = Double(output - original) / Double(original)
+        if change < 0 {
+            return String(localized: "\(before) to \(after), \((-change).formatted(.percent.precision(.fractionLength(0)))) smaller")
+        }
+        return String(localized: "\(before) to \(after), \(change.formatted(.percent.precision(.fractionLength(0)))) larger")
+    }
+}
+
+/// A converted copy handed to Save to Files. The file is sent as it is,
+/// with its own name and type.
+struct ExportedImageFile: Transferable {
+    let url: URL
+
+    static var transferRepresentation: some TransferRepresentation {
+        FileRepresentation(exportedContentType: .image) { file in
+            SentTransferredFile(file.url)
+        }
+    }
+}

@@ -2,6 +2,7 @@ import Foundation
 import Testing
 import PenknifeCore
 @testable import PhotoPrivacy
+@testable import PhotoMetadata
 
 // The starting mode for new users, and that a choice of "all metadata"
 // still reads back as itself after the default changed.

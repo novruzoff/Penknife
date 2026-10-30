@@ -3,6 +3,7 @@ import ImageIO
 import Testing
 import UniformTypeIdentifiers
 @testable import PhotoPrivacy
+@testable import PhotoMetadata
 
 // Auxiliary images (depth, mattes, HDR gain maps) carry their own
 // metadata. These fixtures attach them in code with the same tags Apple's

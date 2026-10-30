@@ -4,6 +4,7 @@ import TextTools
 import PasswordGenerator
 import QRStudio
 import PhotoPrivacy
+import ImageTools
 
 /// The complete list of tools shipped in Penknife.
 ///
@@ -17,5 +18,6 @@ public enum ToolCatalog {
         PasswordGeneratorEngine(),
         QRStudioEngine(),
         PhotoPrivacyEngine(),
+        ImageToolsEngine(),
     ]
 }

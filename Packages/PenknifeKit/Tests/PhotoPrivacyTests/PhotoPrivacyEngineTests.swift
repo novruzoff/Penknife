@@ -4,6 +4,7 @@ import UniformTypeIdentifiers
 import PenknifeCore
 import PenknifeTools
 @testable import PhotoPrivacy
+@testable import PhotoMetadata
 
 private func run(_ inputs: [ToolInput], options: ToolOptions = .empty, in directory: URL) async throws -> ToolOutput {
     try await PhotoPrivacyEngine().run(inputs, options: options, context: ToolContext(host: .shareExtension, workDirectory: directory))

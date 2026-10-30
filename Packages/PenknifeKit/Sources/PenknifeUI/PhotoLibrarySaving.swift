@@ -40,23 +40,24 @@ struct SystemPhotoLibrary: PhotoLibraryWriting {
     }
 }
 
-/// Saves cleaned copies to the photo library and keeps what happened to
-/// each one, for the Photo Privacy screen in the app.
+/// Saves files, such as cleaned or converted copies, to the photo library
+/// and keeps what happened to each one. Used by the in-app screens of
+/// Photo Privacy and Image Tools; never by the share extension.
 ///
 /// Every file is saved on its own, so one failure never hides the others:
 /// the outcome of each file and a summary of the whole save are kept
 /// until the next save or ``reset()``.
 @MainActor
 @Observable
-final class PhotoLibrarySaver {
+public final class PhotoLibrarySaver {
     /// What happened to one file.
-    enum Outcome: Equatable {
+    public enum Outcome: Equatable, Sendable {
         case saved
         case failed(message: String)
     }
 
     /// Why nothing could be saved.
-    enum AccessProblem: Equatable {
+    public enum AccessProblem: Equatable, Sendable {
         /// The user turned off adding photos for Penknife.
         case denied
         /// Adding photos is blocked on this device, e.g. by Screen Time
@@ -66,7 +67,7 @@ final class PhotoLibrarySaver {
         case unknown
 
         /// The explanation shown with the Open Settings button.
-        var message: String {
+        public var message: String {
             switch self {
             case .denied:
                 String(localized: "Penknife isn't allowed to add photos. You can allow it in Settings under Penknife > Photos.")
@@ -79,13 +80,13 @@ final class PhotoLibrarySaver {
     }
 
     /// The counts of the last save.
-    struct Summary: Equatable {
-        let saved: Int
-        let failed: Int
+    public struct Summary: Equatable, Sendable {
+        public let saved: Int
+        public let failed: Int
 
         /// One line for the screen, e.g. "Saved 2 of 3 photos. 1 could
         /// not be saved."
-        var message: String {
+        public var message: String {
             if failed == 0 {
                 return saved == 1
                     ? String(localized: "Saved 1 photo to Photos.")
@@ -104,24 +105,30 @@ final class PhotoLibrarySaver {
     }
 
     /// The outcome for each file of the last save, keyed by file URL.
-    private(set) var outcomes: [URL: Outcome] = [:]
+    public private(set) var outcomes: [URL: Outcome] = [:]
 
     /// The counts of the last save that ran.
-    private(set) var summary: Summary?
+    public private(set) var summary: Summary?
 
     /// Set when the last attempt stopped because access was not given.
-    private(set) var accessProblem: AccessProblem?
+    public private(set) var accessProblem: AccessProblem?
 
     /// Whether a save is in progress.
-    private(set) var isSaving = false
+    public private(set) var isSaving = false
 
     private let library: any PhotoLibraryWriting
 
     /// Creates a saver for `library`, or for the device's photo library
-    /// when `nil`. The default is built here rather than as a default
-    /// argument, which would be evaluated outside the main actor.
-    init(library: (any PhotoLibraryWriting)? = nil) {
+    /// when `nil`; tests pass a fake. The real library is built here
+    /// rather than as a default argument, which would be evaluated outside
+    /// the main actor.
+    init(library: (any PhotoLibraryWriting)?) {
         self.library = library ?? SystemPhotoLibrary()
+    }
+
+    /// Creates a saver for the device's photo library.
+    public convenience init() {
+        self.init(library: nil)
     }
 
     /// Saves each file as a new photo, asking for add-only access first
@@ -129,7 +136,7 @@ final class PhotoLibrarySaver {
     ///
     /// Authorized and limited access both allow saving. Denied and
     /// restricted access save nothing and set ``accessProblem``.
-    func save(_ files: [URL]) async {
+    public func save(_ files: [URL]) async {
         guard !isSaving, !files.isEmpty else { return }
         isSaving = true
         defer { isSaving = false }
@@ -173,7 +180,7 @@ final class PhotoLibrarySaver {
 
     /// Forgets the last save, e.g. when the cleaned copies are replaced
     /// and the old outcomes no longer describe them.
-    func reset() {
+    public func reset() {
         outcomes = [:]
         summary = nil
         accessProblem = nil

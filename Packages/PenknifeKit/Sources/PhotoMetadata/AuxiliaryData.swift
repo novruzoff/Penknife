@@ -27,7 +27,7 @@ public enum AuxiliaryKind: String, Sendable, CaseIterable, Comparable {
 
 extension Collection<AuxiliaryKind> {
     /// The kinds in display order joined into one line.
-    var listTitle: String {
+    public var listTitle: String {
         sorted().map(\.title).joined(separator: ", ")
     }
 }

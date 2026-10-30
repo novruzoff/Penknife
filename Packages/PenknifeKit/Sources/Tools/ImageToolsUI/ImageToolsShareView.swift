@@ -1,0 +1,134 @@
+import ImageTools
+import PenknifeCore
+import SwiftUI
+
+/// The Image Tools screen in the share sheet: the same options as the app,
+/// and the converted copies ready to share onward or save to Files.
+///
+/// There is no Save to Photos here, as in Photo Privacy's share screen:
+/// whether add-only photo access works reliably from a share extension is
+/// not established, so photo saving stays in the app.
+///
+/// Memory: the share extension has a low memory limit. Images are
+/// processed one at a time, each decoded straight at its output size and
+/// released before the next, and outputs above
+/// ``ImageProcessor/shareExtensionPixelBudget`` fail with an explanation
+/// before anything is decoded.
+@MainActor
+public struct ImageToolsShareView: View {
+    @State private var model: ImageToolsModel
+    @State private var isShowingExporter = false
+    @State private var exportMessage: String?
+    private let hasOnlyImages: Bool
+    /// The App Group settings shared with the app, when available.
+    private let store: SettingsStore?
+    private let onDone: () -> Void
+
+    /// Creates the screen for shared images.
+    ///
+    /// - Parameters:
+    ///   - inputs: The shared images as `.imageFile` inputs. They are only
+    ///     read; other kinds show an explanation instead.
+    ///   - workParent: Where the copies are written. Pass the share
+    ///     session's scratch folder so they are deleted with it.
+    ///   - onDone: Dismisses the share sheet.
+    public init(inputs: [ToolInput], workParent: URL? = nil, onDone: @escaping () -> Void) {
+        let files = inputs.compactMap { input -> URL? in
+            if case .imageFile(let url) = input { url } else { nil }
+        }
+        hasOnlyImages = !files.isEmpty && files.count == inputs.count
+        let store = try? SettingsStore.appGroup()
+        self.store = store
+        _model = State(initialValue: ImageToolsModel(
+            files: hasOnlyImages ? files : [],
+            options: store.map(ImageToolsSettings.load) ?? ImageToolsOptions(),
+            workParent: workParent ?? WorkDirectory.temporaryParent(),
+            pixelBudget: ImageProcessor.shareExtensionPixelBudget
+        ))
+        self.onDone = onDone
+    }
+
+    public var body: some View {
+        Form {
+            if hasOnlyImages {
+                ImageToolsOptionsSections(options: $model.options)
+
+                Section {
+                    ForEach(model.items) { item in
+                        ImageToolsItemRow(item: item, isProcessing: model.isProcessing)
+                    }
+                    if let totals = model.totals {
+                        ImageToolsTotalsRow(original: totals.original, output: totals.output)
+                    }
+                    if let exportMessage {
+                        Label(exportMessage, systemImage: "folder")
+                    }
+                } header: {
+                    Text("Images")
+                } footer: {
+                    Text("Every copy is a new, re-encoded file without maker notes, depth data or HDR gain maps. The originals are not changed.")
+                }
+            } else {
+                ContentUnavailableView(
+                    "Can't Convert These Items",
+                    systemImage: "photo.badge.exclamationmark",
+                    description: Text("Image Tools works with up to \(ImageToolsEngine.maxImages) images.")
+                )
+            }
+        }
+        .navigationTitle(Text(ImageToolsEngine.descriptor.title))
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Done") {
+                    model.tearDown()
+                    onDone()
+                }
+            }
+            if hasOnlyImages {
+                // The primary action stays pinned at the bottom, outside the
+                // scrolling form.
+                ToolbarItem(placement: .bottomBar) {
+                    ShareLink(items: model.outputFiles) {
+                        Label("Share", systemImage: "square.and.arrow.up")
+                    }
+                    .buttonStyle(.glassProminent)
+                    .disabled(!model.allProcessed)
+                    .accessibilityLabel("Share the converted copies")
+                }
+                ToolbarItem(placement: .bottomBar) {
+                    Button {
+                        isShowingExporter = true
+                    } label: {
+                        Label("Save to Files", systemImage: "folder.badge.plus")
+                    }
+                    .disabled(!model.allProcessed)
+                }
+            }
+        }
+        .fileExporter(
+            isPresented: $isShowingExporter,
+            items: model.outputFiles.map(ExportedImageFile.init),
+            onCompletion: { result in
+                switch result {
+                case .success(let urls):
+                    exportMessage = urls.count == 1
+                        ? String(localized: "Saved 1 file.")
+                        : String(localized: "Saved \(urls.count) files.")
+                case .failure(let error):
+                    exportMessage = String(localized: "The files could not be saved: \(error.localizedDescription)")
+                }
+            }
+        )
+        // Shared with the app, so a choice made here is there next time.
+        .onChange(of: model.options) {
+            store?.set(model.options, for: ImageToolsSettings.optionsKey)
+        }
+        .task(id: model.runKey) {
+            await model.process()
+        }
+        .onChange(of: model.runKey) {
+            exportMessage = nil
+        }
+    }
+}

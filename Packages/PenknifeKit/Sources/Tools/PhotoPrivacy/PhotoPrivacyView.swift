@@ -2,6 +2,8 @@ import PhotosUI
 import SwiftUI
 import UniformTypeIdentifiers
 import PenknifeCore
+import PenknifeUI
+import PhotoMetadata
 
 /// The in-app Photo Privacy screen: choose up to 10 photos, see what each
 /// one reveals, and share copies without that information.

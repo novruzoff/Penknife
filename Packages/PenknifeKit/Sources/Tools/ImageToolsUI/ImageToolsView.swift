@@ -1,0 +1,223 @@
+import ImageTools
+import PenknifeCore
+import PenknifeUI
+import PhotosUI
+import SwiftUI
+import UniformTypeIdentifiers
+
+/// The in-app Image Tools screen: choose up to 10 images, pick a format,
+/// size and compression, and share or save the converted copies.
+///
+/// Options are saved under ``ImageToolsSettings/optionsKey``. Copies are
+/// written to the model's scratch folder, which survives tab switches and
+/// is deleted when the screen is closed. Originals are never changed.
+@MainActor
+public struct ImageToolsView: View {
+    @Environment(ObservableSettings.self) private var settings
+    @Environment(\.openURL) private var openURL
+    @State private var model = ImageToolsModel()
+    @State private var pickerItems: [PhotosPickerItem] = []
+    @State private var isShowingFileImporter = false
+    /// Saves copies to Photos with add-only access and keeps each outcome.
+    @State private var saver = PhotoLibrarySaver()
+    @State private var isShowingExporter = false
+    @State private var exportMessage: String?
+    /// Whether the saved options were loaded into the model yet.
+    @State private var hasLoadedOptions = false
+
+    public init() {}
+
+    public var body: some View {
+        Form {
+            addSection
+
+            ImageToolsOptionsSections(options: $model.options)
+
+            if !model.items.isEmpty {
+                Section {
+                    ForEach(model.items) { item in
+                        ImageToolsItemRow(
+                            item: item,
+                            isProcessing: model.isProcessing,
+                            saveOutcome: item.result.flatMap { saver.outcomes[$0.outputURL] }
+                        )
+                    }
+                    .onDelete { offsets in
+                        for item in offsets.map({ model.items[$0] }) {
+                            model.remove(item)
+                        }
+                    }
+                    if let totals = model.totals {
+                        ImageToolsTotalsRow(original: totals.original, output: totals.output)
+                    }
+                } header: {
+                    Text("Images")
+                } footer: {
+                    Text("Every copy is a new, re-encoded file. Copies are standard range and never include maker notes, depth data or HDR gain maps.")
+                }
+
+                actionsSection
+            }
+        }
+        .navigationTitle(Text(ImageToolsEngine.descriptor.title))
+        .toolbar {
+            if !model.items.isEmpty {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Clear All", role: .destructive) {
+                        model.tearDown()
+                    }
+                }
+            }
+        }
+        .fileImporter(isPresented: $isShowingFileImporter, allowedContentTypes: [.image], allowsMultipleSelection: true) { result in
+            Task { await importFromFiles(result) }
+        }
+        .fileExporter(
+            isPresented: $isShowingExporter,
+            items: model.outputFiles.map(ExportedImageFile.init),
+            onCompletion: { result in
+                switch result {
+                case .success(let urls):
+                    exportMessage = urls.count == 1
+                        ? String(localized: "Saved 1 file.")
+                        : String(localized: "Saved \(urls.count) files.")
+                case .failure(let error):
+                    exportMessage = String(localized: "The files could not be saved: \(error.localizedDescription)")
+                }
+            }
+        )
+        .onChange(of: pickerItems) {
+            Task { await importPickedPhotos() }
+        }
+        // Load the saved options once, then save every change.
+        .task {
+            guard !hasLoadedOptions else { return }
+            hasLoadedOptions = true
+            model.options = settings[ImageToolsSettings.optionsKey].sanitized
+        }
+        .onChange(of: model.options) {
+            settings[ImageToolsSettings.optionsKey] = model.options
+        }
+        // Convert again whenever the images or options change.
+        .task(id: model.runKey) {
+            await model.process()
+        }
+        // New inputs replace the copies, so earlier outcomes no longer apply.
+        .onChange(of: model.runKey) {
+            saver.reset()
+            exportMessage = nil
+        }
+        // No cleanup in onDisappear: it also runs on tab switches. The model
+        // deletes its scratch folder when it is released.
+    }
+
+    // MARK: - Adding images
+
+    private var addSection: some View {
+        Section {
+            PhotosPicker(
+                selection: $pickerItems,
+                maxSelectionCount: max(1, model.remainingCapacity),
+                matching: .images,
+                preferredItemEncoding: .current
+            ) {
+                Label("Choose Photos", systemImage: "photo.on.rectangle")
+            }
+            .disabled(model.remainingCapacity == 0 || model.isImporting)
+
+            Button {
+                isShowingFileImporter = true
+            } label: {
+                Label("Choose from Files", systemImage: "folder")
+            }
+            .disabled(model.remainingCapacity == 0 || model.isImporting)
+
+            if model.isImporting {
+                ProgressView()
+                    .frame(maxWidth: .infinity)
+                    .accessibilityLabel("Importing")
+            }
+            if let message = model.generalMessage {
+                Label(message, systemImage: "exclamationmark.triangle")
+            }
+        } footer: {
+            Text("Up to \(ImageToolsEngine.maxImages) images. Everything happens on this device.")
+        }
+    }
+
+    /// Loads the picked photos as files, one at a time, never as images in
+    /// memory, then hands them to the model.
+    private func importPickedPhotos() async {
+        let picked = pickerItems
+        guard !picked.isEmpty else { return }
+        pickerItems = []
+        var files: [URL] = []
+        for item in picked {
+            if let file = try? await item.loadTransferable(type: PickedImageFile.self) {
+                files.append(file.url)
+            }
+        }
+        await model.importFiles(files, removeSourceFolder: true)
+    }
+
+    private func importFromFiles(_ result: Result<[URL], any Error>) async {
+        guard case .success(let urls) = result else { return }
+        await model.importFiles(urls, securityScoped: true)
+    }
+
+    // MARK: - Actions
+
+    private var actionsSection: some View {
+        Section {
+            ShareLink(items: model.outputFiles) {
+                Label("Share", systemImage: "square.and.arrow.up")
+            }
+            .disabled(!model.allProcessed)
+
+            Button {
+                Task { await saver.save(model.outputFiles) }
+            } label: {
+                Label("Save to Photos", systemImage: "square.and.arrow.down")
+            }
+            .disabled(!model.allProcessed || saver.isSaving)
+
+            Button {
+                isShowingExporter = true
+            } label: {
+                Label("Save to Files", systemImage: "folder.badge.plus")
+            }
+            .disabled(!model.allProcessed)
+
+            if saver.isSaving {
+                ProgressView()
+                    .frame(maxWidth: .infinity)
+                    .accessibilityLabel("Saving to Photos")
+            }
+            if let summary = saver.summary {
+                Label(summary.message, systemImage: summary.failed == 0 ? "checkmark.circle" : "exclamationmark.triangle")
+            }
+            if let problem = saver.accessProblem {
+                Label(problem.message, systemImage: "lock")
+                Button("Open Settings") {
+                    if let url = URL(string: UIApplication.openSettingsURLString) {
+                        openURL(url)
+                    }
+                }
+            }
+            if let exportMessage {
+                Label(exportMessage, systemImage: "folder")
+            }
+        } footer: {
+            Text("Available once every image is converted. Saving to Photos only adds photos; Penknife can't see the rest of your photo library. Your originals are not changed.")
+        }
+    }
+}
+
+#if DEBUG
+#Preview {
+    NavigationStack {
+        ImageToolsView()
+    }
+    .environment(ObservableSettings(store: SettingsStore(defaults: UserDefaults(suiteName: "penknife.previews.imageTools")!)))
+}
+#endif

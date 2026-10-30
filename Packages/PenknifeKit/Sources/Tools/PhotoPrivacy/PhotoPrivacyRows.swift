@@ -2,6 +2,8 @@ import CoreTransferable
 import ImageIO
 import SwiftUI
 import PenknifeCore
+import PenknifeUI
+import PhotoMetadata
 import UniformTypeIdentifiers
 
 /// One image in a Photo Privacy list: a thumbnail, what the original
@@ -134,25 +136,6 @@ struct StripModePicker: View {
             ForEach([StripMode.allMetadata, .locationOnly], id: \.self) { mode in
                 Text(mode.title).tag(mode)
             }
-        }
-    }
-}
-
-/// An image file received from the photo picker.
-///
-/// The picker hands over a temporary file that is deleted after import,
-/// so it is copied into a work directory of its own straight away; the
-/// model then copies it into its own work directory and deletes that
-/// folder. The image is never loaded into memory.
-struct PickedImageFile: Transferable {
-    let url: URL
-
-    static var transferRepresentation: some TransferRepresentation {
-        FileRepresentation(importedContentType: .image) { received in
-            let directory = try WorkDirectory.create(in: WorkDirectory.temporaryParent())
-            let destination = directory.url.appending(path: received.file.lastPathComponent)
-            try FileManager.default.copyItem(at: received.file, to: destination)
-            return PickedImageFile(url: destination)
         }
     }
 }

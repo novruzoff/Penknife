@@ -3,6 +3,7 @@ import ImageIO
 import Testing
 import UniformTypeIdentifiers
 @testable import PhotoPrivacy
+@testable import PhotoMetadata
 
 /// Formats every Simulator can encode. HEIC has its own tests below,
 /// which are skipped when the runtime has no HEIC encoder.

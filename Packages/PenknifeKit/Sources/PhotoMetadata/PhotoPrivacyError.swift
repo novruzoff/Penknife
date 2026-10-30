@@ -1,8 +1,13 @@
 import Foundation
 import PenknifeCore
 
-/// Errors thrown by Photo Privacy.
+/// Errors thrown by Photo Privacy and by ``PhotoMetadataStripper``.
 public enum PhotoPrivacyError: Error, Equatable, LocalizedError {
+    /// The most images one Photo Privacy run accepts. Declared here, next
+    /// to the message that states it, because this module cannot see the
+    /// Photo Privacy engine; `PhotoPrivacyEngine.maxImages` reads it.
+    public static let maxImages = 10
+
     /// The file does not exist or could not be opened.
     case unreadableFile(name: String)
 
@@ -19,8 +24,8 @@ public enum PhotoPrivacyError: Error, Equatable, LocalizedError {
     /// copy was kept.
     case metadataRemains(name: String)
 
-    /// The engine needs between 1 and ``PhotoPrivacyEngine/maxImages``
-    /// images; this many were passed.
+    /// The engine needs between 1 and ``maxImages`` images; this many
+    /// were passed.
     case wrongInputCount(Int)
 
     /// An input was not an image file.
@@ -39,7 +44,7 @@ public enum PhotoPrivacyError: Error, Equatable, LocalizedError {
         case .metadataRemains(let name):
             String(localized: "Penknife could not remove all of the selected details from \"\(name)\", so no copy was made.")
         case .wrongInputCount(let count):
-            String(localized: "Photo Privacy needs between 1 and \(PhotoPrivacyEngine.maxImages) images, but received \(count).")
+            String(localized: "Photo Privacy needs between 1 and \(Self.maxImages) images, but received \(count).")
         case .unsupportedInput(let kind):
             String(localized: "Photo Privacy only accepts images, but received \(kind.rawValue).")
         }

@@ -1,7 +1,7 @@
 import Foundation
 import Photos
 import Testing
-@testable import PhotoPrivacy
+@testable import PenknifeUI
 
 /// A photo library that records what it was asked to do. Authorization
 /// answers and per-file failures are set up front.

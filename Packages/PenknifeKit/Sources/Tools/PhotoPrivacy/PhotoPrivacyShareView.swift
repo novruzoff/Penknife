@@ -1,5 +1,6 @@
 import SwiftUI
 import PenknifeCore
+import PhotoMetadata
 
 /// The Photo Privacy screen shown in the share sheet: what each shared
 /// image reveals, and cleaned copies ready to share onward.

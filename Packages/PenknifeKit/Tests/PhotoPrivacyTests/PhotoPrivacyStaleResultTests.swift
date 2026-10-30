@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import PhotoPrivacy
+@testable import PhotoMetadata
 
 // Cleaned copies must always match the current photos and mode: a change
 // discards them at once, and a run that started before the change never

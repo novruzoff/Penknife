@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import PhotoPrivacy
+@testable import PhotoMetadata
 
 // The model's scratch folder lives exactly as long as the model, so a
 // screen that only disappears (tab switch) keeps it and a screen that is

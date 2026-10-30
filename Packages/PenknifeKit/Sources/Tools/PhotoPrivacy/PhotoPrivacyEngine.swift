@@ -1,5 +1,6 @@
 import Foundation
 import PenknifeCore
+import PhotoMetadata
 import UniformTypeIdentifiers
 
 /// The share-sheet and job-handoff entry point for Photo Privacy.
@@ -19,8 +20,8 @@ public struct PhotoPrivacyEngine: ToolEngine {
         hasAppIntent: false
     )
 
-    /// The most images one run accepts.
-    public static let maxImages = 10
+    /// The most images one run accepts, ``PhotoPrivacyError/maxImages``.
+    public static let maxImages = PhotoPrivacyError.maxImages
 
     /// The options key for the ``StripMode`` raw value.
     public static let modeOption = "mode"
