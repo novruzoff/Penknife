@@ -12,6 +12,11 @@ import UIKit
 /// its copies into a fresh folder inside it. Images passed to
 /// ``init(files:workParent:)`` stay where they are and are never deleted
 /// by the model. Reading and cleaning run off the main actor.
+///
+/// The work directory lives exactly as long as the model: it is deleted
+/// by ``tearDown()`` or when the model is released. A screen keeps its
+/// model in `@State`, so switching tabs or going to the background keeps
+/// the photos, and closing the screen deletes them.
 @MainActor
 @Observable
 final class PhotoPrivacyModel {
@@ -42,8 +47,9 @@ final class PhotoPrivacyModel {
         var name: String { file.lastPathComponent }
     }
 
-    /// Which metadata the copies leave out.
-    var mode: StripMode = .allMetadata
+    /// Which metadata the copies leave out. Both the app and the share
+    /// extension screens start from the shared ``StripMode/default``.
+    var mode: StripMode = .default
 
     /// The chosen images, in the order they were added.
     private(set) var items: [Item] = []
@@ -60,11 +66,19 @@ final class PhotoPrivacyModel {
     /// The parent folder for the model's work directory.
     private let workParent: URL
 
-    /// Created on first use and deleted by ``tearDown()``.
-    private var workDirectory: WorkDirectory?
+    /// Owns the work directory, which is created on first use. Releasing
+    /// it, in ``tearDown()`` or together with the model, deletes the
+    /// directory. Not observed: no view reads it.
+    @ObservationIgnored private var scratch: ScratchDirectory?
 
     /// The folder holding the current run's cleaned copies.
     private var outputFolder: URL?
+
+    /// The ``cleaningKey`` of the last run that finished. The cleaning
+    /// task restarts each time the screen appears again, for example
+    /// after a tab switch, and this lets it keep results that are still
+    /// current instead of cleaning every photo again.
+    @ObservationIgnored private var finishedCleaningKey: [String]?
 
     /// Creates a model.
     ///
@@ -161,6 +175,9 @@ final class PhotoPrivacyModel {
     /// When the run is cancelled, for example because the mode changed,
     /// its partial output is deleted and the previous results stay.
     func clean() async {
+        // The inputs this run cleans, recorded before any await.
+        let key = cleaningKey
+        guard finishedCleaningKey != key else { return }
         await inspectNewItems()
         let pending = items.filter { $0.summary != nil }
         guard !pending.isEmpty else { return }
@@ -187,6 +204,7 @@ final class PhotoPrivacyModel {
             try? FileManager.default.removeItem(at: outputFolder)
         }
         outputFolder = folder
+        finishedCleaningKey = key
         for (item, result) in zip(pending, results) {
             guard let index = items.firstIndex(where: { $0.id == item.id }) else { continue }
             switch result {
@@ -205,19 +223,24 @@ final class PhotoPrivacyModel {
     /// Deletes the work directory, with every imported image and cleaned
     /// copy, and forgets all images.
     func tearDown() {
-        try? workDirectory?.remove()
-        workDirectory = nil
+        // The only reference: releasing it deletes the directory.
+        scratch = nil
         outputFolder = nil
+        finishedCleaningKey = nil
         items = []
         generalMessage = nil
     }
 
     private func makeWorkDirectory() throws -> WorkDirectory {
-        if let workDirectory { return workDirectory }
+        if let scratch { return scratch.directory }
         let directory = try WorkDirectory.create(in: workParent)
-        workDirectory = directory
+        scratch = ScratchDirectory(directory)
         return directory
     }
+
+    /// The work directory, when one has been created; tests use it to
+    /// check when it is deleted.
+    var workDirectoryURL: URL? { scratch?.directory.url }
 
     // MARK: - Background work
 
@@ -275,5 +298,33 @@ final class PhotoPrivacyModel {
             copies.append(destination)
         }
         return copies
+    }
+}
+
+/// Deletes a ``WorkDirectory`` when the last reference to it goes away.
+///
+/// ``PhotoPrivacyModel`` keeps its work directory in one of these, so the
+/// directory is deleted whenever the model is released, without relying
+/// on `onDisappear`, which also runs when the user only switches tabs.
+///
+/// The cleanup is not a `deinit` on the model itself. The model is
+/// `@MainActor`, and its plain `deinit` is nonisolated, so it could not
+/// read the model's main-actor state. Swift 6.2 and later also offer an
+/// `isolated deinit`, but when the last release happens off the main
+/// actor, that deinit is scheduled to run later on the main actor, which
+/// makes deletion asynchronous. This class is `Sendable` and holds only a
+/// `Sendable` value, so its nonisolated `deinit` deletes the directory
+/// synchronously on whichever thread releases it.
+final class ScratchDirectory: Sendable {
+    let directory: WorkDirectory
+
+    init(_ directory: WorkDirectory) {
+        self.directory = directory
+    }
+
+    deinit {
+        // Best effort: a directory that is already gone is fine, and the
+        // launch-time purge removes anything left behind.
+        try? directory.remove()
     }
 }

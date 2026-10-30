@@ -16,6 +16,21 @@ struct PenknifeApp: App {
     /// Shared dependencies, built once when the app launches.
     private let dependencies = AppDependencies.live()
 
+    init() {
+        // Backstop for scratch folders that were never deleted, e.g. after
+        // a crash. At launch no screen of this process has created one yet,
+        // so every work directory in the app's temporary folder is left
+        // over from an earlier run. The share extension has its own
+        // temporary folder and purges it itself.
+        // Work directory names record whole seconds, so the cutoff is the
+        // launch time rounded down: anything this run creates, even within
+        // its first second, is never older than that.
+        let launchSecond = Date(timeIntervalSince1970: Date.now.timeIntervalSince1970.rounded(.down))
+        Task.detached(priority: .utility) {
+            try? WorkDirectory.purge(in: WorkDirectory.temporaryParent(), olderThan: launchSecond)
+        }
+    }
+
     var body: some Scene {
         WindowGroup {
             RootView()

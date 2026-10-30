@@ -1,0 +1,181 @@
+import Foundation
+import Observation
+import Photos
+
+/// Adds files to the photo library. The real one is ``SystemPhotoLibrary``;
+/// tests pass a fake so no permission prompt or library is involved.
+@MainActor
+protocol PhotoLibraryWriting {
+    /// The current add-only authorization status.
+    func authorizationStatus() -> PHAuthorizationStatus
+
+    /// Asks for add-only access, showing the system prompt when the user
+    /// has not decided yet, and returns the resulting status.
+    func requestAuthorization() async -> PHAuthorizationStatus
+
+    /// Adds the image file at `url` to the library as a new photo.
+    func addPhoto(at url: URL) async throws
+}
+
+/// The device's photo library, used with add-only access only.
+///
+/// Add-only access lets Penknife add photos but never read, list or
+/// change any photo in the library, so no read access is ever requested.
+struct SystemPhotoLibrary: PhotoLibraryWriting {
+    func authorizationStatus() -> PHAuthorizationStatus {
+        PHPhotoLibrary.authorizationStatus(for: .addOnly)
+    }
+
+    func requestAuthorization() async -> PHAuthorizationStatus {
+        await PHPhotoLibrary.requestAuthorization(for: .addOnly)
+    }
+
+    func addPhoto(at url: URL) async throws {
+        // The file's bytes are added as they are, so the photo keeps the
+        // cleaned copy's metadata exactly. Photos copies the file; the
+        // copy in the work directory stays in place until it is deleted.
+        try await PHPhotoLibrary.shared().performChanges {
+            PHAssetCreationRequest.forAsset().addResource(with: .photo, fileURL: url, options: nil)
+        }
+    }
+}
+
+/// Saves cleaned copies to the photo library and keeps what happened to
+/// each one, for the Photo Privacy screen in the app.
+///
+/// Every file is saved on its own, so one failure never hides the others:
+/// the outcome of each file and a summary of the whole save are kept
+/// until the next save or ``reset()``.
+@MainActor
+@Observable
+final class PhotoLibrarySaver {
+    /// What happened to one file.
+    enum Outcome: Equatable {
+        case saved
+        case failed(message: String)
+    }
+
+    /// Why nothing could be saved.
+    enum AccessProblem: Equatable {
+        /// The user turned off adding photos for Penknife.
+        case denied
+        /// Adding photos is blocked on this device, e.g. by Screen Time
+        /// or device management, and the user may be unable to change it.
+        case restricted
+        /// A status this version of Penknife does not know.
+        case unknown
+
+        /// The explanation shown with the Open Settings button.
+        var message: String {
+            switch self {
+            case .denied:
+                String(localized: "Penknife isn't allowed to add photos. You can allow it in Settings under Penknife > Photos.")
+            case .restricted:
+                String(localized: "Adding photos is restricted on this iPhone, for example by Screen Time or device management.")
+            case .unknown:
+                String(localized: "Penknife can't add photos with the current Photos permission. You can check it in Settings under Penknife > Photos.")
+            }
+        }
+    }
+
+    /// The counts of the last save.
+    struct Summary: Equatable {
+        let saved: Int
+        let failed: Int
+
+        /// One line for the screen, e.g. "Saved 2 of 3 photos. 1 could
+        /// not be saved."
+        var message: String {
+            if failed == 0 {
+                return saved == 1
+                    ? String(localized: "Saved 1 photo to Photos.")
+                    : String(localized: "Saved \(saved) photos to Photos.")
+            }
+            if saved == 0 {
+                return failed == 1
+                    ? String(localized: "The photo could not be saved.")
+                    : String(localized: "None of the \(failed) photos could be saved.")
+            }
+            let total = saved + failed
+            return failed == 1
+                ? String(localized: "Saved \(saved) of \(total) photos. 1 could not be saved.")
+                : String(localized: "Saved \(saved) of \(total) photos. \(failed) could not be saved.")
+        }
+    }
+
+    /// The outcome for each file of the last save, keyed by file URL.
+    private(set) var outcomes: [URL: Outcome] = [:]
+
+    /// The counts of the last save that ran.
+    private(set) var summary: Summary?
+
+    /// Set when the last attempt stopped because access was not given.
+    private(set) var accessProblem: AccessProblem?
+
+    /// Whether a save is in progress.
+    private(set) var isSaving = false
+
+    private let library: any PhotoLibraryWriting
+
+    /// Creates a saver for `library`, or for the device's photo library
+    /// when `nil`. The default is built here rather than as a default
+    /// argument, which would be evaluated outside the main actor.
+    init(library: (any PhotoLibraryWriting)? = nil) {
+        self.library = library ?? SystemPhotoLibrary()
+    }
+
+    /// Saves each file as a new photo, asking for add-only access first
+    /// when the user has not decided yet.
+    ///
+    /// Authorized and limited access both allow saving. Denied and
+    /// restricted access save nothing and set ``accessProblem``.
+    func save(_ files: [URL]) async {
+        guard !isSaving, !files.isEmpty else { return }
+        isSaving = true
+        defer { isSaving = false }
+        reset()
+
+        var status = library.authorizationStatus()
+        if status == .notDetermined {
+            status = await library.requestAuthorization()
+        }
+        switch status {
+        case .authorized, .limited:
+            break
+        case .denied:
+            accessProblem = .denied
+            return
+        case .restricted:
+            accessProblem = .restricted
+            return
+        case .notDetermined:
+            // The prompt was dismissed without a choice; nothing to report.
+            return
+        @unknown default:
+            // A status this version does not know; treat it as no access
+            // rather than try to save.
+            accessProblem = .unknown
+            return
+        }
+
+        var saved = 0
+        for file in files {
+            do {
+                try await library.addPhoto(at: file)
+                outcomes[file] = .saved
+                saved += 1
+            } catch {
+                outcomes[file] = .failed(message: error.localizedDescription)
+            }
+        }
+        summary = Summary(saved: saved, failed: files.count - saved)
+    }
+
+    /// Forgets the last save, e.g. when the cleaned copies are replaced
+    /// and the old outcomes no longer describe them.
+    func reset() {
+        outcomes = [:]
+        summary = nil
+        accessProblem = nil
+    }
+}

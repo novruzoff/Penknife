@@ -9,6 +9,9 @@ import UniformTypeIdentifiers
 struct PhotoPrivacyItemRow: View {
     let item: PhotoPrivacyModel.Item
     let isCleaning: Bool
+    /// What happened when this photo's cleaned copy was saved to Photos;
+    /// `nil` when it was not saved, as always in the share extension.
+    var saveOutcome: PhotoLibrarySaver.Outcome? = nil
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
@@ -44,6 +47,18 @@ struct PhotoPrivacyItemRow: View {
                 if let message = item.errorMessage {
                     Label(message, systemImage: "exclamationmark.triangle")
                         .font(.subheadline)
+                }
+
+                // The result of saving this photo's cleaned copy.
+                switch saveOutcome {
+                case .saved:
+                    Label("Saved to Photos", systemImage: "photo.badge.checkmark")
+                        .font(.subheadline)
+                case .failed(let message):
+                    Label("Not saved to Photos: \(message)", systemImage: "exclamationmark.triangle")
+                        .font(.subheadline)
+                case nil:
+                    EmptyView()
                 }
             }
         }

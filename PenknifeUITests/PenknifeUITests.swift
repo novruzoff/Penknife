@@ -60,4 +60,44 @@ final class PenknifeUITests: XCTestCase {
             XCTAssertTrue(app.navigationBars["Penknife"].waitForExistence(timeout: 5))
         }
     }
+
+    /// Switching to another tab and back keeps the Photo Privacy screen
+    /// and its state. The mode is changed away from the default first, so
+    /// a recreated screen would show the default again. Photos cannot be
+    /// picked in a UI test, so keeping them is covered by the model's unit
+    /// tests (PhotoPrivacyModelLifetimeTests) instead.
+    @MainActor
+    func testPhotoPrivacyKeepsStateAcrossTabSwitch() throws {
+        let app = XCUIApplication()
+        app.launch()
+
+        let tabBar = app.tabBars.firstMatch
+        XCTAssertTrue(tabBar.buttons["Tools"].waitForExistence(timeout: 5))
+        tabBar.buttons["Tools"].tap()
+
+        let row = app.staticTexts["Photo Privacy"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        row.tap()
+        XCTAssertTrue(app.navigationBars["Photo Privacy"].waitForExistence(timeout: 5))
+
+        // The mode picker starts on the default and is set to all metadata.
+        let picker = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Mode'")).firstMatch
+        XCTAssertTrue(picker.waitForExistence(timeout: 5))
+        XCTAssertTrue(picker.label.contains("Remove Location Only"), "Unexpected starting mode: \(picker.label)")
+        picker.tap()
+        let allMetadata = app.buttons["Remove All Metadata"].firstMatch
+        XCTAssertTrue(allMetadata.waitForExistence(timeout: 5))
+        allMetadata.tap()
+        XCTAssertTrue(picker.label.contains("Remove All Metadata"), "Mode did not change: \(picker.label)")
+
+        // Away to Settings and back to Tools.
+        tabBar.buttons["Settings"].tap()
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+        tabBar.buttons["Tools"].tap()
+
+        // Still on Photo Privacy, with the chosen mode.
+        XCTAssertTrue(app.navigationBars["Photo Privacy"].waitForExistence(timeout: 5))
+        XCTAssertTrue(picker.waitForExistence(timeout: 5))
+        XCTAssertTrue(picker.label.contains("Remove All Metadata"), "Mode was reset: \(picker.label)")
+    }
 }

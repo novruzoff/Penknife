@@ -13,6 +13,13 @@ public enum StripMode: String, Sendable, Codable, CaseIterable {
     /// notes, XMP and IPTC.
     case allMetadata
 
+    /// The mode a new Photo Privacy screen starts in, in the app and in
+    /// the share extension alike. Location only is the default because
+    /// it is the mode most often written without re-encoding, which keeps
+    /// HDR gain maps and depth data. The mode is not saved, so this only
+    /// sets the starting choice for each new screen.
+    public static let `default`: StripMode = .locationOnly
+
     /// The categories this mode must remove.
     public var categoriesToRemove: Set<MetadataCategory> {
         switch self {
