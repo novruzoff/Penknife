@@ -71,9 +71,13 @@ public struct PasswordGeneratorView: View {
         switch generated {
         case .success(let value):
             Section {
+                // Not selectable, so long-press Copy and text selection
+                // cannot put the value on the clipboard without the
+                // sensitive, local-only, expiring copy below. VoiceOver
+                // still reads it through the label and value.
                 Text(verbatim: value)
                     .font(.title2.monospaced())
-                    .textSelection(.enabled)
+                    .textSelection(.disabled)
                     .accessibilityLabel(mode == .password ? "Generated password" : "Generated passphrase")
                     .accessibilityValue(Text(verbatim: value))
 
@@ -88,12 +92,16 @@ public struct PasswordGeneratorView: View {
                 }
                 .accessibilityLabel(mode == .password ? "Generate a new password" : "Generate a new passphrase")
 
+                // The only way to copy the value.
                 CopyButton(
                     sensitiveText: value,
                     accessibilityLabel: mode == .password ? "Copy password" : "Copy passphrase"
                 )
             } footer: {
-                Text("Copied passwords stay on this iPhone and clear after 60 seconds.")
+                // Describes CopyButton(sensitiveText:), which copies with
+                // Pasteboard.copySensitive: local-only, expiring after its
+                // default of 60 seconds.
+                Text(copyFooter)
             }
 
         case .failure(let error):
@@ -115,6 +123,17 @@ public struct PasswordGeneratorView: View {
 
         case nil:
             EmptyView()
+        }
+    }
+
+    /// What happens to a copied value. Keep the number in step with the
+    /// expiry that `Pasteboard.copySensitive` uses by default.
+    private var copyFooter: LocalizedStringKey {
+        switch mode {
+        case .password:
+            "Copied passwords stay on this iPhone, are not shared through Universal Clipboard, and are removed from the clipboard after 60 seconds."
+        case .passphrase:
+            "Copied passphrases stay on this iPhone, are not shared through Universal Clipboard, and are removed from the clipboard after 60 seconds."
         }
     }
 
