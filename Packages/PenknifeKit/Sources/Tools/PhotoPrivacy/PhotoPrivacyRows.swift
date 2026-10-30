@@ -33,10 +33,25 @@ struct PhotoPrivacyItemRow: View {
                 if let result = item.result {
                     Label(removedText(result), systemImage: "checkmark.circle")
                         .font(.subheadline)
-                    if result.wasReencoded {
-                        Text("Re-encoded at maximum quality, because this format can't be cleaned without decoding it.")
+
+                    // How the copy was made: unchanged pixels, or decoded
+                    // and encoded again.
+                    Text(result.wasReencoded
+                        ? LocalizedStringKey("Re-encoded at maximum quality, because the details could not be removed from this file without decoding the image.")
+                        : LocalizedStringKey("Copied without re-encoding; the image itself is unchanged."))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+
+                    // Depth, mattes and HDR gain maps the original had:
+                    // which ones the copy still has and which were lost.
+                    if !result.keptAuxiliary.isEmpty {
+                        Text("Kept: \(result.keptAuxiliary.listTitle)")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
+                    }
+                    if !result.removedAuxiliary.isEmpty {
+                        Label("Not kept: \(result.removedAuxiliary.listTitle)", systemImage: "exclamationmark.triangle")
+                            .font(.footnote)
                     }
                 } else if isCleaning, item.errorMessage == nil {
                     ProgressView()

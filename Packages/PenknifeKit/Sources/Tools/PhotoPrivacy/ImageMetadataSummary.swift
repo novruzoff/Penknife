@@ -310,6 +310,10 @@ enum MetadataClassifier {
         kCGImagePropertyExifVersion as String: nil,
         kCGImagePropertyExifFlashPixVersion as String: nil,
         kCGImagePropertyExifComponentsConfiguration as String: nil,
+        // ImageIO's JPEG encoder writes SceneCaptureType 0 ("standard")
+        // into every copy that carries auxiliary images, so it says
+        // nothing about the photo.
+        kCGImagePropertyExifSceneCaptureType as String: nil,
     ]
 
     private static let exifAuxCategories: [String: MetadataCategory?] = [
@@ -380,5 +384,12 @@ enum MetadataClassifier {
         "exif:ExifVersion",
         "exif:FlashpixVersion",
         "exif:ComponentsConfiguration",
+        // Written by ImageIO's JPEG encoder when a copy carries auxiliary
+        // images: where chroma samples sit, the default scene type, and
+        // the FlashPix version with ImageIO's capitalization (the entry
+        // above uses the XMP specification's spelling).
+        "tiff:_YCbCrPositioning",
+        "exif:SceneCaptureType",
+        "exif:FlashPixVersion",
     ]
 }

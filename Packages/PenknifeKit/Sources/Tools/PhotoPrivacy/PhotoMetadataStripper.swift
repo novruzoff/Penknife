@@ -48,18 +48,30 @@ public struct StripResult: Sendable, Equatable {
     /// The metadata of the cleaned copy.
     public let after: ImageMetadataSummary
 
+    /// The auxiliary data the original had and the copy still has, read
+    /// back from the copy.
+    public let keptAuxiliary: Set<AuxiliaryKind>
+
+    /// The auxiliary data the original had and the copy does not, because
+    /// it could not be carried over cleanly.
+    public let removedAuxiliary: Set<AuxiliaryKind>
+
     public init(
         outputURL: URL,
         removed: Set<MetadataCategory>,
         wasReencoded: Bool,
         before: ImageMetadataSummary,
-        after: ImageMetadataSummary
+        after: ImageMetadataSummary,
+        keptAuxiliary: Set<AuxiliaryKind> = [],
+        removedAuxiliary: Set<AuxiliaryKind> = []
     ) {
         self.outputURL = outputURL
         self.removed = removed
         self.wasReencoded = wasReencoded
         self.before = before
         self.after = after
+        self.keptAuxiliary = keptAuxiliary
+        self.removedAuxiliary = removedAuxiliary
     }
 }
 
@@ -73,19 +85,27 @@ public struct StripResult: Sendable, Equatable {
 ///    `CGImageDestinationCopyImageSource`, rewriting only the metadata.
 /// 2. Read the copy back. ImageIO reports success for some formats while
 ///    leaving metadata in place, so the copy is kept only when the
-///    requested categories are really gone and orientation and color
-///    profile are intact.
+///    requested categories are really gone, the metadata of every
+///    auxiliary image (depth, mattes, HDR gain maps) passes
+///    ``AuxiliaryData/isClean(_:mode:)``, and orientation and color
+///    profile are intact. A lossless copy keeps auxiliary images with
+///    their metadata unchanged, so this is what lets it keep them.
 /// 3. Otherwise decode the image and encode it again at maximum quality
 ///    in the same format, or as JPEG when that format cannot be written,
 ///    with only the allowed metadata, and check that copy the same way.
+///    For JPEG and HEIC, the auxiliary images are added back with their
+///    metadata reduced to ``AuxiliaryData/entries``' allowlists; if that
+///    copy cannot be written or does not pass, it is written again
+///    without them.
 ///
 /// On the iOS 27 Simulator, step 1 cleans JPEG in both modes and HEIC and
-/// TIFF for ``StripMode/locationOnly``; HEIC and TIFF with
+/// TIFF for ``StripMode/locationOnly``; HEIC with an XMP item, TIFF with
 /// ``StripMode/allMetadata``, PNG, and GIF (which ImageIO refuses to copy)
 /// need step 3. A re-encoded copy contains only the primary image, so the
-/// extra frames of an animated image and auxiliary data such as depth
-/// maps or HDR gain maps are dropped. A Live Photo is cleaned as its
-/// still image only; its video is not part of the copy.
+/// extra frames of an animated image are dropped, and so are auxiliary
+/// images for formats other than JPEG and HEIC. ``StripResult`` reports
+/// which auxiliary data was kept. A Live Photo is cleaned as its still
+/// image only; its video is not part of the copy.
 public enum PhotoMetadataStripper {
     /// Writes a cleaned copy of the image at `input` into
     /// `outputDirectory`.
@@ -111,6 +131,7 @@ public enum PhotoMetadataStripper {
 
         let original = Appearance(properties: properties)
         let before = ImageMetadataSummary(properties: properties, metadata: metadata)
+        let originalAuxiliary = AuxiliaryData.kinds(in: source, at: index)
 
         // Every attempt is written into a private staging folder that is
         // always deleted, because ImageIO can leave partial files behind
@@ -130,13 +151,15 @@ public enum PhotoMetadataStripper {
         let copied = autoreleasepool {
             copyLosslessly(source, to: losslessURL, typeIdentifier: sourceType, mode: mode, original: original, metadata: metadata)
         }
-        if copied, case .clean(let after) = check(losslessURL, mode: mode, original: original) {
+        if copied, case .clean(let after, let keptAuxiliary) = check(losslessURL, mode: mode, original: original) {
             return StripResult(
                 outputURL: try moveIntoPlace(losslessURL, for: input, typeIdentifier: sourceType, in: outputDirectory),
                 removed: before.categories.subtracting(after.categories),
                 wasReencoded: false,
                 before: before,
-                after: after
+                after: after,
+                keptAuxiliary: keptAuxiliary,
+                removedAuxiliary: originalAuxiliary.subtracting(keptAuxiliary)
             )
         }
 
@@ -150,28 +173,45 @@ public enum PhotoMetadataStripper {
             candidates.append(UTType.jpeg.identifier)
         }
 
+        // The original's auxiliary images with reduced metadata, to add
+        // back where the format allows it.
+        let auxiliary = AuxiliaryData.cleanedItems(from: source, at: index)
+
         // JPEG is only a fallback for when the original format cannot be
         // written; a copy that fails the check is not retried as JPEG.
         for (attempt, typeIdentifier) in candidates.enumerated() {
-            let url = staging.appending(path: "reencoded-\(attempt)")
-            let written = autoreleasepool {
-                reencode(image, to: url, typeIdentifier: typeIdentifier, mode: mode, original: original, properties: properties)
-            }
-            guard written else { continue }
+            // With auxiliary images first, then without them, so a map that
+            // cannot be written or cleaned is dropped rather than failing
+            // the whole photo.
+            let withAuxiliary = supportsAuxiliaryData(typeIdentifier) && !auxiliary.isEmpty
+            let auxiliaryAttempts: [[AuxiliaryData.Item]] = withAuxiliary ? [auxiliary, []] : [[]]
 
-            switch check(url, mode: mode, original: original) {
-            case .clean(let after):
-                return StripResult(
-                    outputURL: try moveIntoPlace(url, for: input, typeIdentifier: typeIdentifier, in: outputDirectory),
-                    removed: before.categories.subtracting(after.categories),
-                    wasReencoded: true,
-                    before: before,
-                    after: after
-                )
-            case .metadataRemains:
-                throw PhotoPrivacyError.metadataRemains(name: name)
-            case .appearanceChanged:
-                throw PhotoPrivacyError.couldNotWrite(name: name)
+            for (auxiliaryAttempt, items) in auxiliaryAttempts.enumerated() {
+                let url = staging.appending(path: "reencoded-\(attempt)-\(auxiliaryAttempt)")
+                let written = autoreleasepool {
+                    reencode(image, to: url, typeIdentifier: typeIdentifier, mode: mode, original: original, properties: properties, auxiliary: items)
+                }
+                guard written else { continue }
+
+                switch check(url, mode: mode, original: original) {
+                case .clean(let after, let keptAuxiliary):
+                    return StripResult(
+                        outputURL: try moveIntoPlace(url, for: input, typeIdentifier: typeIdentifier, in: outputDirectory),
+                        removed: before.categories.subtracting(after.categories),
+                        wasReencoded: true,
+                        before: before,
+                        after: after,
+                        keptAuxiliary: keptAuxiliary,
+                        removedAuxiliary: originalAuxiliary.subtracting(keptAuxiliary)
+                    )
+                case .metadataRemains where !items.isEmpty:
+                    // Try again without the auxiliary images.
+                    continue
+                case .metadataRemains:
+                    throw PhotoPrivacyError.metadataRemains(name: name)
+                case .appearanceChanged:
+                    throw PhotoPrivacyError.couldNotWrite(name: name)
+                }
             }
         }
         throw PhotoPrivacyError.couldNotWrite(name: name)
@@ -255,7 +295,8 @@ public enum PhotoMetadataStripper {
         typeIdentifier: String,
         mode: StripMode,
         original: Appearance,
-        properties: [CFString: Any]
+        properties: [CFString: Any],
+        auxiliary: [AuxiliaryData.Item]
     ) -> Bool {
         guard let destination = CGImageDestinationCreateWithURL(url as CFURL, typeIdentifier as CFString, 1, nil) else {
             return false
@@ -287,7 +328,21 @@ public enum PhotoMetadataStripper {
         }
 
         CGImageDestinationAddImage(destination, image, imageProperties as CFDictionary)
+
+        // Auxiliary images belong to the image added last, so they are
+        // added after it (CGImageDestinationAddAuxiliaryDataInfo,
+        // CGImageDestination.h).
+        for item in auxiliary {
+            CGImageDestinationAddAuxiliaryDataInfo(destination, item.entry.type, item.info as CFDictionary)
+        }
         return CGImageDestinationFinalize(destination)
+    }
+
+    /// Whether ImageIO can store auxiliary images in this format: JPEG and
+    /// HEIF, per CGImageDestination.h. DNG is never written here.
+    static func supportsAuxiliaryData(_ typeIdentifier: String) -> Bool {
+        guard let type = UTType(typeIdentifier) else { return false }
+        return type.conforms(to: .jpeg) || type.conforms(to: .heif) || type.conforms(to: .heic)
     }
 
     // MARK: - Checking
@@ -315,14 +370,16 @@ public enum PhotoMetadataStripper {
     }
 
     enum CheckResult {
-        case clean(ImageMetadataSummary)
+        /// The copy passed; with the primary image's summary and the
+        /// auxiliary data it carries.
+        case clean(ImageMetadataSummary, Set<AuxiliaryKind>)
         case metadataRemains
         case appearanceChanged
     }
 
-    /// Reads a written copy back and checks that every image in it is free
-    /// of the categories `mode` removes and that its primary image looks
-    /// like the original.
+    /// Reads a written copy back and checks that every image in it, and
+    /// every auxiliary image attached to them, is free of the metadata
+    /// `mode` removes, and that its primary image looks like the original.
     static func check(_ url: URL, mode: StripMode, original: Appearance) -> CheckResult {
         let options = [kCGImageSourceShouldCache: false] as CFDictionary
         guard let source = CGImageSourceCreateWithURL(url as CFURL, options), CGImageSourceGetCount(source) > 0 else {
@@ -347,10 +404,16 @@ public enum PhotoMetadataStripper {
             }
         }
 
+        // Auxiliary images carry their own metadata, which a lossless copy
+        // keeps as it was.
+        guard AuxiliaryData.isClean(source, mode: mode) else {
+            return .metadataRemains
+        }
+
         guard let primarySummary, let primaryAppearance, original.isPreserved(by: primaryAppearance) else {
             return .appearanceChanged
         }
-        return .clean(primarySummary)
+        return .clean(primarySummary, AuxiliaryData.kinds(in: source, at: primary))
     }
 
     // MARK: - Naming
