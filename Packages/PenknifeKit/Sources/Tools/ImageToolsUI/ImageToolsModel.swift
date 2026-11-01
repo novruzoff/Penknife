@@ -18,6 +18,10 @@ import UIKit
 ///   publishes: each run records ``generation`` and discards its results
 ///   when it has moved on.
 /// - Images are processed off the main actor, one at a time.
+///
+/// ``options`` is what the user chose and is what gets saved. With a pixel
+/// budget a run may use other options, ``effectiveOptions``, which are
+/// never written back, so the saved choice survives a share.
 @MainActor
 @Observable
 final class ImageToolsModel {
@@ -41,6 +45,8 @@ final class ImageToolsModel {
         var ownedFolder: URL?
         /// A small preview, once loaded.
         var thumbnail: UIImage?
+        /// The upright size, once read; only read under a pixel budget.
+        var pixelSize: ImagePixelSize?
         /// The converted copy for the current options, once written.
         var result: ImageToolsResult?
         /// Why the image could not be converted.
@@ -117,6 +123,18 @@ final class ImageToolsModel {
 
     var runKey: RunKey { RunKey(options: options, items: items.map(\.id)) }
 
+    /// What the pixel budget means for these images; `nil` when there is no
+    /// budget, as in the app, where full size is always allowed.
+    var sizeLimit: ShareSheetSizeLimit? {
+        pixelBudget.map { ShareSheetSizeLimit(sizes: items.compactMap(\.pixelSize), pixelBudget: $0) }
+    }
+
+    /// The options a run uses: ``options``, with the size replaced for this
+    /// session when it would go over the pixel budget.
+    var effectiveOptions: ImageToolsOptions {
+        sizeLimit?.effectiveOptions(for: options) ?? options
+    }
+
     /// The current copies in item order, for Share, Save to Photos and
     /// Save to Files.
     var outputFiles: [URL] { items.compactMap(\.result?.outputURL) }
@@ -192,6 +210,15 @@ final class ImageToolsModel {
         }
     }
 
+    /// Reads the size of every image that has none yet, without decoding.
+    func loadPixelSizes() async {
+        for item in items where item.pixelSize == nil {
+            let size = await Self.pixelSize(of: item.file)
+            guard let index = items.firstIndex(where: { $0.id == item.id }) else { continue }
+            items[index].pixelSize = size
+        }
+    }
+
     /// Converts every image with the current options into a fresh folder.
     ///
     /// A run that is cancelled, or whose inputs changed while it ran,
@@ -200,6 +227,8 @@ final class ImageToolsModel {
         let key = runKey
         let run = generation
         guard finishedRunKey != key else { return }
+        // Sizes come first: they decide the options this run uses.
+        if pixelBudget != nil { await loadPixelSizes() }
         await loadThumbnails()
         guard run == generation, !Task.isCancelled, !items.isEmpty else { return }
 
@@ -215,7 +244,7 @@ final class ImageToolsModel {
         isProcessing = true
         defer { if run == generation { isProcessing = false } }
         let files = items.map(\.file)
-        let results = await Self.run(files, options: key.options, into: folder, pixelBudget: pixelBudget, using: processor)
+        let results = await Self.run(files, options: effectiveOptions, into: folder, pixelBudget: pixelBudget, using: processor)
 
         guard run == generation, !Task.isCancelled else {
             try? FileManager.default.removeItem(at: folder)
@@ -285,6 +314,12 @@ final class ImageToolsModel {
             }
         }
         return results
+    }
+
+    /// An image's upright size, off the main actor.
+    @concurrent
+    nonisolated static func pixelSize(of file: URL) async -> ImagePixelSize? {
+        ImageProcessor.pixelSize(of: file)
     }
 
     /// A small, upright thumbnail, decoded at thumbnail size only.

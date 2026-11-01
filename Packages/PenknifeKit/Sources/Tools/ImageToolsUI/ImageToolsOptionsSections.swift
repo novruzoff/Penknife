@@ -6,6 +6,9 @@ import SwiftUI
 /// does.
 struct ImageToolsOptionsSections: View {
     @Binding var options: ImageToolsOptions
+    /// The share sheet's limit for the images; `nil` in the app, where
+    /// every size is available.
+    var sizeLimit: ShareSheetSizeLimit? = nil
 
     var body: some View {
         formatSection
@@ -55,33 +58,71 @@ struct ImageToolsOptionsSections: View {
             case .fit: "Fit in Box"
             }
         }
+
+        /// The title for a size that is over the share sheet's limit.
+        var appOnlyTitle: LocalizedStringKey {
+            switch self {
+            case .none: "Original Size (App Only)"
+            case .longEdge: "Long Edge (App Only)"
+            case .percent: "Percentage (App Only)"
+            case .fit: "Fit in Box (App Only)"
+            }
+        }
+
+        /// The common, useful value each kind starts from.
+        var startingResize: ImageToolsOptions.Resize {
+            switch self {
+            case .none: .none
+            case .longEdge: .longEdge(2048)
+            case .percent: .percent(50)
+            case .fit: .fit(width: 1920, height: 1080)
+            }
+        }
+
+        init(_ resize: ImageToolsOptions.Resize) {
+            switch resize {
+            case .none: self = .none
+            case .longEdge: self = .longEdge
+            case .percent: self = .percent
+            case .fit: self = .fit
+            }
+        }
     }
 
     private var resizeKind: Binding<ResizeKind> {
         Binding {
-            switch options.resize {
-            case .none: .none
-            case .longEdge: .longEdge
-            case .percent: .percent
-            case .fit: .fit
-            }
+            ResizeKind(options.resize)
         } set: { kind in
-            // Each kind starts from a common, useful value.
-            switch kind {
-            case .none: options.resize = .none
-            case .longEdge: options.resize = .longEdge(2048)
-            case .percent: options.resize = .percent(50)
-            case .fit: options.resize = .fit(width: 1920, height: 1080)
-            }
+            options.resize = kind.startingResize
         }
+    }
+
+    /// Whether `kind` is over the share sheet's limit: at its current value
+    /// when selected, otherwise at the value it would start from.
+    private func isOverLimit(_ kind: ResizeKind) -> Bool {
+        guard let sizeLimit else { return false }
+        let selected = kind == ResizeKind(options.resize)
+        return sizeLimit.exceeds(selected ? options.sanitized.resize : kind.startingResize)
+    }
+
+    /// The one line about the limit, when it affects these images.
+    private var sizeLimitNotice: String? {
+        guard let sizeLimit else { return nil }
+        if sizeLimit.isFallbackUsed(for: options) { return sizeLimit.fallbackNotice }
+        return ResizeKind.allCases.contains(where: isOverLimit) ? sizeLimit.appOnlyNotice : nil
     }
 
     private var sizeSection: some View {
         Section {
             Picker("Resize", selection: resizeKind) {
                 ForEach(ResizeKind.allCases, id: \.self) { kind in
-                    Text(kind.title).tag(kind)
+                    Text(isOverLimit(kind) ? kind.appOnlyTitle : kind.title).tag(kind)
                 }
+            }
+
+            if let sizeLimitNotice {
+                Label(sizeLimitNotice, systemImage: "info.circle")
+                    .font(.footnote)
             }
 
             switch options.resize {

@@ -5,8 +5,8 @@ import UniformTypeIdentifiers
 
 /// Which metadata a cleaned copy leaves out.
 public enum StripMode: String, Sendable, Codable, CaseIterable {
-    /// Remove GPS and other location data; keep camera, date and other
-    /// details.
+    /// Remove GPS position and place names (see ``LocationMetadata``);
+    /// keep camera, date and other details.
     case locationOnly
 
     /// Remove location, camera, lens, date and software details, maker
@@ -259,16 +259,7 @@ public enum PhotoMetadataStripper {
         case .locationOnly:
             // Everything except location tags.
             replacement = metadata.flatMap { CGImageMetadataCreateMutableCopy($0) } ?? CGImageMetadataCreateMutable()
-            var locationPaths: [CFString] = []
-            CGImageMetadataEnumerateTagsUsingBlock(replacement, nil, nil) { path, _ in
-                if MetadataClassifier.category(xmpPath: path as String) == .location {
-                    locationPaths.append(path)
-                }
-                return true
-            }
-            for path in locationPaths {
-                CGImageMetadataRemoveTagWithPath(replacement, nil, path)
-            }
+            LocationMetadata.removeTags(from: replacement)
         case .allMetadata:
             // Only the orientation, and no XMP packet at all.
             replacement = CGImageMetadataCreateMutable()
@@ -305,9 +296,8 @@ public enum PhotoMetadataStripper {
         var imageProperties: [CFString: Any]
         switch mode {
         case .locationOnly:
-            // Every property except the GPS dictionary.
-            imageProperties = properties
-            imageProperties[kCGImagePropertyGPSDictionary] = nil
+            // Every property except the location ones.
+            imageProperties = LocationMetadata.removingLocation(from: properties)
         case .allMetadata:
             imageProperties = [:]
         }

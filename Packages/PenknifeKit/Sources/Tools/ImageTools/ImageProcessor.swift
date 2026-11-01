@@ -10,9 +10,10 @@ import UniformTypeIdentifiers
 /// `CGImageSourceCreateThumbnailAtIndex` (CGImageSource.h) with
 /// `kCGImageSourceCreateThumbnailFromImageAlways`,
 /// `kCGImageSourceCreateThumbnailWithTransform` and
-/// `kCGImageSourceThumbnailMaxPixelSize` decodes straight to the output
-/// size, applies the EXIF orientation to the pixels, and never enlarges.
-/// No full-size bitmap is made unless the output is full size. The decode
+/// `kCGImageSourceThumbnailMaxPixelSize` decodes to the output size,
+/// applies the EXIF orientation to the pixels, and never enlarges. ImageIO
+/// can skip most of the full-size decode only when the output is at most
+/// half the source's size (see ``shareExtensionPixelBudget``). The decode
 /// keeps the source's color space, so a Display P3 photo stays P3.
 ///
 /// What is not carried over, and why:
@@ -37,12 +38,23 @@ public enum ImageProcessor {
     /// The most encodes one target-size search makes.
     public static let maxTargetEncodes = 8
 
-    /// The largest output, in pixels, the share extension makes. 16 MP of
-    /// 8-bit RGBA is 64 MB, which leaves room for the encoder within the
-    /// extension's memory limit; larger outputs fail with
+    /// The largest output, in pixels, the share extension makes.
+    ///
+    /// Decoded images cost 4 bytes per pixel however small the file is, and
+    /// the system ends an extension that goes over its memory limit, which
+    /// is far below an app's and has no published value. 16 MP is a 64 MB
+    /// bitmap, which leaves room for the encoder. Larger outputs fail with
     /// ``ImageToolsError/tooLargeForShareSheet(name:megapixels:)`` before
     /// anything is decoded.
+    ///
+    /// This limits the output, not the decode. On the iOS 27 Simulator a
+    /// 48 MP source peaks at 150 MB (HEIC) and 276 MB (JPEG) for a 4096 px
+    /// output, and at 52 MB and 144 MB for 4032 px, half its size.
     public static let shareExtensionPixelBudget = 16_000_000
+
+    /// The long edge the share extension uses when the chosen size is over
+    /// ``shareExtensionPixelBudget``. 4096 × 3072 is 12.6 MP.
+    public static let shareExtensionFallbackLongEdge = 4096
 
     // MARK: - Batch
 
@@ -89,27 +101,18 @@ public enum ImageProcessor {
         let index = CGImageSourceGetPrimaryImageIndex(source)
         let properties = CGImageSourceCopyPropertiesAtIndex(source, index, [kCGImageSourceShouldCache: false] as CFDictionary) as? [CFString: Any] ?? [:]
         guard let sourceType = (CGImageSourceGetType(source) as String?).flatMap(UTType.init),
-              let storedWidth = (properties[kCGImagePropertyPixelWidth] as? NSNumber)?.intValue,
-              let storedHeight = (properties[kCGImagePropertyPixelHeight] as? NSNumber)?.intValue,
-              storedWidth > 0, storedHeight > 0
+              let size = uprightSize(properties)
         else { throw ImageToolsError.notAnImage(name: name) }
 
         var flags: Set<ImageToolsResult.Flag> = [.reencoded]
 
-        // The upright size: orientations 5 to 8 swap width and height.
-        let orientation = (properties[kCGImagePropertyOrientation] as? NSNumber)?.intValue ?? 1
-        let (width, height) = (5...8).contains(orientation) ? (storedHeight, storedWidth) : (storedWidth, storedHeight)
-        let longEdge = max(width, height)
-
         // Never enlarge.
-        let requested = options.resize.requestedScale(width: width, height: height)
-        if requested > 1 { flags.insert(.notEnlarged) }
-        let targetLongEdge = max(1, min(longEdge, Int((Double(longEdge) * min(requested, 1)).rounded())))
-        if targetLongEdge < longEdge { flags.insert(.resized) }
+        if options.resize.requestedScale(width: size.width, height: size.height) > 1 { flags.insert(.notEnlarged) }
+        let targetLongEdge = options.resize.targetLongEdge(for: size)
+        if targetLongEdge < size.longEdge { flags.insert(.resized) }
 
         // Refuse before decoding when the output would not fit the budget.
-        let scale = Double(targetLongEdge) / Double(longEdge)
-        let expectedPixels = Int((Double(width) * scale).rounded()) * Int((Double(height) * scale).rounded())
+        let expectedPixels = options.resize.outputPixelCount(for: size)
         if let pixelBudget, expectedPixels > pixelBudget {
             throw ImageToolsError.tooLargeForShareSheet(name: name, megapixels: Int((Double(expectedPixels) / 1_000_000).rounded(.up)))
         }
@@ -140,7 +143,7 @@ public enum ImageProcessor {
             flags.insert(.alphaFlattened)
         }
 
-        if options.removeLocation, hadLocation(file: file, properties: properties) {
+        if options.removeLocation, hadLocation(file: file) {
             flags.insert(.locationRemoved)
         }
 
@@ -229,6 +232,30 @@ public enum ImageProcessor {
         return source
     }
 
+    /// The upright size of the primary image of the file at `url`, read
+    /// without decoding it; `nil` when it cannot be read.
+    public static func pixelSize(of url: URL) -> ImagePixelSize? {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary),
+              CGImageSourceGetCount(source) > 0
+        else { return nil }
+        let index = CGImageSourceGetPrimaryImageIndex(source)
+        let properties = CGImageSourceCopyPropertiesAtIndex(source, index, [kCGImageSourceShouldCache: false] as CFDictionary) as? [CFString: Any] ?? [:]
+        return uprightSize(properties)
+    }
+
+    /// The size an image has once orientated: orientations 5 to 8 swap
+    /// width and height.
+    private static func uprightSize(_ properties: [CFString: Any]) -> ImagePixelSize? {
+        guard let width = (properties[kCGImagePropertyPixelWidth] as? NSNumber)?.intValue,
+              let height = (properties[kCGImagePropertyPixelHeight] as? NSNumber)?.intValue,
+              width > 0, height > 0
+        else { return nil }
+        let orientation = (properties[kCGImagePropertyOrientation] as? NSNumber)?.intValue ?? 1
+        return (5...8).contains(orientation)
+            ? ImagePixelSize(width: height, height: width)
+            : ImagePixelSize(width: width, height: height)
+    }
+
     /// Whether the image's pixels include alpha.
     static func hasAlphaChannel(_ image: CGImage) -> Bool {
         switch image.alphaInfo {
@@ -237,12 +264,10 @@ public enum ImageProcessor {
         }
     }
 
-    /// Whether the source records where it was taken: GPS (in the
-    /// properties or XMP, as Photo Privacy reads it) or IPTC place fields.
-    static func hadLocation(file: URL, properties: [CFString: Any]) -> Bool {
-        if (try? ImageMetadataSummary.read(from: file))?.hasLocation == true { return true }
-        let iptc = properties[kCGImagePropertyIPTCDictionary] as? [CFString: Any] ?? [:]
-        return iptc.keys.contains(where: isIPTCLocationKey)
+    /// Whether the source records where it was taken, as Photo Privacy
+    /// reads it.
+    static func hadLocation(file: URL) -> Bool {
+        (try? ImageMetadataSummary.read(from: file))?.hasLocation == true
     }
 
     // MARK: - Writing
@@ -269,13 +294,14 @@ public enum ImageProcessor {
             || UTType("public.avif").map { type.conforms(to: $0) } == true
     }
 
-    /// The metadata to write: the source's EXIF, EXIF Aux, TIFF and IPTC
-    /// dictionaries, and GPS unless `removeLocation`. Everything that no
-    /// longer describes the new image is dropped: orientation becomes 1
-    /// because it is applied to the pixels, and stored pixel dimensions and
-    /// subject positions refer to the old pixels. Maker notes are never
-    /// copied.
-    static func metadata(from properties: [CFString: Any], removeLocation: Bool) -> [CFString: Any] {
+    /// The metadata to write: the source's EXIF, EXIF Aux, TIFF, IPTC and
+    /// GPS dictionaries, without what ``LocationMetadata`` counts as
+    /// location when `removeLocation`. Everything that no longer describes
+    /// the new image is dropped: orientation becomes 1 because it is
+    /// applied to the pixels, and stored pixel dimensions and subject
+    /// positions refer to the old pixels. Maker notes are never copied.
+    static func metadata(from source: [CFString: Any], removeLocation: Bool) -> [CFString: Any] {
+        let properties = removeLocation ? LocationMetadata.removingLocation(from: source) : source
         var output: [CFString: Any] = [kCGImagePropertyOrientation: 1]
 
         if var exif = properties[kCGImagePropertyExifDictionary] as? [CFString: Any] {
@@ -296,35 +322,14 @@ public enum ImageProcessor {
         tiff[kCGImagePropertyTIFFOrientation] = 1
         output[kCGImagePropertyTIFFDictionary] = tiff
 
-        if var iptc = properties[kCGImagePropertyIPTCDictionary] as? [CFString: Any] {
-            if removeLocation {
-                for key in iptc.keys where isIPTCLocationKey(key) {
-                    iptc[key] = nil
-                }
-            }
-            if !iptc.isEmpty { output[kCGImagePropertyIPTCDictionary] = iptc }
+        if let iptc = properties[kCGImagePropertyIPTCDictionary] as? [CFString: Any], !iptc.isEmpty {
+            output[kCGImagePropertyIPTCDictionary] = iptc
         }
 
-        if !removeLocation, let gps = properties[kCGImagePropertyGPSDictionary] {
+        if let gps = properties[kCGImagePropertyGPSDictionary] {
             output[kCGImagePropertyGPSDictionary] = gps
         }
         return output
-    }
-
-    /// IPTC fields that name a place: city, sublocation, province or
-    /// state, country code and name (CGImageProperties.h), and any key
-    /// that mentions a location, such as the IPTC Extension location
-    /// structures.
-    static func isIPTCLocationKey(_ key: CFString) -> Bool {
-        let places: Set<String> = [
-            kCGImagePropertyIPTCCity as String,
-            kCGImagePropertyIPTCSubLocation as String,
-            kCGImagePropertyIPTCProvinceState as String,
-            kCGImagePropertyIPTCCountryPrimaryLocationCode as String,
-            kCGImagePropertyIPTCCountryPrimaryLocationName as String,
-        ]
-        let key = key as String
-        return places.contains(key) || key.localizedCaseInsensitiveContains("location")
     }
 
     /// Encodes `image` into `url`. `quality` goes to

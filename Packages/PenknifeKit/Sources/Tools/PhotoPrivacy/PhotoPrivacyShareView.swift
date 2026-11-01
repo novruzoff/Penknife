@@ -37,7 +37,10 @@ public struct PhotoPrivacyShareView: View {
                 Section {
                     StripModePicker(mode: $model.mode)
                 } footer: {
-                    Text("Shares new, cleaned copies. The originals are not changed.")
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(model.mode.summary)
+                        Text("Shares new, cleaned copies. The originals are not changed.")
+                    }
                 }
 
                 Section("Photos") {

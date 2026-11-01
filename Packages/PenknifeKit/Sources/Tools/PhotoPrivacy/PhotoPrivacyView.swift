@@ -35,7 +35,7 @@ public struct PhotoPrivacyView: View {
             Section {
                 StripModePicker(mode: $model.mode)
             } footer: {
-                Text(modeFooter)
+                Text(model.mode.summary)
             }
 
             addSection
@@ -90,15 +90,6 @@ public struct PhotoPrivacyView: View {
         }
         // No cleanup in onDisappear: it also runs when the user switches
         // tabs. The model deletes its scratch folder when it is released.
-    }
-
-    private var modeFooter: LocalizedStringKey {
-        switch model.mode {
-        case .allMetadata:
-            "Removes location, camera, lens, date, software and other details. Orientation and colors are kept."
-        case .locationOnly:
-            "Removes where the photo was taken. Camera and date details are kept."
-        }
     }
 
     // MARK: - Adding photos

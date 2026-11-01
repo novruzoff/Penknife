@@ -42,8 +42,9 @@ public struct ImageToolsOptions: Sendable, Codable, Hashable {
     public var format: Format
     public var resize: Resize
     public var compression: Compression
-    /// Whether outputs leave out GPS and other location data. Checked on
-    /// read-back with Photo Privacy's verified stripper.
+    /// Whether outputs leave out GPS position and place names, as
+    /// ``LocationMetadata`` defines them. Checked on read-back with Photo
+    /// Privacy's verified stripper.
     public var removeLocation: Bool
 
     /// The quality used when nothing else is chosen.
@@ -106,7 +107,32 @@ public struct ImageToolsOptions: Sendable, Codable, Hashable {
     }
 }
 
+/// An image's upright size in pixels.
+public struct ImagePixelSize: Sendable, Hashable {
+    public let width: Int
+    public let height: Int
+
+    public init(width: Int, height: Int) {
+        self.width = width
+        self.height = height
+    }
+
+    public var longEdge: Int { max(width, height) }
+}
+
 extension ImageToolsOptions.Resize {
+    /// The output's long edge for an image of `size`. Never enlarges.
+    func targetLongEdge(for size: ImagePixelSize) -> Int {
+        let requested = requestedScale(width: size.width, height: size.height)
+        return max(1, min(size.longEdge, Int((Double(size.longEdge) * min(requested, 1)).rounded())))
+    }
+
+    /// The pixels in the output for an image of `size`.
+    func outputPixelCount(for size: ImagePixelSize) -> Int {
+        let scale = Double(targetLongEdge(for: size)) / Double(size.longEdge)
+        return Int((Double(size.width) * scale).rounded()) * Int((Double(size.height) * scale).rounded())
+    }
+
     /// The scale this resize asks for, given the upright pixel size. It
     /// can be above 1 (an enlargement), which ``ImageProcessor`` refuses.
     func requestedScale(width: Int, height: Int) -> Double {

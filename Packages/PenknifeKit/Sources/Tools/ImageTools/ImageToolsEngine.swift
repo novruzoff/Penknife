@@ -29,8 +29,9 @@ public struct ImageToolsEngine: ToolEngine {
     ///
     /// `options` holds ``ImageToolsOptions`` as JSON under
     /// ``ImageToolsOptions/toolOptionsKey``; missing or unreadable options
-    /// use the defaults. In the share extension, outputs are limited to
-    /// ``ImageProcessor/shareExtensionPixelBudget``.
+    /// use the defaults. In the share extension, a size over
+    /// ``ImageProcessor/shareExtensionPixelBudget`` is replaced for this
+    /// run, as ``ShareSheetSizeLimit`` describes.
     ///
     /// One image that fails does not stop the others: the successful files
     /// are returned in input order, one as ``ToolOutput/file(_:contentType:)``
@@ -55,10 +56,16 @@ public struct ImageToolsEngine: ToolEngine {
             return url
         }
 
-        let budget = context.host == .shareExtension ? ImageProcessor.shareExtensionPixelBudget : nil
+        var imageOptions = ImageToolsOptions(options)
+        var budget: Int?
+        if context.host == .shareExtension {
+            let limit = ShareSheetSizeLimit(sizes: files.compactMap(ImageProcessor.pixelSize))
+            imageOptions = limit.effectiveOptions(for: imageOptions)
+            budget = limit.pixelBudget
+        }
         let results = ImageProcessor.process(
             files,
-            options: ImageToolsOptions(options),
+            options: imageOptions,
             outputDirectory: context.workDirectory,
             pixelBudget: budget
         )

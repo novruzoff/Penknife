@@ -163,7 +163,8 @@ enum AuxiliaryData {
 
     /// Whether every auxiliary image of every image in `source` is free of
     /// metadata that `mode` must remove:
-    /// - ``StripMode/locationOnly``: no GPS or other location tag anywhere.
+    /// - ``StripMode/locationOnly``: no tag ``LocationMetadata`` counts as
+    ///   location anywhere.
     /// - ``StripMode/allMetadata``: no tag outside the type's allowlist.
     ///
     /// Tags are visited recursively, so a value nested inside a structure
@@ -201,25 +202,9 @@ enum AuxiliaryData {
         }
     }
 
-    /// Whether a tag records a place: what ``MetadataClassifier`` counts
-    /// as location, any name mentioning GPS or coordinates, and the IPTC
-    /// and Photoshop place fields such as City or Country.
+    /// Whether a tag records a place, as ``LocationMetadata`` defines it.
     static func isLocationLike(path: String, namespace: String?, name: String?) -> Bool {
-        if MetadataClassifier.category(xmpPath: path) == .location { return true }
-        let lowered = (name ?? path).lowercased()
-        if ["gps", "latitude", "longitude", "altitude", "location"].contains(where: lowered.contains) {
-            return true
-        }
-        let placeNamespaces: Set<String> = [
-            kCGImageMetadataNamespacePhotoshop as String,
-            kCGImageMetadataNamespaceIPTCCore as String,
-            kCGImageMetadataNamespaceIPTCExtension as String,
-        ]
-        let placeNames: Set<String> = ["city", "state", "country", "countrycode", "countryname", "provincestate", "sublocation", "worldregion"]
-        if let namespace, placeNamespaces.contains(namespace), placeNames.contains(lowered) {
-            return true
-        }
-        return false
+        LocationMetadata.isLocationTag(path: path, namespace: namespace, name: name)
     }
 
     // MARK: - Cleaning for the re-encode path

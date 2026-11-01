@@ -10,10 +10,14 @@ import SwiftUI
 /// not established, so photo saving stays in the app.
 ///
 /// Memory: the share extension has a low memory limit. Images are
-/// processed one at a time, each decoded straight at its output size and
-/// released before the next, and outputs above
-/// ``ImageProcessor/shareExtensionPixelBudget`` fail with an explanation
-/// before anything is decoded.
+/// processed one at a time and released before the next, and sizes above
+/// ``ImageProcessor/shareExtensionPixelBudget`` are replaced for this
+/// session, as ``ShareSheetSizeLimit`` describes. The picker marks them,
+/// and a line says when the replacement is in use.
+///
+/// Only a choice the user makes here is saved. The replacement is not:
+/// ``ImageToolsModel/options`` keeps the saved size, so the app still has
+/// "Original Size" afterwards.
 @MainActor
 public struct ImageToolsShareView: View {
     @State private var model: ImageToolsModel
@@ -51,7 +55,7 @@ public struct ImageToolsShareView: View {
     public var body: some View {
         Form {
             if hasOnlyImages {
-                ImageToolsOptionsSections(options: $model.options)
+                ImageToolsOptionsSections(options: $model.options, sizeLimit: model.sizeLimit)
 
                 Section {
                     ForEach(model.items) { item in

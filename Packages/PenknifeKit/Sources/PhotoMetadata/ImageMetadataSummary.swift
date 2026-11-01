@@ -5,7 +5,8 @@ import ImageIO
 ///
 /// Declaration order is the order categories are listed in the UI.
 public enum MetadataCategory: String, Sendable, Codable, CaseIterable, Comparable {
-    /// GPS coordinates and other location data.
+    /// Where the photo was taken: GPS position and place names, as
+    /// ``LocationMetadata`` defines them.
     case location
     /// Camera make, model, lens and serial numbers.
     case camera
@@ -145,7 +146,7 @@ public struct ImageMetadataSummary: Sendable, Equatable {
         if let metadata {
             CGImageMetadataEnumerateTagsUsingBlock(metadata, nil, nil) { path, tag in
                 let path = path as String
-                if let category = MetadataClassifier.category(xmpPath: path) {
+                if let category = MetadataClassifier.category(xmpPath: path, tag: tag) {
                     categories.insert(category)
                 }
                 if let string = CGImageMetadataTagCopyValue(tag) as? String {
@@ -222,9 +223,11 @@ enum MetadataClassifier {
         // anything, including location.
         if name.hasPrefix("{Maker") { return .other }
 
-        switch dictionary {
-        case kCGImagePropertyGPSDictionary:
+        if LocationMetadata.isLocationProperty(dictionary: dictionary, key: key as CFString) {
             return .location
+        }
+
+        switch dictionary {
         case kCGImagePropertyTIFFDictionary:
             return tiffCategories[key, default: .other]
         case kCGImagePropertyExifDictionary:
@@ -251,19 +254,24 @@ enum MetadataClassifier {
         let (prefix, name) = (parts[0], parts[1])
 
         if xmpStructural.contains(path) { return nil }
+        if LocationMetadata.isLocationTag(path: path, namespace: nil, name: nil) { return .location }
         if let category = xmpCategories[path] { return category }
 
         switch prefix {
         case "iio":
             // ImageIO's own bookkeeping flags, not stored data.
             return nil
-        case "exif" where name.hasPrefix("GPS"):
-            return .location
         case "exifEX" where name.hasPrefix("Lens"), "aux":
             return .camera
         default:
             return .other
         }
+    }
+
+    /// The category of an XMP tag from an enumeration. The tag's namespace
+    /// is checked too, so a custom prefix cannot hide a place.
+    static func category(xmpPath path: String, tag: CGImageMetadataTag) -> MetadataCategory? {
+        LocationMetadata.isLocationTag(tag, path: path) ? .location : category(xmpPath: path)
     }
 
     // MARK: - Tables

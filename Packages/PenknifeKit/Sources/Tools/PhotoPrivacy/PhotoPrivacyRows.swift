@@ -29,6 +29,13 @@ struct PhotoPrivacyItemRow: View {
                     Text(foundText(summary))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
+
+                    // "Location" appears in the lines above and below.
+                    if summary.hasLocation {
+                        Text("Location means GPS position and place names, such as city and country.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
                 }
 
                 // What the cleaned copy no longer contains.
@@ -123,6 +130,16 @@ extension StripMode {
         switch self {
         case .allMetadata: "Remove All Metadata"
         case .locationOnly: "Remove Location Only"
+        }
+    }
+
+    /// What the mode removes, for the app and share-sheet screens.
+    var summary: LocalizedStringKey {
+        switch self {
+        case .allMetadata:
+            "Removes location (GPS position and place names), camera, lens, date, software and other details. Orientation and colors are kept."
+        case .locationOnly:
+            "Removes GPS position and place names, such as city and country. Camera and date details are kept."
         }
     }
 }
