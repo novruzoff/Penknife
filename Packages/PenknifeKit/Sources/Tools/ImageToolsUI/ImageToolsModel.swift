@@ -20,8 +20,9 @@ import UIKit
 /// - Images are processed off the main actor, one at a time.
 ///
 /// ``options`` is what the user chose and is what gets saved. With a pixel
-/// budget a run may use other options, ``effectiveOptions``, which are
-/// never written back, so the saved choice survives a share.
+/// budget a run may use other options for an image,
+/// ``effectiveOptions(for:)``, which are never written back, so the saved
+/// choice survives a share.
 @MainActor
 @Observable
 final class ImageToolsModel {
@@ -129,10 +130,11 @@ final class ImageToolsModel {
         pixelBudget.map { ShareSheetSizeLimit(sizes: items.compactMap(\.pixelSize), pixelBudget: $0) }
     }
 
-    /// The options a run uses: ``options``, with the size replaced for this
-    /// session when it would go over the pixel budget.
-    var effectiveOptions: ImageToolsOptions {
-        sizeLimit?.effectiveOptions(for: options) ?? options
+    /// The options a run uses for `item`: ``options``, with the size
+    /// replaced for this session when that image would go over the pixel
+    /// budget (see ``ShareSheetSizeLimit``).
+    func effectiveOptions(for item: Item) -> ImageToolsOptions {
+        sizeLimit?.effectiveOptions(for: options, size: item.pixelSize) ?? options
     }
 
     /// The current copies in item order, for Share, Save to Photos and
@@ -243,8 +245,8 @@ final class ImageToolsModel {
 
         isProcessing = true
         defer { if run == generation { isProcessing = false } }
-        let files = items.map(\.file)
-        let results = await Self.run(files, options: effectiveOptions, into: folder, pixelBudget: pixelBudget, using: processor)
+        let jobs = items.map { (file: $0.file, options: effectiveOptions(for: $0)) }
+        let results = await Self.run(jobs, into: folder, pixelBudget: pixelBudget, using: processor)
 
         guard run == generation, !Task.isCancelled else {
             try? FileManager.default.removeItem(at: folder)
@@ -293,22 +295,22 @@ final class ImageToolsModel {
 
     // MARK: - Background work
 
-    /// Processes each file in turn with `processor`, stopping early when
-    /// cancelled. Output names are unique within the run.
+    /// Processes each file in turn with its own options and `processor`,
+    /// stopping early when cancelled. Output names are unique within the
+    /// run.
     @concurrent
     nonisolated static func run(
-        _ files: [URL],
-        options: ImageToolsOptions,
+        _ jobs: [(file: URL, options: ImageToolsOptions)],
         into folder: URL,
         pixelBudget: Int?,
         using processor: Processor
     ) async -> [Result<ImageToolsResult, any Error>] {
         var usedNames: Set<String> = []
         var results: [Result<ImageToolsResult, any Error>] = []
-        for file in files {
+        for job in jobs {
             if Task.isCancelled { break }
             do {
-                results.append(.success(try await processor(file, options, folder, pixelBudget, &usedNames)))
+                results.append(.success(try await processor(job.file, job.options, folder, pixelBudget, &usedNames)))
             } catch {
                 results.append(.failure(error))
             }

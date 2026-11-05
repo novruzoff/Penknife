@@ -1,6 +1,7 @@
 import CoreGraphics
 import Foundation
 import ImageIO
+import PenknifeCore
 import PhotoMetadata
 import UniformTypeIdentifiers
 
@@ -47,14 +48,11 @@ public enum ImageProcessor {
     /// ``ImageToolsError/tooLargeForShareSheet(name:megapixels:)`` before
     /// anything is decoded.
     ///
-    /// This limits the output, not the decode. On the iOS 27 Simulator a
-    /// 48 MP source peaks at 150 MB (HEIC) and 276 MB (JPEG) for a 4096 px
-    /// output, and at 52 MB and 144 MB for 4032 px, half its size.
+    /// This limits the output, not the decode. An image over the budget
+    /// uses the largest power-of-two reduction that fits, so ImageIO can
+    /// decode it subsampled; ``ShareSheetSizeLimit`` explains why and
+    /// records the memory measured.
     public static let shareExtensionPixelBudget = 16_000_000
-
-    /// The long edge the share extension uses when the chosen size is over
-    /// ``shareExtensionPixelBudget``. 4096 × 3072 is 12.6 MP.
-    public static let shareExtensionFallbackLongEdge = 4096
 
     // MARK: - Batch
 
@@ -70,12 +68,24 @@ public enum ImageProcessor {
         outputDirectory: URL,
         pixelBudget: Int? = nil
     ) -> [Result<ImageToolsResult, any Error>] {
+        process(files, optionsForFile: { _ in options }, outputDirectory: outputDirectory, pixelBudget: pixelBudget)
+    }
+
+    /// Processes `files` in order like ``process(_:options:outputDirectory:pixelBudget:)``,
+    /// with options chosen per file, e.g. the share sheet's per-image
+    /// reduction (``ShareSheetSizeLimit/effectiveOptions(for:size:)``).
+    public static func process(
+        _ files: [URL],
+        optionsForFile: (URL) -> ImageToolsOptions,
+        outputDirectory: URL,
+        pixelBudget: Int? = nil
+    ) -> [Result<ImageToolsResult, any Error>] {
         var usedNames: Set<String> = []
         return files.map { file in
             // Release each image's decode before the next one starts.
             autoreleasepool {
                 Result {
-                    try process(file, options: options, outputDirectory: outputDirectory, pixelBudget: pixelBudget, usedNames: &usedNames)
+                    try process(file, options: optionsForFile(file), outputDirectory: outputDirectory, pixelBudget: pixelBudget, usedNames: &usedNames)
                 }
             }
         }
@@ -214,9 +224,16 @@ public enum ImageProcessor {
     /// Opens a readable, complete, non-RAW image.
     static func openSource(_ url: URL) throws -> CGImageSource {
         let name = url.lastPathComponent
-        guard FileManager.default.isReadableFile(atPath: url.path(percentEncoded: false)),
-              let source = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary)
-        else { throw ImageToolsError.unreadableFile(name: name) }
+        // Missing, unreadable and empty files are caught before ImageIO,
+        // whose error for them differs between iOS versions.
+        switch InputFileCheck.problem(at: url) {
+        case .unreadable: throw ImageToolsError.unreadableFile(name: name)
+        case .empty: throw ImageToolsError.notAnImage(name: name)
+        case nil: break
+        }
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary) else {
+            throw ImageToolsError.unreadableFile(name: name)
+        }
 
         guard let type = (CGImageSourceGetType(source) as String?).flatMap(UTType.init), type.conforms(to: .image) else {
             throw ImageToolsError.notAnImage(name: name)

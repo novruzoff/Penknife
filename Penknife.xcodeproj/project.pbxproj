@@ -493,6 +493,7 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Penknife;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Penknife uses the camera to scan QR codes. Images never leave your device.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Penknife saves cleaned copies of your photos. It cannot see the rest of your photo library.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -534,6 +535,7 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Penknife;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Penknife uses the camera to scan QR codes. Images never leave your device.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Penknife saves cleaned copies of your photos. It cannot see the rest of your photo library.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;

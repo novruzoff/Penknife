@@ -362,6 +362,30 @@ func heicToJPEG() async throws {
     }
 }
 
+/// Zero-byte and unreadable files are caught before ImageIO, so the error
+/// is the same on every iOS version.
+@Test func emptyFileIsNotAnImage() async throws {
+    try await withTemporaryDirectory { directory in
+        let empty = directory.appending(path: "empty.jpg")
+        try Data().write(to: empty)
+        #expect(throws: ImageToolsError.notAnImage(name: "empty.jpg")) {
+            try process(empty, ImageToolsOptions(), in: directory)
+        }
+    }
+}
+
+@Test func fileWithoutReadPermissionIsUnreadable() async throws {
+    try await withTemporaryDirectory { directory in
+        let locked = try ImageFixture.write(.jpeg, named: "locked", in: directory)
+        let path = locked.path(percentEncoded: false)
+        try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: path) }
+        #expect(throws: ImageToolsError.unreadableFile(name: "locked.jpg")) {
+            try process(locked, ImageToolsOptions(), in: directory)
+        }
+    }
+}
+
 // MARK: - Options
 
 @Test func optionsSurviveTheToolOptionsRoundTrip() {

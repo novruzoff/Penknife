@@ -292,6 +292,16 @@ func fileExtensionFollowsWrittenFormat(name: String, typeIdentifier: String, exp
     }
 }
 
+@Test func folderIsRejectedAsUnreadable() async throws {
+    try await withTemporaryDirectory { directory in
+        let folder = directory.appending(path: "folder.jpg", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+        #expect(throws: PhotoPrivacyError.unreadableFile(name: "folder.jpg")) {
+            try PhotoMetadataStripper.strip(folder, mode: .allMetadata, outputDirectory: directory)
+        }
+    }
+}
+
 @Test func missingFileIsRejected() async throws {
     try await withTemporaryDirectory { directory in
         let url = directory.appending(path: "missing.jpg")

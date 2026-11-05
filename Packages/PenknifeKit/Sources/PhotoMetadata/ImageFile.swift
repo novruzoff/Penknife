@@ -1,5 +1,6 @@
 import Foundation
 import ImageIO
+import PenknifeCore
 import UniformTypeIdentifiers
 
 /// Opens image files for Photo Privacy and rejects the ones it cannot
@@ -10,12 +11,16 @@ enum ImageFile {
     ///
     /// - Throws: ``PhotoPrivacyError/unreadableFile(name:)`` when the file
     ///   cannot be opened, ``PhotoPrivacyError/notAnImage(name:)`` when it
-    ///   holds no image, and ``PhotoPrivacyError/rawImage(name:)`` for RAW
-    ///   and DNG photos.
+    ///   is empty or holds no image, and ``PhotoPrivacyError/rawImage(name:)``
+    ///   for RAW and DNG photos.
     static func openSource(at url: URL) throws -> CGImageSource {
         let name = url.lastPathComponent
-        guard FileManager.default.isReadableFile(atPath: url.path(percentEncoded: false)) else {
-            throw PhotoPrivacyError.unreadableFile(name: name)
+        // Checked here, not left to ImageIO, whose error for these files
+        // differs between iOS versions.
+        switch InputFileCheck.problem(at: url) {
+        case .unreadable: throw PhotoPrivacyError.unreadableFile(name: name)
+        case .empty: throw PhotoPrivacyError.notAnImage(name: name)
+        case nil: break
         }
         let options = [kCGImageSourceShouldCache: false] as CFDictionary
         guard let source = CGImageSourceCreateWithURL(url as CFURL, options) else {

@@ -31,7 +31,7 @@ public struct ImageToolsEngine: ToolEngine {
     /// ``ImageToolsOptions/toolOptionsKey``; missing or unreadable options
     /// use the defaults. In the share extension, a size over
     /// ``ImageProcessor/shareExtensionPixelBudget`` is replaced for this
-    /// run, as ``ShareSheetSizeLimit`` describes.
+    /// run, per image, as ``ShareSheetSizeLimit`` describes.
     ///
     /// One image that fails does not stop the others: the successful files
     /// are returned in input order, one as ``ToolOutput/file(_:contentType:)``
@@ -56,19 +56,22 @@ public struct ImageToolsEngine: ToolEngine {
             return url
         }
 
-        var imageOptions = ImageToolsOptions(options)
-        var budget: Int?
+        let imageOptions = ImageToolsOptions(options)
+        let results: [Result<ImageToolsResult, any Error>]
         if context.host == .shareExtension {
-            let limit = ShareSheetSizeLimit(sizes: files.compactMap(ImageProcessor.pixelSize))
-            imageOptions = limit.effectiveOptions(for: imageOptions)
-            budget = limit.pixelBudget
+            // Each image over the budget gets its own power-of-two
+            // reduction; images that fit keep the chosen size.
+            let sizes = Dictionary(files.map { ($0, ImageProcessor.pixelSize(of: $0)) }, uniquingKeysWith: { first, _ in first })
+            let limit = ShareSheetSizeLimit(sizes: sizes.values.compactMap(\.self))
+            results = ImageProcessor.process(
+                files,
+                optionsForFile: { limit.effectiveOptions(for: imageOptions, size: sizes[$0] ?? nil) },
+                outputDirectory: context.workDirectory,
+                pixelBudget: limit.pixelBudget
+            )
+        } else {
+            results = ImageProcessor.process(files, options: imageOptions, outputDirectory: context.workDirectory)
         }
-        let results = ImageProcessor.process(
-            files,
-            options: imageOptions,
-            outputDirectory: context.workDirectory,
-            pixelBudget: budget
-        )
 
         let outputs = results.compactMap { try? $0.get() }
         guard let first = outputs.first else {

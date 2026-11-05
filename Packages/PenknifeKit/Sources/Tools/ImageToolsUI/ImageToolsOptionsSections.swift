@@ -108,7 +108,7 @@ struct ImageToolsOptionsSections: View {
     /// The one line about the limit, when it affects these images.
     private var sizeLimitNotice: String? {
         guard let sizeLimit else { return nil }
-        if sizeLimit.isFallbackUsed(for: options) { return sizeLimit.fallbackNotice }
+        if let notice = sizeLimit.fallbackNotice(for: options) { return notice }
         return ResizeKind.allCases.contains(where: isOverLimit) ? sizeLimit.appOnlyNotice : nil
     }
 
