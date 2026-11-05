@@ -5,6 +5,7 @@
 
 import SwiftUI
 import PenknifeCore
+import PenknifeUI
 import LinkCleaner
 import TextTools
 import PasswordGenerator
@@ -26,8 +27,17 @@ enum ToolScreenFactory {
     /// Returns the screen for the given tool, or a "Tool Unavailable" view
     /// for IDs that have no screen. Each new tool adds one case here.
     @MainActor
-    @ViewBuilder
     static func screen(for id: ToolID) -> some View {
+        // Tool screens are tasks: when bars are short of room (the side
+        // bars of an iPhone Duo's outer display), compress the tab bar
+        // rather than the tool's own toolbar.
+        toolScreen(for: id)
+            .prefersToolbarItemsOverTabBar()
+    }
+
+    @MainActor
+    @ViewBuilder
+    private static func toolScreen(for id: ToolID) -> some View {
         switch id {
         case LinkCleanerEngine.descriptor.id:
             LinkCleanerView()

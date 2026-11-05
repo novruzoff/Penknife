@@ -1,3 +1,4 @@
+import PenknifeUI
 import SwiftUI
 import PenknifeCore
 import PhotoMetadata
@@ -58,7 +59,7 @@ public struct PhotoPrivacyShareView: View {
         }
         .navigationTitle(Text(PhotoPrivacyEngine.descriptor.title))
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
+        .toolbar(overflowing: .last) {
             ToolbarItem(placement: .confirmationAction) {
                 Button(LocalizedStringResource("Done", bundle: .module)) {
                     model.tearDown()

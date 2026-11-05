@@ -4,6 +4,7 @@
 //
 
 import SwiftUI
+import PenknifeUI
 import PenknifeCore
 
 /// Hands heavy work, such as a video, to the Penknife app.
@@ -79,7 +80,7 @@ struct JobHandoffView: View {
         }
         .navigationTitle(Text(tool.title))
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
+        .toolbar(overflowing: .last) {
             if case .handedOff = phase {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done", action: onDone)

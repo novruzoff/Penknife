@@ -8,8 +8,8 @@ If context is lost, re-read this file and `git log` first.
 |---|---|---|
 | 1 String catalogs per module | done | 3e630d8 |
 | 2 Resizability audit | done | 4078b88 |
-| 3 Adaptive navigation | done | see Phase 4 entry |
-| 4 Toolbars and side bars | pending | |
+| 3 Adaptive navigation | done | 9bfe279 |
+| 4 Toolbars and side bars | done | see Phase 5 entry |
 | 5 Side-by-side input and output | pending | |
 
 ## 0. Preflight and investigation
@@ -243,7 +243,7 @@ a folding display with iOS 27.1 (manual checklist).
 
 ## Phase 3: Adaptive navigation
 
-Commit: `feat(layout): show tool list and tool side by side on wide displays`.
+Commit: `feat(layout): show tool list and tool side by side on wide displays`, 9bfe279.
 
 ### Layout
 
@@ -321,3 +321,61 @@ Commit: `feat(layout): show tool list and tool side by side on wide displays`.
   landscape); it skips on iPhone 18 Pro and on the Duo's outer display,
   which stay compact in landscape. `simctl` has no fold control, so the
   inner display is on the manual checklist.
+
+---
+
+## Phase 4: Toolbars and side bars
+
+Commit: `feat(layout): adapt toolbars for vertical bars on iPhone Duo`.
+
+### Inventory and changes
+
+- Toolbar items before: Done (confirmation) on every share screen, the
+  guide and the handoff screen; Cancel on the share root and the QR
+  camera; bottom-bar primary actions on the share screens (Copy and Done,
+  Copy Image and Done, Share Clean Copies, Share, Save to Files), already
+  Labels with SF Symbols; "Clear All" text buttons on the Photo Privacy and
+  Image Tools screens. No custom ellipsis menus anywhere.
+- "Clear All" is now `Button(_:systemImage: "trash", role: .destructive)`,
+  a Label with title and symbol. Done and Cancel stay text, as their
+  meaning needs. Copy and Share were already Labels with
+  `doc.on.doc`/`square.and.arrow.up`.
+- Image Tools' share screen: Share and Save to Files are one
+  `ToolbarItemGroup(placement: .bottomBar)`; no manual spacers anywhere.
+- Visibility priority (`ToolbarItemVisibilityPriority`, iOS 27):
+  `View.toolbar(overflowing:_:)` (PenknifeUI) adds toolbar items with
+  `.high` (primary: Done, Copy and Done, Share, Save; they overflow last)
+  or `.low` (Clear All; it overflows first). On iOS 26 the items are added
+  unchanged. The system overflow menu is used; nothing custom.
+- Vertical compression (`ToolbarVerticalCompressionBehavior`, iOS 27.1):
+  every tool screen, through `ToolScreenFactory.screen(for:)`, uses
+  `.prefersToolbarItems` (decision): tool screens are tasks, so on short
+  bars the tab bar compresses and the tool's own items stay. The share
+  extension has no tab bar, so it is not applied there.
+
+### Release link problem (and fix)
+
+The first version used `if #available(iOS 27.0, *)` inside a
+`@ToolbarContentBuilder`. Debug built, but the Release link of the share
+extension failed: `Undefined symbols ... opaque type descriptor for
+<<opaque return type of static SwiftUI.ToolbarContentBuilder.buildLimitedAvailability(SwiftUI.ToolbarContent) -> some>>`.
+The availability check now happens in a view builder
+(`PrioritizedToolbar`), which applies `.visibilityPriority` to the whole
+toolbar inside the guarded branch, so the toolbar builder never needs
+limited availability. Both Release builds link with no warnings.
+
+### Share extension on the outer display
+
+The share screens keep Done in `.confirmationAction`, Cancel in
+`.cancellationAction` and the primary action in `.bottomBar`, all standard
+placements the system moves into side bars. The primary action and Done
+now have the high priority, so they are the last to overflow. The share
+sheet cannot be driven by UI tests, so its side-bar layout is on the
+manual checklist.
+
+### Tests
+
+Toolbar priority and bar placement cannot be checked in a unit test. The
+Duo UI tests (gate step 3) exercise the side bar: tab buttons and the
+system back button are found there. Manual checklist items cover overflow
+order on the outer display.

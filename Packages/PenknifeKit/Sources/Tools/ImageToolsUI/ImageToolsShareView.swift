@@ -1,5 +1,6 @@
 import ImageTools
 import PenknifeCore
+import PenknifeUI
 import SwiftUI
 
 /// The Image Tools screen in the share sheet: the same options as the app,
@@ -82,7 +83,7 @@ public struct ImageToolsShareView: View {
         }
         .navigationTitle(Text(ImageToolsEngine.descriptor.title))
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
+        .toolbar(overflowing: .last) {
             ToolbarItem(placement: .confirmationAction) {
                 Button(LocalizedStringResource("Done", bundle: .module)) {
                     model.tearDown()
@@ -90,17 +91,16 @@ public struct ImageToolsShareView: View {
                 }
             }
             if hasOnlyImages {
-                // The primary action stays pinned at the bottom, outside the
-                // scrolling form.
-                ToolbarItem(placement: .bottomBar) {
+                // The primary actions stay pinned at the bottom, outside the
+                // scrolling form, as one group.
+                ToolbarItemGroup(placement: .bottomBar) {
                     ShareLink(items: model.outputFiles) {
                         Label(LocalizedStringResource("Share", bundle: .module), systemImage: "square.and.arrow.up")
                     }
                     .buttonStyle(.glassProminent)
                     .disabled(!model.allProcessed)
                     .accessibilityLabel(LocalizedStringResource("Share the converted copies", bundle: .module))
-                }
-                ToolbarItem(placement: .bottomBar) {
+
                     Button {
                         isShowingExporter = true
                     } label: {

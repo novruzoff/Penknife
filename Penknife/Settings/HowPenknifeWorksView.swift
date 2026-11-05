@@ -4,6 +4,7 @@
 //
 
 import SwiftUI
+import PenknifeUI
 import PenknifeCore
 
 /// A short guide: the share sheet, share-sheet favourites, Shortcuts and
@@ -40,7 +41,7 @@ struct HowPenknifeWorksView: View {
                 }
             }
             .navigationTitle("How Penknife Works")
-            .toolbar {
+            .toolbar(overflowing: .last) {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
                 }

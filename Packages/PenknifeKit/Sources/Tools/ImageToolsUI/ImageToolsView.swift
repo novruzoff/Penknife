@@ -78,10 +78,10 @@ struct ImageToolsScreen: View {
             }
         }
         .navigationTitle(Text(ImageToolsEngine.descriptor.title))
-        .toolbar {
+        .toolbar(overflowing: .first) {
             if !model.items.isEmpty {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button(LocalizedStringResource("Clear All", bundle: .module), role: .destructive) {
+                    Button(LocalizedStringResource("Clear All", bundle: .module), systemImage: "trash", role: .destructive) {
                         model.tearDown()
                     }
                 }

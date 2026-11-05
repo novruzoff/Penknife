@@ -365,7 +365,7 @@ public struct VideoCompressorShareView: View {
         }
         .navigationTitle(Text(VideoCompressorEngine.descriptor.title))
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
+        .toolbar(overflowing: .last) {
             ToolbarItem(placement: .confirmationAction) {
                 Button(LocalizedStringResource("Done", bundle: .module), action: onDone)
             }

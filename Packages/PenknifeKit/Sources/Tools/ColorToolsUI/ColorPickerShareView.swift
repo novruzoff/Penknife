@@ -1,5 +1,6 @@
 import ColorTools
 import PenknifeCore
+import PenknifeUI
 import SwiftUI
 
 /// Color Picker in the share sheet: pick a color from the shared image,
@@ -68,7 +69,7 @@ public struct ColorPickerShareView: View {
         }
         .navigationTitle(Text(ColorPickerEngine.descriptor.title))
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
+        .toolbar(overflowing: .last) {
             ToolbarItem(placement: .confirmationAction) {
                 Button(LocalizedStringResource("Done", bundle: .module), action: onDone)
             }
