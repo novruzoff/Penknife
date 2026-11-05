@@ -6,8 +6,8 @@ If context is lost, re-read this file and `git log` first.
 
 | Phase | Status | Commit |
 |---|---|---|
-| 1 String catalogs per module | done | see Phase 2 entry |
-| 2 Resizability audit | pending | |
+| 1 String catalogs per module | done | 3e630d8 |
+| 2 Resizability audit | done | see Phase 3 entry |
 | 3 Adaptive navigation | pending | |
 | 4 Toolbars and side bars | pending | |
 | 5 Side-by-side input and output | pending | |
@@ -86,7 +86,7 @@ builds of Penknife and ShareExtension. 6. No new warnings; diff and
 
 ## Phase 1: String catalogs owned by each module
 
-Commit: `fix(l10n): move package strings into per-module string catalogs`.
+Commit: `fix(l10n): move package strings into per-module string catalogs`, 3e630d8.
 
 ### Why Xcode removed the strings
 
@@ -184,3 +184,57 @@ to UI tests as a toolbar, and puts the back button there (identifier
 `BackButton`). The UI tests now find tab buttons in the tab bar or the
 side bar (`tab(_:in:)`) and go back through the navigation bar or the
 side bar (`goBack(from:in:)`). No app code changed for this.
+
+---
+
+## Phase 2: Resizability audit
+
+Commit: `fix(layout): remove fixed sizes and screen assumptions`.
+
+### Findings and fixes
+
+| Finding | Where | Action |
+|---|---|---|
+| `UIScreen.main` | none in any target | none needed |
+| `UIRequiresFullScreen` | not set | none: Split View and resizing allowed |
+| Orientation locks | none; iPhone supports portrait and both landscapes | none |
+| `GeometryReader` | ColorToolsUI `PixelSamplerView`, measures its own image to place the marker and loupe | correct for any width; no phone-width math |
+| QR code `.frame(maxWidth: 280, maxHeight: 280)` | QRStudio `QRCodeImageView` | now `containerRelativeFrame`: 75% of the container's width, at most 40% of its height. On a 402 pt iPhone in portrait this is about 300 pt (was 280); in landscape it stays on screen (smaller than before) |
+| PDF page cells `.frame(width: 90, height: 120)` and `GridItem(.adaptive(minimum: 96))` | PDFToolsUI `EditPagesScreen` | flexible cells at a 3:4 page shape; column count from the grid's measured width (`@ScaledMetric` minimum 96 pt, so it grows with text size) |
+| Thumbnails and swatches 22 to 56 pt (Photo Privacy and Image Tools rows, color swatches, palette, sampler marker, loupe, reorder list) | various | kept: icon sizes for content, independent of the display; not layout widths |
+
+### Grids
+
+`ReservedRegionLayout.columnCount(width:minimumWidth:spacing:divided:)`:
+as many columns as fit; when an active fold (`ReservedRegion.Kind.division`)
+crosses the grid, an odd count above one is lowered by one, so columns
+split evenly at the fold. Used by the PDF page grid (the only grid). The
+saved color palette and the image rows of Image Tools and Photo Privacy
+are lists, one row per item at full width, so there are no columns to
+divide; they are not changed.
+
+### Keeping clear of the fold
+
+`View.keepsClearOfReservedRegions()` (PenknifeUI): on iOS 27.1 and later,
+`onGeometryChange` reads `GeometryProxy.reservedRegions(kind: .division)`
+and `(kind: .occlusion)`, keeps the active ones grown by their `margins`,
+and pads the content so it sits wholly on the larger side of any region
+that crosses it (`ReservedRegionLayout.insets(for:avoiding:)`). On iOS 26,
+or with no regions, the view is unchanged. Applied to the QR code image,
+and to Color Picker's photo with its marker and loupe (the loupe is drawn
+inside the photo's frame, so it moves with it). The PDF thumbnails use the
+even column count instead, since a grid should use both halves.
+
+### Scene lifecycle
+
+The app uses the SwiftUI lifecycle (`@main struct PenknifeApp: App` with a
+`WindowGroup`; generated scene manifest) and launches on the iPhone Duo
+simulator: all app and UI tests pass there (gate step 3).
+
+### Tests
+
+`ReservedRegionLayoutTests` (PhotoPrivacyTests, which links PenknifeUI):
+no regions; a vertical fold on either side of centre; a horizontal fold;
+regions outside the view; column counts at 402 and 800 pt, divided and
+not, and degenerate widths. The reserved regions themselves exist only on
+a folding display with iOS 27.1 (manual checklist).

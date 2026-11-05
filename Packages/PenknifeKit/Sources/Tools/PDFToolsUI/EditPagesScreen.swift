@@ -3,6 +3,7 @@ import Observation
 import PDFKit
 import PDFTools
 import PenknifeCore
+import PenknifeUI
 import SwiftUI
 
 /// The pages of one PDF being edited: their order, turns and selection.
@@ -113,6 +114,11 @@ struct EditPagesScreen: View {
 
     @State private var editor = PageEditorModel()
     @State private var isReordering = false
+    /// Columns for the page grid, from the width the grid gets.
+    @State private var columnCount = 3
+    /// The narrowest a page column may be; grows with the text size.
+    @ScaledMetric private var minimumColumnWidth: CGFloat = 96
+    private static let gridSpacing: CGFloat = 12
 
     private var item: PDFWorkModel.Item? { model.pdfItems.first }
 
@@ -145,7 +151,7 @@ struct EditPagesScreen: View {
 
     private var pagesSection: some View {
         Section {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 12)], spacing: 12) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Self.gridSpacing), count: columnCount), spacing: Self.gridSpacing) {
                 ForEach(Array(editor.pages.enumerated()), id: \.element.id) { position, page in
                     PageCell(
                         image: editor.thumbnails[page.sourceIndex],
@@ -159,6 +165,13 @@ struct EditPagesScreen: View {
                 }
             }
             .padding(.vertical, 4)
+            // As many columns as the width allows; an even number when a
+            // fold divides the grid, so pages split cleanly at the fold.
+            .onGeometryChange(for: GridShape.self) { proxy in
+                GridShape(width: proxy.size.width, divided: isDividedByFold(proxy))
+            } action: { shape in
+                columnCount = ReservedRegionLayout.columnCount(width: shape.width, minimumWidth: minimumColumnWidth, spacing: Self.gridSpacing, divided: shape.divided)
+            }
         } header: {
             HStack {
                 Text("^[\(editor.pages.count) page](inflect: true), \(editor.selection.count) selected", bundle: .module)
@@ -209,6 +222,12 @@ struct EditPagesScreen: View {
     }
 }
 
+/// What decides the page grid's columns.
+private struct GridShape: Equatable {
+    let width: CGFloat
+    let divided: Bool
+}
+
 /// One page in the grid.
 private struct PageCell: View {
     let image: CGImage?
@@ -233,7 +252,9 @@ private struct PageCell: View {
                             ProgressView()
                         }
                     }
-                    .frame(width: 90, height: 120)
+                    // The column's width, at a page's usual 3:4 shape.
+                    .frame(maxWidth: .infinity)
+                    .aspectRatio(3 / 4, contentMode: .fit)
                     .rotationEffect(.degrees(Double(rotation)))
                     .animation(reduceMotion ? nil : .default, value: rotation)
                     Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")

@@ -1,4 +1,5 @@
 import CoreTransferable
+import PenknifeUI
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -39,8 +40,15 @@ struct QRCodeImageView: View {
             .resizable()
             .interpolation(.none)
             .scaledToFit()
-            .frame(maxWidth: 280, maxHeight: 280)
+            // Sized from the visible container rather than a fixed width:
+            // about three quarters of its width, and never taller than
+            // about 40% of its height, so it stays on screen in landscape.
+            .containerRelativeFrame([.horizontal, .vertical]) { length, axis in
+                axis == .horizontal ? length * 0.75 : length * 0.4
+            }
             .frame(maxWidth: .infinity)
+            // On a folding display, never straddle the fold.
+            .keepsClearOfReservedRegions()
             .accessibilityElement()
             .accessibilityAddTraits(.isImage)
             .accessibilityLabel(accessibilityLabel)

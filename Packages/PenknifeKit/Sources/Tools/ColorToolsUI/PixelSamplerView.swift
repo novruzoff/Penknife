@@ -1,4 +1,5 @@
 import ColorTools
+import PenknifeUI
 import SwiftUI
 
 /// The photo to pick from: tap or drag to pick, with a magnifying loupe
@@ -56,6 +57,8 @@ struct PixelSamplerView: View {
                 }
             }
             .clipShape(.rect(cornerRadius: 8))
+            // The photo and its loupe stay on one side of a fold.
+            .keepsClearOfReservedRegions()
             .accessibilityElement()
             .accessibilityLabel(LocalizedStringResource("Photo", bundle: .module))
             .accessibilityValue(colorName)
