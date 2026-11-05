@@ -23,7 +23,7 @@ these are tool notices, not compiler warnings, and are Phase 7's subject.
 | 5 Network Tools | done | 1fee12b |
 | 6 Video Compressor | done | a712aae |
 | 7 App Intents | done | 490fb1a |
-| 8 Polish | done | see the completion report |
+| 8 Polish | done | f6e9d1b |
 
 ---
 
@@ -680,7 +680,7 @@ Device checklist: run each shortcut, the Action button and Siri phrases.
 
 ## Phase 8: Polish and release readiness
 
-Commit: `chore: polish UI and prepare for release`.
+Commit: `chore: polish UI and prepare for release`, f6e9d1b.
 
 ### Built
 
@@ -765,3 +765,143 @@ Pass/Fail are system colors that adapt.
 - `xcodebuild ... archive -archivePath /tmp/Penknife.xcarchive
   CODE_SIGNING_ALLOWED=NO`: ARCHIVE SUCCEEDED, no compiler warnings; the
   app has `PrivacyInfo.xcprivacy` and `Metadata.appintents`.
+
+---
+
+# v1 completion report
+
+All eight phases are done on `v1-completion`, each with the full gate green
+(package tests, app and UI tests on the iPhone 18 Pro Simulator, Release
+builds of the app and extension, zero compiler warnings) and its own
+commit. Nothing was blocked or skipped as a phase. `main`, the stash
+"share-extension diagnostics", signing, team, bundle IDs and the App Group
+were not touched; nothing was pushed.
+
+| Phase | Commit | Built | Tests added |
+|---|---|---|---|
+| 1 Small fixes | efc41f9 | Pre-ImageIO empty/unreadable check; power-of-two share-sheet reductions; `ITSAppUsesNonExemptEncryption = NO` | InputFileCheck (5), Image Tools and Photo Privacy file cases, power-of-two table, mixed batches |
+| 2 Jobs | 396c26a | Job model, FileJobStore, JobRunner, handoff + notification, `penknife://job/<id>`, BGContinuedProcessingTask with fallback, Jobs tab | JobTests (25), saver video wording, JobsModelTests, UI |
+| 3 Color Picker | d3fe31f | Color math, gamut mapping, parsing, WCAG, exact pixel sampling, palette, contrast checker | ColorToolsTests (39) |
+| 4 PDF Tools | 5ae3ae3 | Merge, page editor, images to PDF, PDF to images, compression (job above 50 MB / 200 pages), passwords, activation predicate, PDF/movie loading | PDFToolsTests (30), activation rule (21 shapes), selection order |
+| 5 Network Tools | 1fee12b | HTTPS inspector with certificates, DNS (dnssd), TCP latency, network status; no local network | NetworkToolsTests (23 + 2 screen) |
+| 6 Video Compressor | a712aae | AVAssetReader/Writer compression, estimate, metadata filter, HDR, always a job | VideoCompressorTests (15 + screen model) |
+| 7 App Intents | 490fb1a | 12 intents in tool targets, AppIntentsPackage per target and in the app, 10 App Shortcuts | perform() per intent; video intent's work |
+| 8 Polish | f6e9d1b | Guide, Settings, string catalogs, release checks, unsigned archive | Settings guide UI test |
+
+## Decisions (details and citations in each phase above)
+
+- Share-sheet images: smallest power-of-two reduction that fits 16 MP,
+  per image (ImageIO subsampled decode; measured before/after; Phase 1).
+- Job running: `BGContinuedProcessingTask` (iOS 26; BGTaskRequest.h,
+  BGTask.h, BGTaskScheduler.h), `.fail` strategy, fallback to running while
+  active and resuming at next activation; no `UIBackgroundModes` (Apple's
+  docs require it only for refresh and processing tasks) (Phase 2).
+- Jobs store times in `job.json`, so no file-timestamp required-reason API
+  (Phase 2).
+- Color Picker category `.media` (Phase 3).
+- PDF compression: PDFKit's JPEG and screen-resolution write options only
+  apply to a rebuilt document (measured 6.06 MB unchanged vs 1.20 MB
+  rebuilt); job threshold 50 MB or 200 pages; no output passwords in v1
+  (Phase 4).
+- Activation rule: explicit SUBQUERY predicate with `public.plain-text`
+  (not `public.text`, which admits vCards) (Phase 4).
+- Share selection: URL, image, text, then PDF, then movie, so link, image
+  and text shares are unchanged (Phase 4).
+- Network: dnssd `DNSServiceQueryRecord`; DER parsing for issuer and SANs
+  (no `SecCertificateCopyValues` on iOS); local-network hosts refused by
+  name and by resolved address, so no Local Network prompt (Phase 5).
+- Video: `AVAssetWriter` for bit-rate control (export session has only
+  presets and `fileLengthLimit`); `AVMetadataItemFilter.forSharing()`;
+  `AVVideoComposition.Configuration` (iOS 26) for HDR to SDR (Phase 6).
+- Intents metadata: AppIntentsPackage in every tool target and the app;
+  verified in the built `Metadata.appintents` (Phase 7).
+- Catalogs: in the app and extension, holding package strings, because
+  package lookups go to the main bundle (Phase 8).
+
+## Device test checklist
+
+Share sheet (general)
+- [ ] Safari: share a page. Penknife appears; Link Cleaner, QR Studio, Network Tools offered.
+- [ ] Messages: share a link and a text message.
+- [ ] Photos: share 1 photo, then 10 photos (Photo Privacy, Image Tools; Color Picker for 1; PDF Tools makes a PDF).
+- [ ] Photos: share 11 photos: Penknife is not offered.
+- [ ] Files: share 1 PDF, then several PDFs (up to 20); 21 PDFs is not offered.
+- [ ] A contact card or rich-text-only share does not offer Penknife.
+- [ ] Add Penknife to share-sheet Favourites as the guide describes.
+
+Image Tools and Photo Privacy
+- [ ] 48 MP HEIC and JPEG photos in the share sheet with Original Size: no termination; output 4032 × 3024. Measure memory with Instruments; if terminated, lower `shareExtensionPixelBudget` (Phase 1 open question).
+- [ ] HDR photo: "HDR not kept" shown for converted copies; Photo Privacy keeps the original's HDR when it says so.
+- [ ] Portrait photo: depth noted as not kept.
+- [ ] Save to Photos asks for add-only access once.
+
+Jobs and Video Compressor
+- [ ] Share a video from Photos, Compress in Penknife: first time asks for notifications; "Ready to finish in Penknife" notification arrives; tapping it opens the job.
+- [ ] Deny notifications: the extension says "Open Penknife to finish"; the job runs when the app opens.
+- [ ] While a job runs, leave the app: the system's continued-processing progress appears and the job finishes (or resumes at next launch if the system stops it).
+- [ ] Cancel, Retry, Delete; Save to Photos (video), Save to Files, Share.
+- [ ] HDR video with HEVC: result is HDR; with H.264: "HDR not kept" and colors look right.
+- [ ] Location removed by default (check in Photos info); kept when the toggle is off.
+- [ ] Estimated size vs real size on real footage.
+- [ ] Finished jobs disappear after 7 days.
+
+PDF Tools
+- [ ] Merge, Edit Pages (turn, delete, reorder, extract), Images to PDF (A4, Letter, Fit), PDF to Images (PNG/JPEG, 72/150/300).
+- [ ] Compress a photo-heavy PDF: smaller, text still selectable; flatten option removes selectable text.
+- [ ] A password-protected PDF asks for its password; the result is not protected.
+- [ ] A PDF over 50 MB compresses through Jobs from the app and from the share sheet.
+
+Color Picker
+- [ ] Pick from a Display P3 photo: P3 values and "outside sRGB" when applicable; loupe while dragging.
+- [ ] Contrast Checker with VoiceOver; palette reorder and delete.
+
+Network Tools
+- [ ] HTTPS Inspector on a site with redirects and a known certificate chain; plain http explained.
+- [ ] DNS A/AAAA/CNAME/MX/TXT/NS for a real domain.
+- [ ] TCP latency to port 443.
+- [ ] No Local Network permission prompt appears at any point (try `192.168.x.x` and `printer.local`: refused).
+- [ ] Network Status on Wi-Fi, cellular, Low Data Mode.
+
+Shortcuts, Siri and the Action button
+- [ ] Each of the 10 App Shortcuts runs from the Shortcuts app and from Siri with its phrase.
+- [ ] Images to PDF and Pick Color from Image are available as actions.
+- [ ] Compress Video from Shortcuts on iOS 27 (long-running) and iOS 26.
+- [ ] Assign a shortcut to the Action button.
+
+Accessibility and appearance
+- [ ] VoiceOver through every screen (order, labels, photo sampler actions, page reorder list).
+- [ ] Largest accessibility text size on a small iPhone; Bold Text; Increase Contrast; Reduce Motion.
+- [ ] Light and dark mode on every screen.
+
+## Before App Store submission (only Murad can do)
+
+- App icon (the AppIcon asset is untouched).
+- Screenshots for the required iPhone sizes.
+- Privacy policy URL (a page saying Penknife collects no data).
+- App Privacy answers in App Store Connect: "Data Not Collected".
+- Age rating questionnaire.
+- Description, keywords, subtitle, support URL.
+- Review notes: how to use the share extension (Share > Penknife), that
+  videos and large PDFs are handed to the Jobs tab with a notification,
+  that Network Tools only contacts hosts the reviewer types.
+- Archive with signing, upload to TestFlight, and run the device checklist
+  on the TestFlight build.
+
+## Known limitations
+
+- 48 MP share-sheet images peak around 145 MB (JPEG) and 150–175 MB
+  (HEIC) on the Simulator; the device limit is unpublished (Phase 1).
+- The continued processing task, notifications, Siri and the Action button
+  cannot be exercised on the Simulator.
+- Compress Video on iOS 26 runs in the intent; a very long video can
+  outlast the intent's time and is then finished from the Jobs tab.
+- Video size estimates are a guide; the Simulator's encoder overshoots on
+  noise-like content. Dolby Vision metadata is not carried over.
+- Compressed PDFs lose the bookmarks list; locked PDFs are never
+  compressed as jobs; no password protection for outputs.
+- Network Tools does not offer traceroute, ping (ICMP) or LAN scanning.
+- Translations need the package strings to stay in the app and extension
+  catalogs (refresh with the commands in Phase 8); App Shortcut phrases
+  have no catalog yet.
+- Image Tools and Photo Privacy's share screens do not offer Save to Photos
+  (unchanged from before this run).
