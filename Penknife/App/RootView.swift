@@ -4,6 +4,7 @@
 //
 
 import SwiftUI
+import PenknifeCore
 
 /// The top-level tabs of the app.
 enum AppTab: Hashable {
@@ -19,6 +20,8 @@ struct RootView: View {
     @State private var selection: AppTab = .tools
 
     @Environment(JobsModel.self) private var jobs
+    @Environment(ObservableSettings.self) private var settings
+    @State private var isShowingGuide = false
 
     var body: some View {
         TabView(selection: $selection) {
@@ -48,6 +51,15 @@ struct RootView: View {
                 }
             }
         }
+        // The guide is shown once, at first launch.
+        .onAppear {
+            if !settings[IntroSettings.hasSeenKey] { isShowingGuide = true }
+        }
+        .sheet(isPresented: $isShowingGuide, onDismiss: {
+            settings[IntroSettings.hasSeenKey] = true
+        }) {
+            HowPenknifeWorksView()
+        }
         // A job link switches to the Jobs tab, which shows the job.
         .onChange(of: jobs.openRequest) { _, request in
             guard request != nil else { return }
@@ -61,6 +73,8 @@ struct RootView: View {
 /// push the job.
 private struct JobsTab: View {
     @Environment(JobsModel.self) private var jobs
+    @Environment(ObservableSettings.self) private var settings
+    @State private var isShowingGuide = false
 
     var body: some View {
         @Bindable var jobs = jobs

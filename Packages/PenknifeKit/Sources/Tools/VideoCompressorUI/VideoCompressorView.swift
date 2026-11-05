@@ -165,17 +165,18 @@ struct VideoOptionsSections: View {
         }
     }
 
+    /// Whole sentences, one per case, so each translates on its own.
     private var codecFooter: String {
-        let hdr: String
         switch (info?.isHDR ?? false, options.codec) {
-        case (true, .hevc): hdr = String(localized: " HDR is kept.")
-        case (true, .h264): hdr = String(localized: " HDR not kept: H.264 has no HDR, so the video is converted to standard range.")
-        default: hdr = ""
+        case (true, .hevc):
+            String(localized: "HEVC makes smaller files and plays on Apple devices and most recent phones and computers. HDR is kept.")
+        case (true, .h264):
+            String(localized: "H.264 plays almost everywhere but makes larger files. HDR not kept: H.264 has no HDR, so the video is converted to standard range.")
+        case (false, .hevc):
+            String(localized: "HEVC makes smaller files and plays on Apple devices and most recent phones and computers.")
+        case (false, .h264):
+            String(localized: "H.264 plays almost everywhere but makes larger files.")
         }
-        let codec = options.codec == .hevc
-            ? String(localized: "HEVC makes smaller files and plays on Apple devices and most recent phones and computers.")
-            : String(localized: "H.264 plays almost everywhere but makes larger files.")
-        return codec + hdr
     }
 }
 

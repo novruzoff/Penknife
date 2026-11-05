@@ -9,6 +9,18 @@ import XCTest
 
 final class PenknifeUITests: XCTestCase {
 
+    /// Launches the app and closes the first-launch guide if it shows.
+    @MainActor
+    private func launch() -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launch()
+        let guide = app.navigationBars["How Penknife Works"]
+        if guide.waitForExistence(timeout: 3) {
+            guide.buttons["Done"].tap()
+        }
+        return app
+    }
+
     override func setUpWithError() throws {
         // In UI tests it is usually best to stop immediately when a failure occurs.
         continueAfterFailure = false
@@ -16,8 +28,7 @@ final class PenknifeUITests: XCTestCase {
 
     @MainActor
     func testExample() throws {
-        let app = XCUIApplication()
-        app.launch()
+        let app = launch()
 
         // The main tabs are present in the tab bar.
         let tabBar = app.tabBars.firstMatch
@@ -38,8 +49,7 @@ final class PenknifeUITests: XCTestCase {
     /// appears, so a tool falling back to "Tool Unavailable" fails here.
     @MainActor
     func testEachToolOpensItsScreen() throws {
-        let app = XCUIApplication()
-        app.launch()
+        let app = launch()
 
         let tabBar = app.tabBars.firstMatch
         XCTAssertTrue(tabBar.buttons["Tools"].waitForExistence(timeout: 5))
@@ -72,8 +82,7 @@ final class PenknifeUITests: XCTestCase {
     /// tests (PhotoPrivacyModelLifetimeTests) instead.
     @MainActor
     func testPhotoPrivacyKeepsStateAcrossTabSwitch() throws {
-        let app = XCUIApplication()
-        app.launch()
+        let app = launch()
 
         let tabBar = app.tabBars.firstMatch
         XCTAssertTrue(tabBar.buttons["Tools"].waitForExistence(timeout: 5))
@@ -103,5 +112,21 @@ final class PenknifeUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Photo Privacy"].waitForExistence(timeout: 5))
         XCTAssertTrue(picker.waitForExistence(timeout: 5))
         XCTAssertTrue(picker.label.contains("Remove All Metadata"), "Mode was reset: \(picker.label)")
+    }
+
+    /// Settings opens the "How Penknife Works" guide, which closes with Done.
+    @MainActor
+    func testSettingsShowsTheGuide() throws {
+        let app = launch()
+        let tabBar = app.tabBars.firstMatch
+        XCTAssertTrue(tabBar.buttons["Settings"].waitForExistence(timeout: 5))
+        tabBar.buttons["Settings"].tap()
+        let row = app.buttons["How Penknife Works"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        row.tap()
+        let guide = app.navigationBars["How Penknife Works"]
+        XCTAssertTrue(guide.waitForExistence(timeout: 5))
+        guide.buttons["Done"].tap()
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
     }
 }

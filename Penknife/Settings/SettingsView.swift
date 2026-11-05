@@ -5,24 +5,43 @@
 
 import SwiftUI
 
-/// App settings: the privacy statement, version information and
+/// App settings: how Penknife works, privacy, version information and
 /// acknowledgments.
 struct SettingsView: View {
+    @State private var isShowingGuide = false
+
     var body: some View {
         Form {
+            Section {
+                Button {
+                    isShowingGuide = true
+                } label: {
+                    Label("How Penknife Works", systemImage: "questionmark.circle")
+                }
+            }
+
             // States Penknife's on-device, no-collection privacy model.
-            Section("Privacy") {
-                Text("Penknife processes everything on your device and collects no data.")
+            Section {
+                Text("Penknife collects no data.")
+                    .font(.headline)
+                Label("Photos, videos, PDFs and text you use are processed on this iPhone and never uploaded.", systemImage: "iphone")
+                Label("Settings, saved colors and jobs are stored on this iPhone, shared only with Penknife's share sheet extension.", systemImage: "internaldrive")
+                Label("There are no accounts, analytics, ads or tracking.", systemImage: "hand.raised")
+                Label("Network Tools contacts only the host you type, and only when you tap Run.", systemImage: "network")
+            } header: {
+                Text("Privacy")
             }
 
             // Version and build numbers from the app's Info.plist.
             Section("About") {
                 LabeledContent("Version", value: Self.bundleString("CFBundleShortVersionString"))
                 LabeledContent("Build", value: Self.bundleString("CFBundleVersion"))
+                Text("Penknife is free, with no in-app purchases.")
+                    .foregroundStyle(.secondary)
             }
 
             // Credits for third-party content bundled with Penknife.
-            Section("Acknowledgments") {
+            Section {
                 Link(destination: Self.effDiceURL) {
                     VStack(alignment: .leading) {
                         Text("EFF Large Wordlist")
@@ -31,9 +50,21 @@ struct SettingsView: View {
                             .foregroundStyle(.secondary)
                     }
                 }
+                VStack(alignment: .leading) {
+                    Text("Color Science")
+                    Text("OKLab by Björn Ottosson; color matrices and gamut mapping from the W3C CSS Color Module Level 4.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                .accessibilityElement(children: .combine)
+            } header: {
+                Text("Acknowledgments")
             }
         }
         .navigationTitle("Settings")
+        .sheet(isPresented: $isShowingGuide) {
+            HowPenknifeWorksView()
+        }
     }
 
     /// The EFF page describing the wordlist and its license.
@@ -42,7 +73,7 @@ struct SettingsView: View {
     /// Reads a string from the main bundle's Info.plist, or a placeholder
     /// when the key is missing.
     private static func bundleString(_ key: String) -> String {
-        Bundle.main.object(forInfoDictionaryKey: key) as? String ?? "Unknown"
+        Bundle.main.object(forInfoDictionaryKey: key) as? String ?? String(localized: "Unknown")
     }
 }
 

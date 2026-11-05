@@ -1,0 +1,906 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "\"%@\" could not be opened.": {},
+    "\"%@\" could not be read.": {},
+    "\"%@\" could not be saved.": {},
+    "\"%@\" has no %@ records.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "\"%1$@\" has no %2$@ records."
+          }
+        }
+      }
+    },
+    "\"%@\" is a RAW photo. Image Tools works with JPEG, HEIC, PNG and other standard images; export the photo in one of those formats first.": {},
+    "\"%@\" is a RAW photo. Photo Privacy works with JPEG, HEIC, PNG and other standard images; export the photo in one of those formats first.": {},
+    "\"%@\" is not a PDF Penknife can read, or it is damaged.": {},
+    "\"%@\" is not a video Penknife can read.": {},
+    "\"%@\" is not an image Penknife can read.": {},
+    "\"%@\" is on your local network or this iPhone. Network Tools only checks internet hosts, so it never needs access to your local network.": {},
+    "\"%@\" is password-protected. Enter its password to use it.": {},
+    "\"%@\" is password-protected. The password is only used while this screen is open and is never saved.": {},
+    "\"%@\" isn't a valid host name.": {},
+    "\"%@\" wasn't found. Check the spelling; the domain may not exist.": {},
+    "\"%@\" would be %lld megapixels, more than the share sheet can process at once. Choose a smaller size, or use Image Tools in the Penknife app.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "\"%1$@\" would be %2$lld megapixels, more than the share sheet can process at once. Choose a smaller size, or use Image Tools in the Penknife app."
+          }
+        }
+      }
+    },
+    "\"%@\" would have no pages.": {},
+    "%@ to %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ to %2$@"
+          }
+        }
+      }
+    },
+    "%@ to %@, %@ larger": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ to %2$@, %3$@ larger"
+          }
+        }
+      }
+    },
+    "%@ to %@, %@ smaller": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ to %2$@, %3$@ smaller"
+          }
+        }
+      }
+    },
+    "%@ → %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ → %2$@"
+          }
+        }
+      }
+    },
+    "%@, %lld bits": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@, %2$lld bits"
+          }
+        }
+      }
+    },
+    "%@: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@: %2$@"
+          }
+        }
+      }
+    },
+    "%lld": {},
+    "%lld %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$lld %2$@"
+          }
+        }
+      }
+    },
+    "%lld dpi": {},
+    "%lld min": {},
+    "%lld × %lld pixels, %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$lld × %2$lld pixels, %3$@"
+          }
+        }
+      }
+    },
+    "1080p": {},
+    "443": {},
+    "480p": {},
+    "720p": {},
+    "A": {},
+    "A, AAAA, CNAME, MX, TXT and NS records.": {},
+    "A4": {},
+    "AA, large text": {},
+    "AA, normal text": {},
+    "AAA, large text": {},
+    "AAA, normal text": {},
+    "AAAA": {},
+    "Across (0 to 1)": {},
+    "Add at least two PDFs.": {},
+    "Adding photos is restricted on this iPhone, for example by Screen Time or device management.": {},
+    "Address": {},
+    "Algorithm": {},
+    "Allow camera access for Penknife in Settings to scan with the camera.": {},
+    "Already clean": {},
+    "An estimate: busy, detailed scenes can come out larger. The real size is shown in the Jobs tab when it is done. Videos are never made larger than their original resolution.": {},
+    "Applies to JPEG and HEIC. Lossless formats such as PNG ignore it.": {},
+    "Available once every image is converted. Saving to Photos only adds photos; Penknife can't see the rest of your photo library. Your originals are not changed.": {},
+    "Average": {},
+    "Average 3 × 3 Pixels": {},
+    "Background": {},
+    "Balanced": {},
+    "Base64 Decode": {},
+    "Base64 Encode": {},
+    "CMYK": {},
+    "CNAME": {},
+    "CONSTANT_CASE": {},
+    "Camera": {},
+    "Camera Access Needed": {},
+    "Camera Scanning Unavailable": {},
+    "Can't Clean These Items": {},
+    "Can't Convert These Items": {},
+    "Can't Handle This Item": {},
+    "Can't Make a QR Code": {},
+    "Cancel": {},
+    "Cancelled.": {},
+    "Capitalize Words": {},
+    "Case": {},
+    "Cellular": {},
+    "Certificate": {},
+    "Certificate %lld": {},
+    "Changes case, encodes or decodes Base64 and URLs, formats JSON or makes a hash, on this device.": {},
+    "Characters": {},
+    "Characters (No Spaces)": {},
+    "Check Now": {},
+    "Choose Photo": {},
+    "Choose Photos": {},
+    "Choose Video": {},
+    "Choose a photo to scan": {},
+    "Choose from Files": {},
+    "Claims": {},
+    "Clean Link": {},
+    "Cleaning": {},
+    "Clear": {},
+    "Clear All": {},
+    "Clear link": {},
+    "Clear text": {},
+    "Code": {},
+    "Color": {},
+    "Color Not Recognized": {},
+    "Color Picker": {},
+    "Color Picker accepts an image or a typed color, but received %@.": {},
+    "Color Picker can use one shared image.": {},
+    "Color Picker needs one image or color, but received %lld.": {},
+    "Combine PDFs into one, in the order you choose.": {},
+    "Combines PDFs into one, in the order given. Password-protected PDFs need the PDF Tools screen.": {},
+    "Compress": {},
+    "Compress PDF": {},
+    "Compress Video": {},
+    "Compress in Jobs": {},
+    "Compress in Penknife": {},
+    "Compressing a video takes too long for the share sheet, so Penknife finishes it in the app.": {},
+    "Compressing in the Jobs tab.": {},
+    "Compressing takes a while, so it runs as a job. You can leave this screen; the result is in the Jobs tab, ready to save to Photos or Files.": {},
+    "Compression": {},
+    "Connect": {},
+    "Connected": {},
+    "Connection": {},
+    "Connects when needed": {},
+    "Contact": {},
+    "Contrast": {},
+    "Contrast Checker": {},
+    "Convert Color": {},
+    "Convert or Resize Image": {},
+    "Convert to Images": {},
+    "Convert, resize and compress photos.": {},
+    "Converting": {},
+    "Converts images to JPEG, HEIC or PNG and can shrink them. Location is left out unless you turn it on. Images are never enlarged.": {},
+    "Copied passphrases stay on this iPhone, are not shared through Universal Clipboard, and are removed from the clipboard after %@.": {},
+    "Copied passwords stay on this iPhone, are not shared through Universal Clipboard, and are removed from the clipboard after %@.": {},
+    "Copied without re-encoding; the image itself is unchanged.": {},
+    "Copies keep GPS and place names. Camera and date details are kept too.": {},
+    "Copy": {},
+    "Copy %@": {},
+    "Copy %@ code": {},
+    "Copy Image": {},
+    "Copy Image and Done": {},
+    "Copy QR code image": {},
+    "Copy QR code image and close": {},
+    "Copy Wi-Fi password": {},
+    "Copy and Done": {},
+    "Copy clean link": {},
+    "Copy clean link and close": {},
+    "Copy contact card": {},
+    "Copy contrast result": {},
+    "Copy greeting": {},
+    "Copy hash": {},
+    "Copy link": {},
+    "Copy passphrase": {},
+    "Copy password": {},
+    "Copy payload": {},
+    "Copy result": {},
+    "Copy result and close": {},
+    "Copy text": {},
+    "Copying Files…": {},
+    "Copying Video…": {},
+    "Couldn't Load Item": {},
+    "Count, convert, format and decode text.": {},
+    "Create": {},
+    "Create PDF": {},
+    "Create QR Code": {},
+    "Create and scan QR codes.": {},
+    "DNS": {},
+    "DNS Lookup": {},
+    "DNS records for %@": {},
+    "Date": {},
+    "Decode JWT": {},
+    "Delete Selected Pages": {},
+    "Depth and Portrait data not kept.": {},
+    "Depth data": {},
+    "Digits (0-9)": {},
+    "Display P3": {},
+    "Document": {},
+    "Done": {},
+    "Down (0 to 1)": {},
+    "Drag to change the order.": {},
+    "Drag to change the order. The merged PDF has every page of each, in this order.": {},
+    "Each page becomes a 150 dpi image. Files of scans get smaller, but text can no longer be selected, searched or read aloud.": {},
+    "Each page is the size of its image. Photos are turned upright.": {},
+    "Edit Pages": {},
+    "Email": {},
+    "Empty result": {},
+    "Encode and Decode": {},
+    "Encoded Text": {},
+    "Encryption": {},
+    "Enter Password": {},
+    "Enter a Color": {},
+    "Enter a full web link starting with http:// or https://.": {},
+    "Enter a host name, such as example.com.": {},
+    "Error": {},
+    "Error Correction": {},
+    "Estimated Size": {},
+    "Ethernet": {},
+    "Every copy is a new, re-encoded file without maker notes, depth data or HDR gain maps. The originals are not changed.": {},
+    "Every copy is a new, re-encoded file. Copies are standard range and never include maker notes, depth data or HDR gain maps.": {},
+    "Exclude Ambiguous (I l 1 O 0)": {},
+    "Expensive": {},
+    "Expired": {},
+    "Expires": {},
+    "Extract Selected as New PDF": {},
+    "Extract, delete, reorder and turn pages.": {},
+    "Fail": {},
+    "Failed": {},
+    "Fair": {},
+    "Final Address": {},
+    "Finish in Penknife": {},
+    "First Byte": {},
+    "Fit Image": {},
+    "Fit in Box": {},
+    "Fit in Box (App Only)": {},
+    "Fits in sRGB": {},
+    "Flatten Pages to Images": {},
+    "For example #FF8800 or rgb(255, 136, 0).": {},
+    "For example #FF8800, #F80, rgb(255, 136, 0) or hsl(32, 100%, 50%).": {},
+    "For example example.com.": {},
+    "Format": {},
+    "Format JSON": {},
+    "Found: %@": {},
+    "From the final request. A dash means that step wasn't needed, for example a reused connection.": {},
+    "Generate Password": {},
+    "Generate a new passphrase": {},
+    "Generate a new password": {},
+    "Generate strong passwords and passphrases.": {},
+    "Generated passphrase": {},
+    "Generated password": {},
+    "Give at least one file.": {},
+    "Grayscale": {},
+    "H.264 (Compatible)": {},
+    "H.264 plays almost everywhere but makes larger files.": {},
+    "H.264 plays almost everywhere but makes larger files. HDR not kept: H.264 has no HDR, so the video is converted to standard range.": {},
+    "HDR gain map": {},
+    "HDR not kept: the copy is standard range.": {},
+    "HEIC": {},
+    "HEIC files are usually smaller than JPEG at the same quality.": {},
+    "HEVC": {},
+    "HEVC makes smaller files and plays on Apple devices and most recent phones and computers.": {},
+    "HEVC makes smaller files and plays on Apple devices and most recent phones and computers. HDR is kept.": {},
+    "HEX": {},
+    "HEX, RGB or HSL": {},
+    "HSB": {},
+    "HSL": {},
+    "HTTP inspection of": {},
+    "HTTPS Inspector": {},
+    "Hash": {},
+    "Header": {},
+    "Headers": {},
+    "Height": {},
+    "Hidden": {},
+    "Hidden Network": {},
+    "High": {},
+    "High (30%)": {},
+    "Higher error correction keeps the code readable when it is damaged, but makes it denser.": {},
+    "Host": {},
+    "How long connecting to a port takes.": {},
+    "How this iPhone is connected right now.": {},
+    "Hyphen (-)": {},
+    "IPv4": {},
+    "IPv6": {},
+    "Image": {},
+    "Image Tools": {},
+    "Image Tools needs between 1 and %lld images, but received %lld.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Image Tools needs between 1 and %1$lld images, but received %2$lld."
+          }
+        }
+      }
+    },
+    "Image Tools only accepts images, but received %@.": {},
+    "Image Tools works with up to %lld images.": {},
+    "Images": {},
+    "Images are never enlarged. Orientation is applied to the pixels, so every copy is upright.": {},
+    "Images in the PDF are saved as JPEG at a resolution for screens. Text, drawings and links stay as they are; the bookmarks list is not kept.": {},
+    "Images to PDF": {},
+    "Importing": {},
+    "In pixels": {},
+    "Include a Number": {},
+    "Inspect HTTPS sites, look up DNS and check connections.": {},
+    "Interfaces": {},
+    "Issued": {},
+    "Issuer": {},
+    "JPEG": {},
+    "JPEG has no transparency, so transparent areas become white.": {},
+    "JSON": {},
+    "JWT": {},
+    "KB": {},
+    "Keep Format": {},
+    "Keep Location": {},
+    "Keep Sound": {},
+    "Keeps each image's format when Penknife can write it, otherwise saves JPEG.": {},
+    "Kept: %@": {},
+    "Kilobytes": {},
+    "Kind": {},
+    "Landscape images get landscape pages. Photos are turned upright and fitted inside the margins.": {},
+    "Large": {},
+    "Large images use half their width and height here to stay within the share sheet's %lld MP limit. Full size is available in the app.": {},
+    "Large images use half their width and height or less here to stay within the share sheet's %lld MP limit. Full size is available in the app.": {},
+    "Large text is at least 18 pt, or 14 pt bold. Colors are measured in sRGB; transparent text is blended over the background.": {},
+    "Large text looks like this.": {},
+    "Leave empty to keep the size.": {},
+    "Leaves out GPS and place names, and checks each copy after writing it. Camera and date details are kept.": {},
+    "Left out %@: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Left out %1$@: %2$@"
+          }
+        }
+      }
+    },
+    "Length": {},
+    "Lines": {},
+    "Link": {},
+    "Link Cleaner": {},
+    "Loading photo": {},
+    "Location": {},
+    "Location means GPS position and place names, such as city and country.": {},
+    "Location removed.": {},
+    "Long Edge": {},
+    "Long Edge (App Only)": {},
+    "Longest Side (pixels)": {},
+    "Look Up": {},
+    "Look Up DNS": {},
+    "Looks up DNS records for a host name. Only that name is queried; local network names are refused.": {},
+    "Loopback": {},
+    "Lossless format: quality settings don't apply.": {},
+    "Low (7%)": {},
+    "Low Data Mode": {},
+    "Lowercase (a-z)": {},
+    "MD5": {},
+    "MD5 and SHA-1 are not secure for passwords or signatures. Use them only for checksums.": {},
+    "MX": {},
+    "Make PDFs with large images smaller.": {},
+    "Make a PDF with one image per page.": {},
+    "Make a QR code for a link.": {},
+    "Make videos smaller, without location data.": {},
+    "Makes a PDF with one image per page, turned upright.": {},
+    "Makes a PNG image of a QR code for text or a link.": {},
+    "Makes a random password or passphrase on this device, using the options saved in Password Generator.": {},
+    "Makes a video smaller without location data, using the options saved in Video Compressor.": {},
+    "Makes copies of photos without their location, checked after saving. The originals are not changed.": {},
+    "Margins": {},
+    "Maximum": {},
+    "Medium": {},
+    "Medium (15%)": {},
+    "Merge PDFs": {},
+    "Merge, edit, compress and convert PDFs.": {},
+    "Minify": {},
+    "Minify JSON": {},
+    "Minimum": {},
+    "Mode": {},
+    "Move Down": {},
+    "Move Up": {},
+    "NS": {},
+    "Name": {},
+    "Nearest sRGB": {},
+    "Needs %@": {},
+    "Network": {},
+    "Network Name (SSID)": {},
+    "Network Status": {},
+    "Network Tools": {},
+    "Network Tools accepts a link or a host name.": {},
+    "Network Tools needs one link or host name.": {},
+    "Network Tools works with a link or a host name.": {},
+    "New Resolution": {},
+    "No": {},
+    "No Image": {},
+    "No QR code found in this photo.": {},
+    "No personal details found": {},
+    "No records": {},
+    "None": {},
+    "None of the %lld items could be saved.": {},
+    "None of the %lld photos could be saved.": {},
+    "None of the %lld videos could be saved.": {},
+    "Normal text looks like this.": {},
+    "Not Before": {},
+    "Not Expired": {},
+    "Not connected": {},
+    "Not enlarged: the image is smaller than the chosen size.": {},
+    "Not kept: %@": {},
+    "Not saved to Photos: %@": {},
+    "Not specified": {},
+    "Nothing is sent until you tap Run, and only to the host you enter. Penknife never contacts devices on your local network.": {},
+    "Nothing to Check": {},
+    "Nothing to Use": {},
+    "Nothing to remove": {},
+    "Notifications are off for Penknife, so open the app yourself. The job waits in the Jobs tab.": {},
+    "OK": {},
+    "OKLCH": {},
+    "Off": {},
+    "On": {},
+    "Only %lld files can be used at a time, so some were left out.": {},
+    "Only %lld images can be cleaned at a time, so some were left out.": {},
+    "Only %lld images can be converted at a time, so some were left out.": {},
+    "Only https:// addresses: iOS App Transport Security blocks unencrypted http. The page itself isn't downloaded, only its response headers.": {},
+    "Open": {},
+    "Open Link": {},
+    "Open Link?": {},
+    "Open Penknife to finish": {},
+    "Open Penknife to finish. The job waits in the Jobs tab.": {},
+    "Open Settings": {},
+    "Open clean link": {},
+    "Open link": {},
+    "Operation": {},
+    "Options": {},
+    "Organization": {},
+    "Original": {},
+    "Original Size": {},
+    "Original Size (App Only)": {},
+    "Other (such as VPN)": {},
+    "Other Details": {},
+    "Other Names": {},
+    "Outside sRGB; HEX, RGB, HSL and HSB show the nearest sRGB color.": {},
+    "P3": {},
+    "PDF": {},
+    "PDF Tools": {},
+    "PDF Tools can't do \"%@\".": {},
+    "PDF Tools received files it can't use for this.": {},
+    "PDF Tools works with PDFs and images.": {},
+    "PDF to Images": {},
+    "PDFs": {},
+    "PDFs in Order": {},
+    "PDFs stay on this iPhone. Originals are never changed; every result is a new file.": {},
+    "PNG": {},
+    "PNG is lossless, so compression settings have no effect.": {},
+    "PNG is lossless: quality and target size don't apply, and files can be large.": {},
+    "PNG keeps text sharp; JPEG files are smaller. 150 dpi suits screens, 300 dpi printing. Very large pages are limited to 16 megapixels.": {},
+    "Page %lld": {},
+    "Page Size": {},
+    "Pages": {},
+    "Pages in Order": {},
+    "Pages were flattened to images: text can't be selected or searched.": {},
+    "Palette": {},
+    "Paragraphs": {},
+    "PascalCase": {},
+    "Pass": {},
+    "Passphrase": {},
+    "Password": {},
+    "Password Generator": {},
+    "Paste link": {},
+    "Paste text": {},
+    "Payload": {},
+    "Penknife": {},
+    "Penknife can't add photos with the current Photos permission. You can check it in Settings under Penknife > Photos.": {},
+    "Penknife can't handle this item yet.": {},
+    "Penknife could not remove all of the selected details from \"%@\", so no copy was made.": {},
+    "Penknife could not remove the location from \"%@\", so no copy was made.": {},
+    "Penknife isn't allowed to add photos. You can allow it in Settings under Penknife > Photos.": {},
+    "Penknife shares or saves new, cleaned copies. Saving only adds photos; Penknife can't see the rest of your photo library. Your original photos are not changed or deleted.": {},
+    "Penknife tries up to %lld quality levels and keeps the best one that fits. If even the lowest quality is too large, the smallest file is kept and marked. Lossless formats such as PNG ignore it.": {},
+    "Penknife's tools could not be loaded.": {},
+    "Percentage": {},
+    "Percentage (App Only)": {},
+    "Period (.)": {},
+    "Phone": {},
+    "Photo": {},
+    "Photo Privacy": {},
+    "Photo Privacy needs between 1 and %lld images, but received %lld.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Photo Privacy needs between 1 and %1$lld images, but received %2$lld."
+          }
+        }
+      }
+    },
+    "Photo Privacy only accepts images, but received %@.": {},
+    "Photo Privacy works with up to %lld images.": {},
+    "Photos": {},
+    "Photos are read on this device and never uploaded.": {},
+    "Pick Color from Image": {},
+    "Pick colors from photos, convert them and check contrast.": {},
+    "Pick from a Photo": {},
+    "Plain http:// isn't allowed. iOS App Transport Security blocks unencrypted connections, so Penknife only inspects https:// addresses.": {},
+    "Port": {},
+    "Portrait matte": {},
+    "Pretty Print": {},
+    "Preview": {},
+    "Preview of the text color on the background color": {},
+    "QR Code": {},
+    "QR Studio": {},
+    "QR Studio can make codes for links and text.": {},
+    "QR code for a Wi-Fi network": {},
+    "QR code for a contact": {},
+    "QR code for a link": {},
+    "QR code for text": {},
+    "Quality": {},
+    "Quality %@": {},
+    "Quartile (25%)": {},
+    "RGB": {},
+    "Range": {},
+    "Re-encoded at maximum quality, because the details could not be removed from this file without decoding the image.": {},
+    "Reading Time": {},
+    "Reading video": {},
+    "Reads a HEX, RGB or HSL color and gives it in every format.": {},
+    "Reads the color at a point of an image and gives it as HEX, RGB, HSL, HSB and OKLCH.": {},
+    "Ready to finish in Penknife": {},
+    "Ready to finish in Penknife. Tap the notification, or open Penknife; the result will be in the Jobs tab.": {},
+    "Record Type": {},
+    "Record Types": {},
+    "Redirects": {},
+    "Regenerate": {},
+    "Remove All Metadata": {},
+    "Remove Location": {},
+    "Remove Location Only": {},
+    "Remove Location and Personal Details": {},
+    "Remove Photo": {},
+    "Remove Photo Location": {},
+    "Remove location and camera details from photos.": {},
+    "Remove tracking parameters from links.": {},
+    "Removed": {},
+    "Removed: %@": {},
+    "Removes GPS position and place names, such as city and country. Camera and date details are kept.": {},
+    "Removes location (GPS position and place names), camera, lens, date, software and other details. Orientation and colors are kept.": {},
+    "Removes tracking parameters, such as utm_source and fbclid, from a link.": {},
+    "Reorder Pages": {},
+    "Require Each Selected Set": {},
+    "Resize": {},
+    "Resolution": {},
+    "Response": {},
+    "Result": {},
+    "Run": {},
+    "Running": {},
+    "SHA-1": {},
+    "SHA-256": {},
+    "SHA-256 Hash": {},
+    "SHA-384": {},
+    "SHA-512": {},
+    "SHA-512 Hash": {},
+    "Samples": {},
+    "Save as New PDF": {},
+    "Save each page as a PNG or JPEG.": {},
+    "Save to Files": {},
+    "Save to Palette": {},
+    "Save to Photos": {},
+    "Saved %lld files.": {},
+    "Saved %lld items to Photos.": {},
+    "Saved %lld of %lld items. %lld could not be saved.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Saved %1$lld of %2$lld items. %3$lld could not be saved."
+          }
+        }
+      }
+    },
+    "Saved %lld of %lld photos. %lld could not be saved.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Saved %1$lld of %2$lld photos. %3$lld could not be saved."
+          }
+        }
+      }
+    },
+    "Saved %lld of %lld photos. 1 could not be saved.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Saved %1$lld of %2$lld photos. 1 could not be saved."
+          }
+        }
+      }
+    },
+    "Saved %lld of %lld videos. %lld could not be saved.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Saved %1$lld of %2$lld videos. %3$lld could not be saved."
+          }
+        }
+      }
+    },
+    "Saved %lld photos to Photos.": {},
+    "Saved %lld videos to Photos.": {},
+    "Saved 1 file.": {},
+    "Saved 1 photo to Photos.": {},
+    "Saved 1 video to Photos.": {},
+    "Saved colors appear here.": {},
+    "Saved to Photos": {},
+    "Saved. The palette is in Color Picker in the Penknife app.": {},
+    "Saving to Photos": {},
+    "Scale": {},
+    "Scan": {},
+    "Scan QR Code": {},
+    "Scan with Camera": {},
+    "Security": {},
+    "Select All": {},
+    "Select None": {},
+    "Select at least one character set to generate a password.": {},
+    "Sentence case": {},
+    "Separator": {},
+    "Share": {},
+    "Share Clean Copies": {},
+    "Share QR code image": {},
+    "Share clean link": {},
+    "Share cleaned copies of the photos": {},
+    "Share result": {},
+    "Share the converted copies": {},
+    "Shared Files": {},
+    "Shared Text": {},
+    "Shares new, cleaned copies. The originals are not changed.": {},
+    "Show Job": {},
+    "Signature not verified.": {},
+    "Site Certificate": {},
+    "Size": {},
+    "Sizes marked App Only go over the share sheet's %lld MP limit for these images. Full size is available in the app.": {},
+    "Small": {},
+    "Software": {},
+    "Space": {},
+    "Statistics": {},
+    "Status": {},
+    "Status, redirects, headers, timing and certificates.": {},
+    "Strength": {},
+    "Strong": {},
+    "Subject": {},
+    "Summary": {},
+    "Swap Colors": {},
+    "SwiftUI": {},
+    "Swipe up or down to move the picked point left or right.": {},
+    "Symbols (!#$%)": {},
+    "TCP Latency": {},
+    "TCP latency to": {},
+    "TLS Handshake": {},
+    "TTL %u s": {},
+    "TXT": {},
+    "Tap or drag on the photo.": {},
+    "Tap or drag on the photo. The photo stays on this iPhone.": {},
+    "Tap pages to select them.": {},
+    "Tap the notification, or open Penknife, to compress it. The result appears in the Jobs tab.": {},
+    "Tap the notification, or open Penknife, to finish. The job waits in the Jobs tab.": {},
+    "Tap to finish %@ in the Penknife app.": {},
+    "Target Size": {},
+    "Target size in kilobytes": {},
+    "Target size not reached: this format is lossless and can't be compressed further.": {},
+    "Target size not reached: this is the smallest file, at the lowest quality.": {},
+    "Text": {},
+    "Text %@ on %@: %@\nAA normal %@, AA large %@\nAAA normal %@, AAA large %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Text %1$@ on %2$@: %3$@\nAA normal %4$@, AA large %5$@\nAAA normal %6$@, AAA large %7$@"
+          }
+        }
+      }
+    },
+    "Text Tools": {},
+    "Text or Link": {},
+    "That isn't a color Penknife can read. Use HEX (#RGB, #RRGGBB, #RRGGBBAA), RGB (0 to 255) or HSL.": {},
+    "That password doesn't open \"%@\".": {},
+    "That password doesn't open the PDF.": {},
+    "The DNS lookup failed (error %d).": {},
+    "The address of \"%@\" could not be found.": {},
+    "The address redirected too many times.": {},
+    "The cleaned copy of \"%@\" could not be saved.": {},
+    "The compressed copy of \"%@\" could not be saved.": {},
+    "The compressed video could not be finished.": {},
+    "The compressed video could not be started.": {},
+    "The files could not be saved: %@": {},
+    "The host answered but refused the connection on that port.": {},
+    "The job's details are missing or damaged.": {},
+    "The job's details could not be read.": {},
+    "The new copy of \"%@\" could not be saved.": {},
+    "The new file is not password-protected.": {},
+    "The original PDF is never changed; a new one is made.": {},
+    "The owner of \"%@\" doesn't allow changing its pages.": {},
+    "The photo could not be saved.": {},
+    "The port must be a number from 1 to 65535.": {},
+    "The server's answer wasn't HTTP.": {},
+    "The site redirected to an unencrypted address (%@), which App Transport Security blocks.": {},
+    "The site's certificate isn't trusted: %@": {},
+    "The video could not be compressed.": {},
+    "The video could not be read.": {},
+    "The video could not be saved.": {},
+    "The video keeps all its metadata, including where it was filmed.": {},
+    "The video stays on this iPhone.": {},
+    "The video was not compressed.": {},
+    "There was no answer in time. The host may be down, or the network slow or blocked.": {},
+    "There was nothing to hand off.": {},
+    "These PDFs are large (%lld MB or %lld pages and up), so they are compressed as a job. The result appears in the Jobs tab.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "These PDFs are large (%1$lld MB or %2$lld pages and up), so they are compressed as a job. The result appears in the Jobs tab."
+          }
+        }
+      }
+    },
+    "This Display P3 color is outside sRGB. HEX, RGB, HSL and HSB show the nearest sRGB color, %@; OKLCH and Display P3 show the exact color.": {},
+    "This PDF was already compact: the new copy isn't smaller, so keep the original.": {},
+    "This device can't scan QR codes with the camera. Choose a photo instead.": {},
+    "This iPhone isn't connected to the internet.": {},
+    "This is not ping: iOS apps can't send ICMP packets. Penknife times %lld TCP connections to the port instead, which includes the network round trip and the server's answer.": {},
+    "This is too much work for the share sheet. Penknife copies the files and finishes the job in the app, where the result appears in the Jobs tab.": {},
+    "This job no longer exists.": {},
+    "This job was made by a newer version of Penknife.": {},
+    "This photo is large, so colors are read from a copy at %@ × %@ px, where each pixel blends several original ones.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "This photo is large, so colors are read from a copy at %1$@ × %2$@ px, where each pixel blends several original ones."
+          }
+        }
+      }
+    },
+    "This photo uses %@, so its colors were converted to Display P3.": {},
+    "This tool can't be used from the share sheet yet.": {},
+    "This tool is not available in this version of Penknife.": {},
+    "Timing": {},
+    "Title Case": {},
+    "Tool Unavailable": {},
+    "Total": {},
+    "Transform Text": {},
+    "Transformation": {},
+    "Transparent areas, if any, were filled with white.": {},
+    "Try Again": {},
+    "Turn Left": {},
+    "Turn Right": {},
+    "Type": {},
+    "Type a color, e.g. #FF8800, rgb(255, 136, 0) or hsl(32, 100%, 50%).": {},
+    "UIKit": {},
+    "UPPERCASE": {},
+    "URL Decode": {},
+    "URL Encode": {},
+    "US Letter": {},
+    "Underscore (_)": {},
+    "Undo All Changes": {},
+    "Up to %lld PDFs. They stay on this iPhone.": {},
+    "Up to %lld colors, kept on this iPhone.": {},
+    "Up to %lld images, one per page.": {},
+    "Up to %lld images. Everything happens on this device.": {},
+    "Up to %lld images. Live Photos are cleaned as still photos. Everything happens on this device.": {},
+    "Uppercase (A-Z)": {},
+    "Use %@%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Use %1$@%2$@"
+          }
+        }
+      }
+    },
+    "Use Picked Color": {},
+    "Using %@ × %@ px here to stay within the share sheet's %lld MP limit. Full size is available in the app.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Using %1$@ × %2$@ px here to stay within the share sheet's %3$lld MP limit. Full size is available in the app."
+          }
+        }
+      }
+    },
+    "Valid": {},
+    "Valid From": {},
+    "Valid Until": {},
+    "Values": {},
+    "Very Strong": {},
+    "Video": {},
+    "Video Compressor": {},
+    "Video Compressor needs one video.": {},
+    "WCAG 2 Result": {},
+    "WEP": {},
+    "WPA/WPA2/WPA3": {},
+    "Weak": {},
+    "Where it was filmed and other personal details are left out, using the system's filter for sharing.": {},
+    "Wi-Fi": {},
+    "Wi-Fi Network": {},
+    "Width": {},
+    "Words": {},
+    "Working…": {},
+    "Wrong Password": {},
+    "Yes": {},
+    "^[%lld page](inflect: true)": {},
+    "^[%lld page](inflect: true), %lld selected": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "^[%1$lld page](inflect: true), %2$lld selected"
+          }
+        }
+      }
+    },
+    "an embedded color profile": {},
+    "an unknown color space": {},
+    "camelCase": {},
+    "connect": {},
+    "example.com": {},
+    "fail": {},
+    "failed": {},
+    "first byte": {},
+    "https://example.com": {},
+    "https://example.com/page": {},
+    "kebab-case": {},
+    "lowercase": {},
+    "none": {},
+    "originally page %lld": {},
+    "pass": {},
+    "port": {},
+    "px": {},
+    "sRGB": {},
+    "snake_case": {},
+    "total": {},
+    "turned %lld degrees": {},
+    "was %lld": {},
+    "→ %@": {}
+  },
+  "version": "1.0"
+}

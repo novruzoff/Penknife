@@ -22,8 +22,8 @@ these are tool notices, not compiler warnings, and are Phase 7's subject.
 | 4 PDF Tools | done | 5ae3ae3 |
 | 5 Network Tools | done | 1fee12b |
 | 6 Video Compressor | done | a712aae |
-| 7 App Intents | done | see Phase 8 entry |
-| 8 Polish | pending | |
+| 7 App Intents | done | 490fb1a |
+| 8 Polish | done | see the completion report |
 
 ---
 
@@ -602,7 +602,7 @@ checklist.
 
 ## Phase 7: App Intents and App Shortcuts
 
-Commit: `feat(intents): add App Intents and App Shortcuts for every tool`.
+Commit: `feat(intents): add App Intents and App Shortcuts for every tool`, 490fb1a.
 
 ### Metadata extraction (investigation and fix)
 
@@ -675,3 +675,93 @@ Video runs the intent's own work (`prepare()`) with a temporary job
 store: `perform()` on iOS 27 wraps it in `performBackgroundTask`, which
 needs the App Intents runtime, so it is not called in a unit test.
 Device checklist: run each shortcut, the Action button and Siri phrases.
+
+---
+
+## Phase 8: Polish and release readiness
+
+Commit: `chore: polish UI and prepare for release`.
+
+### Built
+
+- "How Penknife Works" (`HowPenknifeWorksView`): share sheet, adding
+  Penknife to share-sheet Favourites, Shortcuts/Siri/Action button, the
+  Jobs tab. Shown once at first launch (new key `penknife.app.hasSeenIntro`,
+  set when the sheet is dismissed) and from Settings.
+- Settings: How Penknife Works; Privacy ("Penknife collects no data", what
+  stays on the iPhone, no accounts/analytics/ads/tracking, Network Tools
+  only contacts the typed host on tap); About (version, build, "free, with
+  no in-app purchases"); Acknowledgments (EFF Large Wordlist CC BY 3.0;
+  OKLab by Björn Ottosson; CSS Color 4 matrices and gamut mapping).
+- UI tests: a `launch()` helper closes the guide if it shows; new test
+  opens the guide from Settings.
+
+### String catalogs (decision)
+
+- `Penknife/Localizable.xcstrings` (753 strings) and
+  `ShareExtension/Localizable.xcstrings` (693), plus `InfoPlist.xcstrings`
+  in both (display name and usage descriptions).
+- Package code calls `String(localized:)` and `Text("...")` without a
+  bundle, so at run time it looks strings up in the main bundle: the app,
+  or the extension. So each catalog holds its own target's strings and
+  those of every package it links, which is where a translation must go
+  for it to show.
+- `xcodebuild` does not sync catalogs (only the Xcode editor does), and
+  package targets do not emit `.stringsdata` by default. The catalogs
+  were filled with Xcode's own tools, which is how to refresh them after
+  string changes:
+  1. `xcodebuild -scheme Penknife -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath <dd> SWIFT_EMIT_LOC_STRINGS=YES build`
+  2. `xcrun xcstringstool sync Penknife/Localizable.xcstrings --stringsdata <app and package .stringsdata>`
+     and the same for `ShareExtension/Localizable.xcstrings` with the
+     extension's and packages' files.
+- Composed sentences found by the catalog (" HDR is kept.") were rewritten
+  as whole sentences. English needs no compiled output (keys are the
+  English text), so the archive has no `en.lproj` yet; it appears with the
+  first translation.
+- Not in a catalog: format names and technical tokens in copied reports
+  ("HEX", "RGB", "TLS", "TTL", DNS type names), App Shortcut phrases (an
+  `AppShortcuts.xcstrings` is only needed for other languages).
+
+### Accessibility pass (code review of every screen)
+
+Checked: every icon-only control has a label (`CopyButton` icon-only uses
+its label; page cells, sampler, progress views, job rows); grouped rows
+use `.accessibilityElement(children: .combine)`; value rows switch to a
+stacked layout at large sizes (`ViewThatFits`); no fixed-height text; the
+photo sampler has an adjustable action and Move Up/Down; page reordering
+has a list for VoiceOver; the page-turn animation respects Reduce Motion;
+status uses icons as well as color (Pass/Fail, job states). No changes
+were needed beyond the new screens.
+Remaining (need a device): VoiceOver order on every screen, the largest
+accessibility text size on small screens (long HTTP header values, PDF
+grid captions), Bold Text, Increase Contrast.
+
+### Light and dark mode
+
+All screens use system colors and materials. The only fixed colors are the
+white and black rings over photos in Color Picker (readable on any image in
+either mode) and the color swatches and contrast preview, which show the
+user's chosen colors by design. Semantic red/green for errors and
+Pass/Fail are system colors that adapt.
+
+### Release hygiene (verified)
+
+- MARKETING_VERSION 1.0 and CURRENT_PROJECT_VERSION 1 for every target;
+  archive shows 1.0 (1) for app and extension.
+- No `print(` in sources; no TODO or FIXME anywhere.
+- DEBUG-only preview code is not in the Release binary: `strings` finds
+  none of "preview.stripMetadata", "PreviewWordCountEngine",
+  "penknife.previews"; a control string ("penknife.app.hasSeenIntro") is
+  found.
+- Usage descriptions: camera (QR scanning) and add-only photos, specific.
+  Notifications need no usage string. No local network, location, contacts
+  or tracking keys.
+- Privacy manifests: identical in app and extension; `NSPrivacyTracking`
+  false, no tracking domains, no collected data, UserDefaults `1C8F.1`
+  (App Group). Scan for other required-reason APIs (file timestamps, boot
+  time, disk space, active keyboards, `UserDefaults.standard`): none used
+  (`WorkDirectory.creationDate(fromName:)` parses Penknife's own folder
+  names, not file attributes).
+- `xcodebuild ... archive -archivePath /tmp/Penknife.xcarchive
+  CODE_SIGNING_ALLOWED=NO`: ARCHIVE SUCCEEDED, no compiler warnings; the
+  app has `PrivacyInfo.xcprivacy` and `Metadata.appintents`.
