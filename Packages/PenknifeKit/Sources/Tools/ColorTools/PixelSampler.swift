@@ -1,0 +1,203 @@
+import CoreGraphics
+import Foundation
+import ImageIO
+import PenknifeCore
+
+/// Errors from reading an image for sampling.
+public enum PixelSamplerError: Error, Equatable, LocalizedError {
+    case unreadableFile(name: String)
+    case notAnImage(name: String)
+
+    public var errorDescription: String? {
+        switch self {
+        case .unreadableFile(let name): String(localized: "\"\(name)\" could not be opened.")
+        case .notAnImage(let name): String(localized: "\"\(name)\" is not an image Penknife can read.")
+        }
+    }
+}
+
+/// An image decoded once into memory so colors can be read from its
+/// pixels.
+///
+/// The bitmap is 8-bit RGBA in the image's own color space when that is
+/// sRGB or Display P3, so a sampled pixel is the file's value, unchanged.
+/// Other RGB spaces (Adobe RGB, ProPhoto) and gray or CMYK images are
+/// converted by Core Graphics into Display P3, which holds sRGB and most
+/// photo spaces; ``convertedFrom`` names the original.
+///
+/// Images larger than ``maxPixels`` are decoded at a power-of-two
+/// reduction (1/2, 1/4...) so the bitmap fits; ImageIO decodes those
+/// subsampled. ``scale`` says so, and the screen states it, since a
+/// reduced pixel averages several original ones.
+public final class PixelSampler: Sendable {
+    /// The largest bitmap decoded in the app: 48 MP at 4 bytes a pixel is
+    /// 192 MB, too much to keep, so photos over 24 MP are reduced.
+    public static let appMaxPixels = 24_000_000
+
+    /// The share extension's limit, matching Image Tools'.
+    public static let shareExtensionMaxPixels = 16_000_000
+
+    /// The bitmap's size, upright.
+    public let width: Int
+    public let height: Int
+    /// The original image's size, upright.
+    public let originalWidth: Int
+    public let originalHeight: Int
+    /// The bitmap's space.
+    public let space: RGBSpace
+    /// The original color space's name when it was converted, e.g.
+    /// "Adobe RGB (1998)"; `nil` when pixels are the file's own values.
+    public let convertedFrom: String?
+    /// The decoded image, for display.
+    public let image: CGImage
+    /// RGBA bytes, premultiplied, row by row.
+    private let pixels: Data
+    private let bytesPerRow: Int
+
+    /// The fraction of the original size the bitmap has: 1, 1/2, 1/4...
+    public var scale: Double { Double(width) / Double(originalWidth) }
+
+    /// Decodes the image at `url`, upright.
+    ///
+    /// - Parameter maxPixels: The largest bitmap to decode.
+    /// - Throws: ``PixelSamplerError``.
+    public init(contentsOf url: URL, maxPixels: Int = PixelSampler.appMaxPixels) throws {
+        let name = url.lastPathComponent
+        switch InputFileCheck.problem(at: url) {
+        case .unreadable: throw PixelSamplerError.unreadableFile(name: name)
+        case .empty: throw PixelSamplerError.notAnImage(name: name)
+        case nil: break
+        }
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary),
+              CGImageSourceGetCount(source) > 0
+        else { throw PixelSamplerError.notAnImage(name: name) }
+        let index = CGImageSourceGetPrimaryImageIndex(source)
+        let properties = CGImageSourceCopyPropertiesAtIndex(source, index, nil) as? [CFString: Any] ?? [:]
+        guard let rawWidth = (properties[kCGImagePropertyPixelWidth] as? NSNumber)?.intValue,
+              let rawHeight = (properties[kCGImagePropertyPixelHeight] as? NSNumber)?.intValue,
+              rawWidth > 0, rawHeight > 0
+        else { throw PixelSamplerError.notAnImage(name: name) }
+        let orientation = (properties[kCGImagePropertyOrientation] as? NSNumber)?.intValue ?? 1
+        let rotated = (5...8).contains(orientation)
+        let fullWidth = rotated ? rawHeight : rawWidth
+        let fullHeight = rotated ? rawWidth : rawHeight
+
+        // The smallest power-of-two reduction that fits the budget.
+        var divisor = 1
+        while (fullWidth / divisor) * (fullHeight / divisor) > maxPixels, divisor < 64 { divisor *= 2 }
+        let longEdge = max(1, max(fullWidth, fullHeight) / divisor)
+
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: longEdge,
+            kCGImageSourceShouldCache: false,
+        ]
+        guard let decoded = CGImageSourceCreateThumbnailAtIndex(source, index, options as CFDictionary) else {
+            throw PixelSamplerError.notAnImage(name: name)
+        }
+
+        let sourceSpace = decoded.colorSpace
+        let sourceName = sourceSpace?.name as String?
+        let space: RGBSpace
+        let target: CGColorSpace
+        if sourceName == CGColorSpace.sRGB as String {
+            space = .sRGB
+            target = CGColorSpace(name: CGColorSpace.sRGB)!
+        } else {
+            // Display P3, or converted into it.
+            space = .displayP3
+            target = CGColorSpace(name: CGColorSpace.displayP3)!
+        }
+        let converted = sourceName != CGColorSpace.sRGB as String && sourceName != CGColorSpace.displayP3 as String
+
+        let width = decoded.width, height = decoded.height
+        let bytesPerRow = width * 4
+        var buffer = Data(count: bytesPerRow * height)
+        let drawn = buffer.withUnsafeMutableBytes { bytes -> Bool in
+            guard let context = CGContext(
+                data: bytes.baseAddress, width: width, height: height, bitsPerComponent: 8,
+                bytesPerRow: bytesPerRow, space: target,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            ) else { return false }
+            // No interpolation: the bitmap has the decode's exact size.
+            context.interpolationQuality = .none
+            context.draw(decoded, in: CGRect(x: 0, y: 0, width: width, height: height))
+            return true
+        }
+        guard drawn else { throw PixelSamplerError.notAnImage(name: name) }
+
+        self.width = width
+        self.height = height
+        self.originalWidth = fullWidth
+        self.originalHeight = fullHeight
+        self.space = space
+        self.convertedFrom = converted ? Self.displayName(of: sourceSpace) : nil
+        self.image = decoded
+        self.pixels = buffer
+        self.bytesPerRow = bytesPerRow
+    }
+
+    private static func displayName(of space: CGColorSpace?) -> String {
+        guard let space else { return String(localized: "an unknown color space") }
+        if let name = space.name { return String(name).replacingOccurrences(of: "kCGColorSpace", with: "") }
+        switch space.model {
+        case .monochrome: return String(localized: "Grayscale")
+        case .cmyk: return String(localized: "CMYK")
+        default: return String(localized: "an embedded color profile")
+        }
+    }
+
+    /// The color of the pixel at (`x`, `y`) of the bitmap, counted from the
+    /// top left; coordinates outside are clamped to the edge.
+    ///
+    /// - Parameter averaging: When true, the mean of the 3 × 3 pixels
+    ///   around it (fewer at an edge), averaged in linear light so a mix
+    ///   of light and dark pixels gives the color the eye sees.
+    public func color(x: Int, y: Int, averaging: Bool = false) -> ColorValue {
+        let cx = min(max(x, 0), width - 1), cy = min(max(y, 0), height - 1)
+        guard averaging else { return pixel(cx, cy) }
+        var sums = (0.0, 0.0, 0.0, 0.0)
+        var count = 0.0
+        for dy in -1...1 {
+            for dx in -1...1 {
+                let px = cx + dx, py = cy + dy
+                guard (0..<width).contains(px), (0..<height).contains(py) else { continue }
+                let value = pixel(px, py)
+                sums.0 += ColorConversion.linearize(value.red)
+                sums.1 += ColorConversion.linearize(value.green)
+                sums.2 += ColorConversion.linearize(value.blue)
+                sums.3 += value.alpha
+                count += 1
+            }
+        }
+        return ColorValue(
+            space,
+            red: ColorConversion.encode(sums.0 / count),
+            green: ColorConversion.encode(sums.1 / count),
+            blue: ColorConversion.encode(sums.2 / count),
+            alpha: sums.3 / count
+        )
+    }
+
+    /// The color at a point given as fractions (0...1) of the width and
+    /// height, as a tap on the scaled image gives it.
+    public func color(atFraction point: CGPoint, averaging: Bool = false) -> ColorValue {
+        color(x: Int(point.x * Double(width)), y: Int(point.y * Double(height)), averaging: averaging)
+    }
+
+    /// The bitmap pixel at a fractional point.
+    public func pixelCoordinate(atFraction point: CGPoint) -> (x: Int, y: Int) {
+        (min(max(Int(point.x * Double(width)), 0), width - 1), min(max(Int(point.y * Double(height)), 0), height - 1))
+    }
+
+    private func pixel(_ x: Int, _ y: Int) -> ColorValue {
+        let offset = y * bytesPerRow + x * 4
+        return pixels.withUnsafeBytes { bytes in
+            let r = Double(bytes[offset]), g = Double(bytes[offset + 1]), b = Double(bytes[offset + 2]), a = Double(bytes[offset + 3])
+            // Undo premultiplication; a fully transparent pixel has no color.
+            guard a > 0 else { return ColorValue(space, red: 0, green: 0, blue: 0, alpha: 0) }
+            return ColorValue(space, red: min(r / a, 1), green: min(g / a, 1), blue: min(b / a, 1), alpha: a / 255)
+        }
+    }
+}

@@ -17,8 +17,8 @@ these are tool notices, not compiler warnings, and are Phase 7's subject.
 | Phase | Status | Commit |
 |---|---|---|
 | 1 Small fixes | done | efc41f9 |
-| 2 Jobs | done | see Phase 3 entry |
-| 3 Color Picker | pending | |
+| 2 Jobs | done | 396c26a |
+| 3 Color Picker | done | see Phase 4 entry |
 | 4 PDF Tools | pending | |
 | 5 Network Tools | pending | |
 | 6 Video Compressor | pending | |
@@ -127,7 +127,7 @@ the Simulator) while 24 MP stays at 1/2. Measure with Instruments
 
 ## Phase 2: Heavy job system and Jobs tab
 
-Commit: `feat(jobs): add background job store, share handoff and Jobs tab`.
+Commit: `feat(jobs): add background job store, share handoff and Jobs tab`, 396c26a.
 
 ### Built
 
@@ -214,7 +214,7 @@ belongs to the foreground app, which is the host app during a share.
 
 ### Tests
 
-`JobTests` (26 cases with `FakeHeavyEngine`, `Gate`, `TestClock`,
+`JobTests` (25 test functions with `FakeHeavyEngine`, `Gate`, `TestClock`,
 `FakeNotifier`, no sleeps): handoff copies and notifies; permission asked
 once; denied and failed post say open the app; failed copy leaves no job;
 unique input names; persistence across store re-open; newest-first;
@@ -232,3 +232,72 @@ video and mixed wording, which files can go to Photos. App tests:
   engines are unchanged.
 - Not testable on the Simulator: the continued processing task itself, the
   notification prompt and tap. They are on the device checklist.
+
+---
+
+## Phase 3: Color Picker
+
+Commit: `feat(color-picker): add Color Picker with contrast checker`.
+
+### Built
+
+- Targets `ColorTools` (engine, no SwiftUI) and `ColorToolsUI`. Not named
+  `ColorPicker`: a module of that name clashes with SwiftUI's `ColorPicker`
+  view in the UI target. Tool ID `colorPicker`, title "Color Picker".
+- Descriptor: category `.media` (decision: colors are mostly picked from
+  photos; `.developer` was the alternative, for the snippets), share
+  `.image`, maxItems 1, `.light`, `.free`. Registered in `ToolCatalog`,
+  `ToolScreenFactory` and the share factory.
+- `ColorValue` (sRGB or Display P3, gamma-encoded, alpha) and
+  `ColorConversion`: sRGB transfer curve, CSS Color 4 RGB/XYZ matrices for
+  sRGB and Display P3 (rational form; verified in this run to be exact
+  inverses that map white to D65 0.9505/1/1.0891), OKLab/OKLCH (Ottosson
+  2020), HSL (CSS Color 4) and HSB.
+- `GamutMapping`: in-sRGB test and nearest sRGB color by the CSS Color 4
+  gamut mapping (binary search on OKLCH chroma, deltaE OK 0.02 JND, clip).
+- `ColorParser`: HEX `#RGB`/`#RRGGBB`/`#RRGGBBAA` (with or without `#`),
+  `rgb()/rgba()` or bare `r g b` (0 to 255, optional alpha), `hsl()/hsla()`
+  or `h s% l%`. Three bare numbers without `%` are RGB.
+- `ColorDescription`: HEX, RGB, HSL, HSB from the color, or from its
+  nearest sRGB color when outside sRGB (said on screen); OKLCH and
+  `color(display-p3 ...)` from the exact color; SwiftUI `Color(.sRGB|.displayP3, ...)`
+  and `UIColor(red:...)`/`UIColor(displayP3Red:...)` snippets.
+- `ContrastResult`: WCAG 2.x ratio and AA/AAA for normal and large text;
+  measured in sRGB; transparent text blended over an opaque background.
+- `PixelSampler`: decodes once (ImageIO thumbnail with transform, so
+  orientation is applied) into an 8-bit RGBA bitmap in the image's own
+  space when it is sRGB or Display P3, so a pixel is the file's exact value;
+  other spaces are converted to Display P3 and the screen says so. Photos
+  over 24 MP (app) or 16 MP (share sheet) are decoded at the smallest
+  power-of-two reduction that fits, stated on screen. 3 × 3 average in
+  linear light.
+- Screens: photo from PhotosPicker or Files (copied into the model's
+  `ScratchDirectory`), shared image in the extension (read in place);
+  tap/drag with an 11-pixel loupe; VoiceOver adjustable action plus Move
+  Up/Down; system `ColorPicker` and a text field; every value with Copy;
+  Contrast Checker with swap, "Use Picked Color" and a live preview; saved
+  palette with reorder (Edit) and delete. Stale loads are discarded by a
+  generation token.
+- Settings (all new keys): `penknife.colorPicker.palette`,
+  `penknife.colorPicker.average3x3`, `penknife.colorPicker.contrastText`,
+  `penknife.colorPicker.contrastBackground`. The palette holds at most 100
+  colors; saving a color already there moves it to the top.
+- The contrast preview and color swatches draw the chosen colors inside
+  their own boxes; that is the content being checked, not a screen
+  background.
+
+### Tests (`ColorToolsTests`, 39 test functions)
+
+OKLCH of red, green, blue and #FF8800 against reference values (computed
+independently in Python in this run and matching CSS Color 4's published
+`oklch(0.628 0.2577 29.23)` for red); HSL/HSB known values; OKLCH, P3,
+HSL and HSB round trips; hue wrap; P3 primaries outside sRGB and mapped
+inside with hue kept; sRGB colors unchanged; WCAG black/white 21:1, same
+color 1:1, #767676 4.54 (AA pass) and #777777 4.48 (AA fail), alpha
+blending; 16 valid and 14 invalid inputs; formats and snippets; exact
+pixels, P3 image, converted space, linear 3 × 3 average including a
+corner, TIFF orientation 6, power-of-two reduction, empty/missing/non-image
+files; engine for text, image point and bad input; descriptor; palette
+add/dedupe/limit/move/delete/persistence; model picking, scratch deletion,
+stale load discarded (held decoder), typed entry. UI test opens Color
+Picker.

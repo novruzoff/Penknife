@@ -5,6 +5,7 @@ import PasswordGenerator
 import QRStudio
 import PhotoPrivacy
 import ImageTools
+import ColorTools
 
 /// The complete list of tools shipped in Penknife.
 ///
@@ -19,5 +20,6 @@ public enum ToolCatalog {
         QRStudioEngine(),
         PhotoPrivacyEngine(),
         ImageToolsEngine(),
+        ColorPickerEngine(),
     ]
 }

@@ -12,6 +12,8 @@ import QRStudio
 import PhotoPrivacy
 import ImageTools
 import ImageToolsUI
+import ColorTools
+import ColorToolsUI
 
 /// Maps a tool ID to the tool's in-app screen.
 enum ToolScreenFactory {
@@ -33,6 +35,8 @@ enum ToolScreenFactory {
             PhotoPrivacyView()
         case ImageToolsEngine.descriptor.id:
             ImageToolsView()
+        case ColorPickerEngine.descriptor.id:
+            ColorPickerView()
         default:
             ContentUnavailableView(
                 "Tool Unavailable",
@@ -80,6 +84,13 @@ enum ToolScreenFactory {
 #Preview("Image Tools") {
     NavigationStack {
         ToolScreenFactory.screen(for: ImageToolsEngine.descriptor.id)
+    }
+    .appDependencies(.preview)
+}
+
+#Preview("Color Picker") {
+    NavigationStack {
+        ToolScreenFactory.screen(for: ColorPickerEngine.descriptor.id)
     }
     .appDependencies(.preview)
 }

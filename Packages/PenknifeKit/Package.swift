@@ -13,7 +13,7 @@ let package = Package(
     platforms: [.iOS(.v26)],
     products: [
         .library(name: "PenknifeCore", targets: ["PenknifeCore"]),
-        .library(name: "PenknifeTools", targets: ["PenknifeTools", "PenknifeUI", "PhotoMetadata", "LinkCleaner", "TextTools", "PasswordGenerator", "QRStudio", "PhotoPrivacy", "ImageTools", "ImageToolsUI"]),
+        .library(name: "PenknifeTools", targets: ["PenknifeTools", "PenknifeUI", "PhotoMetadata", "LinkCleaner", "TextTools", "PasswordGenerator", "QRStudio", "PhotoPrivacy", "ImageTools", "ImageToolsUI", "ColorTools", "ColorToolsUI"]),
     ],
     targets: [
         .target(
@@ -82,9 +82,24 @@ let package = Package(
             path: "Sources/Tools/ImageToolsUI",
             swiftSettings: swiftSettings
         ),
+        // The Color Picker engine: color math, parsing, contrast and pixel
+        // sampling, with no SwiftUI. Its screens are in ColorToolsUI. (Not
+        // named ColorPicker, which would clash with SwiftUI's view.)
+        .target(
+            name: "ColorTools",
+            dependencies: ["PenknifeCore"],
+            path: "Sources/Tools/ColorTools",
+            swiftSettings: swiftSettings
+        ),
+        .target(
+            name: "ColorToolsUI",
+            dependencies: ["PenknifeCore", "PenknifeUI", "ColorTools"],
+            path: "Sources/Tools/ColorToolsUI",
+            swiftSettings: swiftSettings
+        ),
         .target(
             name: "PenknifeTools",
-            dependencies: ["PenknifeCore", "LinkCleaner", "TextTools", "PasswordGenerator", "QRStudio", "PhotoPrivacy", "ImageTools"],
+            dependencies: ["PenknifeCore", "LinkCleaner", "TextTools", "PasswordGenerator", "QRStudio", "PhotoPrivacy", "ImageTools", "ColorTools"],
             path: "Sources/PenknifeTools",
             swiftSettings: swiftSettings
         ),
@@ -129,6 +144,12 @@ let package = Package(
             name: "ImageToolsTests",
             dependencies: ["ImageTools", "ImageToolsUI", "PhotoMetadata", "PenknifeTools", "PenknifeCore"],
             path: "Tests/ImageToolsTests",
+            swiftSettings: swiftSettings
+        ),
+        .testTarget(
+            name: "ColorToolsTests",
+            dependencies: ["ColorTools", "ColorToolsUI", "PenknifeTools", "PenknifeCore"],
+            path: "Tests/ColorToolsTests",
             swiftSettings: swiftSettings
         ),
         .testTarget(
