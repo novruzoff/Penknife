@@ -7,6 +7,7 @@ import PhotoPrivacy
 import ImageTools
 import ColorTools
 import PDFTools
+import NetworkTools
 
 /// The complete list of tools shipped in Penknife.
 ///
@@ -23,5 +24,6 @@ public enum ToolCatalog {
         ImageToolsEngine(),
         ColorPickerEngine(),
         PDFToolsEngine(),
+        NetworkToolsEngine(),
     ]
 }

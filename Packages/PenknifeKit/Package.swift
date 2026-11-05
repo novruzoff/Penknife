@@ -13,7 +13,7 @@ let package = Package(
     platforms: [.iOS(.v26)],
     products: [
         .library(name: "PenknifeCore", targets: ["PenknifeCore"]),
-        .library(name: "PenknifeTools", targets: ["PenknifeTools", "PenknifeUI", "PhotoMetadata", "LinkCleaner", "TextTools", "PasswordGenerator", "QRStudio", "PhotoPrivacy", "ImageTools", "ImageToolsUI", "ColorTools", "ColorToolsUI", "PDFTools", "PDFToolsUI"]),
+        .library(name: "PenknifeTools", targets: ["PenknifeTools", "PenknifeUI", "PhotoMetadata", "LinkCleaner", "TextTools", "PasswordGenerator", "QRStudio", "PhotoPrivacy", "ImageTools", "ImageToolsUI", "ColorTools", "ColorToolsUI", "PDFTools", "PDFToolsUI", "NetworkTools", "NetworkToolsUI"]),
     ],
     targets: [
         .target(
@@ -111,9 +111,23 @@ let package = Package(
             path: "Sources/Tools/PDFToolsUI",
             swiftSettings: swiftSettings
         ),
+        // The Network Tools engine: URLSession, Security, Network and
+        // dnssd, no SwiftUI. Its screens are in NetworkToolsUI.
+        .target(
+            name: "NetworkTools",
+            dependencies: ["PenknifeCore"],
+            path: "Sources/Tools/NetworkTools",
+            swiftSettings: swiftSettings
+        ),
+        .target(
+            name: "NetworkToolsUI",
+            dependencies: ["PenknifeCore", "PenknifeUI", "NetworkTools"],
+            path: "Sources/Tools/NetworkToolsUI",
+            swiftSettings: swiftSettings
+        ),
         .target(
             name: "PenknifeTools",
-            dependencies: ["PenknifeCore", "LinkCleaner", "TextTools", "PasswordGenerator", "QRStudio", "PhotoPrivacy", "ImageTools", "ColorTools", "PDFTools"],
+            dependencies: ["PenknifeCore", "LinkCleaner", "TextTools", "PasswordGenerator", "QRStudio", "PhotoPrivacy", "ImageTools", "ColorTools", "PDFTools", "NetworkTools"],
             path: "Sources/PenknifeTools",
             swiftSettings: swiftSettings
         ),
@@ -170,6 +184,12 @@ let package = Package(
             name: "PDFToolsTests",
             dependencies: ["PDFTools", "PDFToolsUI", "PenknifeTools", "PenknifeCore"],
             path: "Tests/PDFToolsTests",
+            swiftSettings: swiftSettings
+        ),
+        .testTarget(
+            name: "NetworkToolsTests",
+            dependencies: ["NetworkTools", "NetworkToolsUI", "PenknifeTools", "PenknifeCore"],
+            path: "Tests/NetworkToolsTests",
             swiftSettings: swiftSettings
         ),
         .testTarget(

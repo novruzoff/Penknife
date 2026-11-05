@@ -16,6 +16,8 @@ import ColorTools
 import ColorToolsUI
 import PDFTools
 import PDFToolsUI
+import NetworkTools
+import NetworkToolsUI
 
 /// Maps a tool ID to the tool's in-app screen.
 enum ToolScreenFactory {
@@ -41,6 +43,8 @@ enum ToolScreenFactory {
             ColorPickerView()
         case PDFToolsEngine.descriptor.id:
             PDFToolsView()
+        case NetworkToolsEngine.descriptor.id:
+            NetworkToolsView()
         default:
             ContentUnavailableView(
                 "Tool Unavailable",
@@ -102,6 +106,12 @@ enum ToolScreenFactory {
 #Preview("PDF Tools") {
     NavigationStack {
         ToolScreenFactory.screen(for: PDFToolsEngine.descriptor.id)
+    }
+}
+
+#Preview("Network Tools") {
+    NavigationStack {
+        ToolScreenFactory.screen(for: NetworkToolsEngine.descriptor.id)
     }
 }
 

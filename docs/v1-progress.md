@@ -19,8 +19,8 @@ these are tool notices, not compiler warnings, and are Phase 7's subject.
 | 1 Small fixes | done | efc41f9 |
 | 2 Jobs | done | 396c26a |
 | 3 Color Picker | done | d3fe31f |
-| 4 PDF Tools | done | see Phase 5 entry |
-| 5 Network Tools | pending | |
+| 4 PDF Tools | done | 5ae3ae3 |
+| 5 Network Tools | done | see Phase 6 entry |
 | 6 Video Compressor | pending | |
 | 7 App Intents | pending | |
 | 8 Polish | pending | |
@@ -306,7 +306,7 @@ Picker.
 
 ## Phase 4: PDF Tools
 
-Commit: `feat(pdf-tools): add PDF Tools`.
+Commit: `feat(pdf-tools): add PDF Tools`, 5ae3ae3.
 
 ### Built
 
@@ -403,7 +403,7 @@ rich text without a plain-text copy no longer activates Penknife (it could
 not be used before either). Limits are per extension item; tool
 `maxItems` still applies to the whole share.
 `ShareActivationRuleTests` loads the predicate from the repository's
-Info.plist and evaluates it against 22 shapes of share (links, Safari
+Info.plist and evaluates it against 21 shapes of share (links, Safari
 page, text, rich text, 1/10/11 photos, photos with caption, 1/20/21 PDFs,
 a Files PDF, 1/2 movies, contact, file URL only, nothing, two items).
 
@@ -438,3 +438,83 @@ removal; locked PDF unlock; damaged PDF marked; run publishes outputs;
 change during a run discards the result; page editor; a compression job
 through `JobRunner` end to end. Core: activation rule, selection order.
 UI test opens PDF Tools.
+
+---
+
+## Phase 5: Network Tools
+
+Commit: `feat(network-tools): add Network Tools`.
+
+### Built
+
+- Targets `NetworkTools` (URLSession, Security, Network, dnssd; no SwiftUI)
+  and `NetworkToolsUI`. Tool ID `networkTools`, category `.network`, share
+  `.url` and `.text`, maxItems 1, `.light`, `.free`. A shared link opens the
+  HTTPS Inspector filled in, shared text opens DNS Lookup; neither runs
+  until Run is tapped.
+- HTTPS Inspector (`HTTPInspector`): https only; typed `http://` and
+  redirects to http are explained as blocked by App Transport Security
+  (ATS untouched: no ATS keys in any Info.plist). Status, redirect chain
+  (`willPerformHTTPRedirection`, up to 10), headers sorted by name, timing
+  from `URLSessionTaskMetrics` (DNS, connect, TLS, first byte, total),
+  negotiated TLS version, and the certificate chain from
+  `SecTrustCopyCertificateChain` (SecTrust.h) while returning
+  `.performDefaultHandling`, so the system's trust decision is unchanged.
+  The request stops after the headers (`bytes(for:delegate:)`, then the
+  task is cancelled), so large files are never downloaded. Ephemeral
+  session per inspection, no cookies or cache, 15 s request timeout.
+- Certificate details: validity from `SecCertificateCopyNotValidBeforeDate`
+  and `SecCertificateCopyNotValidAfterDate` (SecCertificate.h, iOS 18);
+  iOS has no public API for the issuer's display name or SANs
+  (`SecCertificateCopyValues` is macOS only; SecCertificate.h on iOS points
+  to it for display names), so subject, issuer and SANs (DNS names, IP
+  addresses) are read from `SecCertificateCopyData` DER by `X509Reader`, a
+  read-only parser. Nothing is verified by it.
+- DNS Lookup: A, AAAA, CNAME, MX, TXT, NS with `DNSServiceQueryRecord`
+  (dns_sd.h, module `dnssd`) using `kDNSServiceFlagsTimeout` and
+  `kDNSServiceFlagsReturnIntermediates` (so "no such record" ends at once),
+  answers of other types (intermediate CNAMEs) skipped, rdata parsed by
+  `DNSRecordParser`, 10 s timeout, cancellable.
+- TCP Latency: 5 sequential `NWConnection` TCP connects to the host's
+  first resolved address and a port, each timed to `.ready` with a 5 s
+  timeout; min/avg/max and failed samples. Not called ping; the screen
+  says iOS apps cannot send ICMP.
+- Network Status: one `NWPathMonitor` update on tap: status, interfaces,
+  IPv4/IPv6/DNS support, expensive, Low Data Mode. No Wi-Fi SSID.
+- Errors in plain language (`NetworkToolsError`); every result has Copy
+  and Share (text). `NetworkRun` gives each check a generation token, so
+  a cancelled or replaced check never shows its result.
+
+### Local network (decision)
+
+No `NSLocalNetworkUsageDescription`, no Bonjour keys. Anything that could
+make iOS show the Local Network prompt is refused before any traffic:
+`HostInput` rejects `localhost`, `.local`, single-label names and private,
+link-local, loopback, ULA, multicast and broadcast literals; HTTPS and TCP
+resolve the name first (`getaddrinfo`) and refuse if any address is not an
+internet address (`AddressPolicy`), then TCP connects to the checked
+address itself. Traceroute and LAN scanning are not offered (they need raw
+sockets or local network access). DNS queries for unicast names go through
+the system resolver; `.local` names, which would use multicast DNS, are
+refused. The Simulator does not enforce local network privacy, so "no
+prompt appears" is on the device checklist.
+
+### Compiler note
+
+The async forms of `urlSession(_:task:willPerformHTTPRedirection:newRequest:)`
+and `urlSession(_:task:didReceive:)` crash the Swift 6.4.2 compiler (SIL
+emission of their Objective-C thunks, with this package's upcoming
+features); the completion-handler forms are used instead, with a comment.
+
+### Tests (NetworkToolsTests, 23 test functions, no live network)
+
+Valid, invalid and local hosts (12 local cases); address policy incl.
+IPv4-mapped IPv6 and CGNAT; rdata for every type and damaged data; lookup
+results and report; missing name and timeout; http and ftp refused;
+private resolution refused; redirect chain, status and headers through a
+stub `URLProtocol`; redirect to http; timeout/offline/refused mapping;
+untrusted certificate mapping; DER subject, issuer (long-form lengths)
+and SANs built in code; damaged DER; TCP min/avg/max, failed samples,
+all failing, bad port, private address; status report; engine for text
+and links; descriptor; cancelled and failed `NetworkRun`. UI test opens
+Network Tools.
