@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- Handle frame: steel body whose rounded ends read as bolsters around the scale -->
+  <g transform="translate(284 726) scale(1.08) rotate(-20)">
+    <rect x="-75" y="-75" width="600" height="150" rx="75" fill="#AEB9C6"/>
+  </g>
+</svg>

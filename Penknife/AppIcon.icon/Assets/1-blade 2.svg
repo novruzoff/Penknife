@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- Back layer: drop-point blade opened 40 degrees around the pivot pin -->
+  <g transform="translate(284 726) scale(1.08) rotate(-20) rotate(-40)">
+    <!-- Blade body: straight spine, curved drop to the tip, belly, choil step and round tang -->
+    <path d="M0 -48 L380 -48 Q480 -46 545 2 Q470 50 330 52 L70 52 L70 34 L0 34 A41 41 0 0 1 0 -48 Z" fill="#DCE2EA"/>
+    <!-- Edge grind: the darker bevel along the cutting edge -->
+    <path d="M90 52 L330 52 Q470 50 545 2 Q460 24 330 22 L90 22 Z" fill="#AAB5C2"/>
+    <!-- Nail nick: the groove used to pull the blade open -->
+    <path d="M120 -24 Q165 -14 210 -24" fill="none" stroke="#96A3B2" stroke-width="12" stroke-linecap="round"/>
+  </g>
+</svg>

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- Front layer: pivot pin the blade turns on, and the rivet at the far end -->
+  <g transform="translate(284 726) scale(1.08) rotate(-20)">
+    <circle cx="0" cy="0" r="34" fill="#DCE2EA"/>
+    <circle cx="0" cy="0" r="13" fill="#7E8B9A"/>
+    <circle cx="470" cy="0" r="22" fill="#DCE2EA"/>
+    <circle cx="470" cy="0" r="8" fill="#7E8B9A"/>
+  </g>
+</svg>
