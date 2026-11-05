@@ -10,7 +10,7 @@ If context is lost, re-read this file and `git log` first.
 | 2 Resizability audit | done | 4078b88 |
 | 3 Adaptive navigation | done | 9bfe279 |
 | 4 Toolbars and side bars | done | 7bb9fd3 |
-| 5 Side-by-side input and output | done (Text Tools only) | see report |
+| 5 Side-by-side input and output | done (Text Tools only) | e2457bf |
 
 ## 0. Preflight and investigation
 
@@ -384,7 +384,7 @@ order on the outer display.
 
 ## Phase 5: Input beside output on wide displays
 
-Commit: `feat(layout): split input and output on wide displays`.
+Commit: `feat(layout): split input and output on wide displays`, e2457bf.
 
 ### API
 
@@ -433,3 +433,89 @@ navigation container's detail; it never wraps a `NavigationStack` or
 - The Text Tools catalog gained one key, "The result appears here as you
   type."; `textToolsStringsComeFromItsCatalog` now checks it is there.
 
+---
+
+## Final report
+
+All five phases are done, each committed on `v1-completion` after the
+full gate passed (package tests and app tests on iPhone 18 Pro, app tests
+on the Penknife iPhone Duo simulator, the iOS 26.5 floor build, Release
+builds of Penknife and ShareExtension for `generic/platform=iOS`, no new
+warnings, only the phase's files in the diff, `xcrun simctl shutdown all`).
+Nothing was pushed; `main` and the stash were not touched; no
+entitlements, privacy manifests, signing, bundle IDs, AppIcon or
+SettingKey names changed; engines and their outputs, share item
+classification and the activation rule are unchanged.
+
+### Per phase
+
+| Phase | Status | Commit | Changes | Tests | Skipped, and why |
+|---|---|---|---|---|---|
+| 1 String catalogs per module | done | 3e630d8 | `defaultLocalization: "en"` and a catalog for each of 19 package targets; lookups through `bundle: .module`; `LocalizedStringKey` replaced by `LocalizedStringResource` in package code; app and extension catalogs keep only their own strings (99 and 21) | a `StringCatalogTests` per module (English text equals the catalog's, keys in the owning catalog, none left in app or extension); UI test helpers for the Duo side bar | App Intents strings stay plain literals: their metadata stores only the key, so `bundle:` has no effect (checked) |
+| 2 Resizability audit | done | 4078b88 | QR code sized with `containerRelativeFrame`; PDF page grid with computed columns and 3:4 cells; `keepsClearOfReservedRegions()` on the QR code and the Color Picker photo | `ReservedRegionLayoutTests` | Content thumbnails and swatches (22 to 56 pt) kept: icon sizes, not layout widths |
+| 3 Adaptive navigation | done | 9bfe279 | `NavigationSplitView` on regular width for Tools, Search and Jobs; `ToolSessionStore` keeps the open tool's model across the stack/split switch; SceneStorage keeps only the tool ID | `ToolSessionStoreTests`, PDF session test, `ToolsNavigationTests`, split-layout UI test (passes on Pro Max, skips where landscape is compact) | `sidebarAdaptable` not adopted (two sidebars side by side); QR Studio, Network Tools, Password Generator's value, the open PDF operation screen and Edit Pages' unsaved edits reset on a width change (no scratch files; left for later) |
+| 4 Toolbars and side bars | done | 7bb9fd3 | `.visibilityPriority` (high for primary and Done, low for Clear All) through `toolbar(overflowing:_:)`; Clear All as a Label with `trash`; Image Tools share actions in one `ToolbarItemGroup`; `.prefersToolbarItems` on tool screens | Duo UI tests drive the side bar (tabs, back button) | `ToolbarOverflowMenu` not used: the system overflow menu is enough, and there is no custom menu to move into it |
+| 5 Input beside output | done (Text Tools only) | e2457bf | Text Tools shows input and result in an `ArrangementView` (split) on regular width with iOS 27.1; one column otherwise | `testTextToolsShowsInputBesideResultOnRegularWidth` (passes on Pro Max, skips where landscape is compact); catalog test checks the new hint | Link Cleaner (one link in, one link out; half-width columns wrap long links more) and the contrast checker (already result first; a split would separate the preview from its colors) |
+
+### SDK citations for every Duo API used
+
+All from the iOS 27.2 SDK in Xcode 27.2 (27B52), read from the module
+interfaces; each use has an iOS 26 path that keeps the old behavior.
+
+| API | Declaration | Availability | Used in | iOS 26 path |
+|---|---|---|---|---|
+| `ToolbarItemVisibilityPriority` (`.high`, `.low`) and `ToolbarContent.visibilityPriority(_:)` | SwiftUI.swiftinterface: `public struct ToolbarItemVisibilityPriority : Hashable, Sendable`; `func visibilityPriority(_ priority: ToolbarItemVisibilityPriority) -> some ToolbarContent` | iOS 27.0 | PenknifeUI `ToolbarAdaptation.swift` (`PrioritizedToolbar`) | items added without a priority |
+| `ToolbarVerticalCompressionBehavior.prefersToolbarItems` and `View.toolbarVerticalCompressionBehavior(_:)` | SwiftUI.swiftinterface: `public struct ToolbarVerticalCompressionBehavior : Hashable, Sendable` | anyAppleOS 27.1 | PenknifeUI `prefersToolbarItemsOverTabBar()`, applied in `ToolScreenFactory.screen(for:)` | no modifier |
+| `ReservedRegion` (`kind` `.division`/`.occlusion`, `frame`, `margins`, `isActive`) and `GeometryProxy.reservedRegions(kind:options:layoutDirectionBehavior:)` | SwiftUICore.swiftinterface: `public struct ReservedRegion : Equatable, Hashable, Identifiable, Sendable` | anyAppleOS 27.1 | PenknifeUI `ReservedRegionLayout.swift` (`keepsClearOfReservedRegions()`, `isDividedByFold(_:)`); QR code, Color Picker photo, PDF page grid | no padding; column count unchanged |
+| `ArrangementView(primary:secondary:)` and `.arrangementViewStyle(.split)` | SwiftUICore.swiftinterface: `public struct ArrangementView<Primary: View, Secondary: View> : View`; `SplitArrangementViewStyle` | anyAppleOS 27.1 | TextTools `TextToolsScreen` | one Form, as before |
+
+Standard APIs that Phase 3 relies on, from before iOS 26:
+`NavigationSplitView` (iOS 16), `SceneStorage` (iOS 14) and
+`horizontalSizeClass` (iOS 13). Not used: `ToolbarOverflowMenu`,
+`TabViewStyle.sidebarAdaptable`, the UIKit equivalents
+(`UIView.ReservedRegion`, `UIArrangementViewController`). No private API.
+
+### Manual Device Hub checklist
+
+`simctl` cannot fold the Duo or open the share sheet from UI tests, so
+these need the device or Device Hub. For each item, expect standard
+system bars, nothing clipped, and nothing under the fold.
+
+- [ ] Outer display, portrait: four tabs in the bar; open each tool; the
+  back button and toolbar items are reachable; Clear All overflows before
+  Done or Share when space runs out.
+- [ ] Outer display, landscape: the tab bar is a vertical side bar; tool
+  screens keep their own toolbar items (tab bar compresses first); the
+  layout stays single column.
+- [ ] Inner display, portrait: Tools, Search and Jobs show list and detail
+  side by side; "Choose a Tool" / "Choose a Job" when nothing is selected.
+- [ ] Inner display, landscape: same split; Text Tools shows input beside
+  result; the PDF page grid has an even column count, split at the fold.
+- [ ] Partially folded (book): the QR code and the Color Picker photo sit
+  wholly on one side of the fold; no control under it.
+- [ ] Split View with another app: Penknife falls back to the single
+  column at compact width and back to the split when widened; the open
+  tool and its content are kept.
+- [ ] Fold or unfold mid-task in Photo Privacy: chosen photos, options and
+  cleaned copies are still there.
+- [ ] Fold or unfold mid-task in PDF Tools: the imported PDFs and results
+  are kept (the operation screen itself reopens from the list; reopening
+  the same operation shows the files).
+- [ ] Share sheet on the outer display: the extension's Cancel, Done and
+  primary action are in the side bar and reachable; Copy, Share and Save
+  work.
+- [ ] VoiceOver with side bars: order goes tab or side bar, navigation
+  title, content, then toolbar items; Clear All reads "Clear All"; the
+  split's sidebar is read before the detail.
+
+### Limitations and follow-ups
+
+- Width-change resets listed in Phase 3 (QR Studio, Network Tools,
+  Password Generator's value, the PDF operation screen, Edit Pages' unsaved
+  edits).
+- Reserved regions, fold behavior and side-bar overflow order are checked
+  only by the manual list; the simulator has no fold control.
+- Where translated App Intents strings must live is open until the first
+  translation (Phase 1).
+- iPhone Pro Max models in landscape are regular width, so they now show
+  the split layouts (stated in Phase 3).
