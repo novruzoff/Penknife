@@ -1,0 +1,304 @@
+import Foundation
+import Observation
+import PDFTools
+import PenknifeCore
+
+/// The PDF Tools operations, as the screens name them.
+public enum PDFOperation: String, Sendable, CaseIterable, Identifiable {
+    case merge, editPages, imagesToPDF, toImages, compress
+
+    public var id: String { rawValue }
+}
+
+/// The files one PDF Tools screen works on, and what it made from them.
+///
+/// Follows the other tools' rules:
+/// - Imported files are copied into the model's own folder
+///   (``ScratchDirectory``), deleted when the model is released; shared
+///   files are read where they are.
+/// - Results always match the current files and options: any change
+///   deletes them, and a run that started before the change never
+///   publishes (``generation``).
+/// - Work runs off the main actor.
+///
+/// Passwords are kept in memory only, for as long as the screen is open.
+@MainActor
+@Observable
+final class PDFWorkModel {
+    /// One input file.
+    struct Item: Identifiable {
+        let id = UUID()
+        let file: URL
+        /// The model's own folder holding `file`, deleted with the item.
+        var ownedFolder: URL?
+        let isPDF: Bool
+        /// Page count and size, once read; images have no pages.
+        var info: PDFInfo?
+        var byteSize: Int
+        /// Whether the PDF is locked and no working password is known.
+        var needsPassword = false
+        var password: String?
+        /// Why the file cannot be used.
+        var problem: String?
+
+        var name: String { file.lastPathComponent }
+        var source: PDFSource { PDFSource(url: file, password: password) }
+        var isReady: Bool { problem == nil && !needsPassword }
+    }
+
+    /// One file made by a run.
+    struct Output: Identifiable, Equatable {
+        var id: URL { url }
+        let url: URL
+        let byteSize: Int
+        /// Set for PDFs.
+        var result: PDFResult?
+    }
+
+    private(set) var items: [Item] = []
+    private(set) var outputs: [Output] = []
+    /// The operation the outputs belong to.
+    private(set) var outputOperation: PDFOperation?
+    /// Items that failed in the last run, by name, with the reason.
+    private(set) var failures: [String: String] = [:]
+    private(set) var isWorking = false
+    private(set) var progress: Double = 0
+    /// A problem that is not about one file.
+    var message: String?
+
+    @ObservationIgnored private(set) var generation = 0
+    @ObservationIgnored private var scratch: ScratchDirectory?
+    @ObservationIgnored private var outputFolder: URL?
+    @ObservationIgnored private var runTask: Task<Void, Never>?
+    private let workParent: URL
+    /// The most files this screen takes.
+    let capacity: Int
+
+    init(files: [URL] = [], workParent: URL = WorkDirectory.temporaryParent(), capacity: Int = PDFToolsEngine.maxItems) {
+        self.workParent = workParent
+        self.capacity = capacity
+        items = files.prefix(capacity).map(Self.item(for:))
+    }
+
+    var pdfItems: [Item] { items.filter(\.isPDF) }
+    var imageItems: [Item] { items.filter { !$0.isPDF } }
+    var remainingCapacity: Int { max(0, capacity - items.count) }
+    var allReady: Bool { !items.isEmpty && items.allSatisfy(\.isReady) }
+
+    /// The total pages and bytes of the ready PDFs.
+    var totals: (pages: Int, bytes: Int) {
+        let ready = items.filter(\.isReady)
+        return (ready.compactMap(\.info?.pageCount).reduce(0, +), ready.map(\.byteSize).reduce(0, +))
+    }
+
+    /// The outputs if they belong to `operation`.
+    func outputs(for operation: PDFOperation) -> [Output] {
+        outputOperation == operation ? outputs : []
+    }
+
+    // MARK: - Files
+
+    /// Copies `files` into the model's folder and adds them, up to the
+    /// capacity.
+    func importFiles(_ files: [URL], securityScoped: Bool = false, removeSourceFolder: Bool = false) async {
+        let accepted = Array(files.prefix(remainingCapacity))
+        message = accepted.count < files.count
+            ? String(localized: "Only \(capacity) files can be used at a time, so some were left out.")
+            : nil
+        guard !accepted.isEmpty else { return }
+        do {
+            let folder = try makeWorkDirectory().url.appending(path: "Inputs", directoryHint: .isDirectory)
+            let copies = try await Self.copy(accepted, into: folder, securityScoped: securityScoped, removeSourceFolder: removeSourceFolder)
+            items += copies.map { url in
+                var item = Self.item(for: url)
+                item.ownedFolder = url.deletingLastPathComponent()
+                return item
+            }
+            invalidateOutputs()
+            await loadInfo()
+        } catch {
+            message = error.localizedDescription
+        }
+    }
+
+    /// Reads page counts and lock state for PDFs that have none yet.
+    func loadInfo() async {
+        for item in items where item.isPDF && item.info == nil && item.problem == nil && !item.needsPassword {
+            let result = await Self.info(item.source)
+            guard let index = items.firstIndex(where: { $0.id == item.id }) else { continue }
+            switch result {
+            case .success(let info):
+                items[index].info = info
+            case .failure(PDFToolsError.passwordRequired):
+                items[index].needsPassword = true
+            case .failure(let error):
+                items[index].problem = error.localizedDescription
+            }
+        }
+    }
+
+    /// Tries `password` for `item`; returns whether it opened the PDF.
+    func unlock(_ item: Item, password: String) async -> Bool {
+        let source = PDFSource(url: item.file, password: password)
+        let result = await Self.info(source)
+        guard let index = items.firstIndex(where: { $0.id == item.id }), case .success(let info) = result else { return false }
+        items[index].password = password
+        items[index].needsPassword = false
+        items[index].info = info
+        invalidateOutputs()
+        return true
+    }
+
+    func remove(at offsets: IndexSet) {
+        for index in offsets.sorted(by: >) where items.indices.contains(index) {
+            let item = items.remove(at: index)
+            if let folder = item.ownedFolder { try? FileManager.default.removeItem(at: folder) }
+        }
+        invalidateOutputs()
+    }
+
+    func move(from offsets: IndexSet, to destination: Int) {
+        let moved = offsets.sorted().map { items[$0] }
+        var remaining = items.enumerated().filter { !offsets.contains($0.offset) }.map(\.element)
+        let target = destination - offsets.filter { $0 < destination }.count
+        remaining.insert(contentsOf: moved, at: min(max(target, 0), remaining.count))
+        items = remaining
+        invalidateOutputs()
+    }
+
+    /// Forgets every result, e.g. when an option changes.
+    func invalidateOutputs() {
+        generation += 1
+        runTask?.cancel()
+        runTask = nil
+        isWorking = false
+        progress = 0
+        if let outputFolder { try? FileManager.default.removeItem(at: outputFolder) }
+        outputFolder = nil
+        outputs = []
+        outputOperation = nil
+        failures = [:]
+    }
+
+    /// Stops a run in progress; whatever it wrote is deleted.
+    func cancel() {
+        invalidateOutputs()
+    }
+
+    // MARK: - Running
+
+    /// The work of one run: given a fresh folder and a progress reporter,
+    /// returns the outputs and per-file failures.
+    typealias Work = @Sendable (_ folder: URL, _ progress: EngineProgress) async throws -> (outputs: [Output], failures: [String: String])
+
+    /// Runs `work` into a new output folder off the main actor and
+    /// publishes its outputs, unless the files or options changed
+    /// meanwhile or it was cancelled.
+    func run(_ operation: PDFOperation, _ work: @escaping Work) {
+        invalidateOutputs()
+        let run = generation
+        let folder: URL
+        do {
+            folder = try makeWorkDirectory().url.appending(path: "Output-\(UUID().uuidString)", directoryHint: .isDirectory)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        } catch {
+            message = error.localizedDescription
+            return
+        }
+        isWorking = true
+        message = nil
+        let reporter = EngineProgress { [weak self] fraction in
+            Task { @MainActor in
+                guard let self, self.generation == run else { return }
+                self.progress = fraction
+            }
+        }
+        runTask = Task {
+            let result = await Self.perform(work, folder: folder, progress: reporter)
+            guard run == generation, !Task.isCancelled else {
+                try? FileManager.default.removeItem(at: folder)
+                return
+            }
+            isWorking = false
+            runTask = nil
+            switch result {
+            case .success(let value):
+                outputFolder = folder
+                outputs = value.outputs
+                outputOperation = operation
+                failures = value.failures
+            case .failure(let error):
+                try? FileManager.default.removeItem(at: folder)
+                message = error.localizedDescription
+            }
+        }
+    }
+
+    /// Waits for the current run; tests use it.
+    func waitForRun() async {
+        await runTask?.value
+    }
+
+    private func makeWorkDirectory() throws -> WorkDirectory {
+        if let scratch { return scratch.directory }
+        let directory = try WorkDirectory.create(in: workParent)
+        scratch = ScratchDirectory(directory)
+        return directory
+    }
+
+    /// The model's folder, once made; tests use it.
+    var workDirectoryURL: URL? { scratch?.directory.url }
+
+    private static func item(for url: URL) -> Item {
+        let isPDF = url.pathExtension.lowercased() == "pdf"
+        let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+        return Item(file: url, isPDF: isPDF, byteSize: size)
+    }
+
+    // MARK: - Background work
+
+    @concurrent
+    nonisolated static func perform(_ work: Work, folder: URL, progress: EngineProgress) async -> Result<(outputs: [Output], failures: [String: String]), any Error> {
+        do {
+            return .success(try await work(folder, progress))
+        } catch {
+            return .failure(error)
+        }
+    }
+
+    @concurrent
+    nonisolated static func info(_ source: PDFSource) async -> Result<PDFInfo, any Error> {
+        Result { try PDFProcessor.info(of: source) }
+    }
+
+    @concurrent
+    nonisolated static func copy(_ files: [URL], into inputs: URL, securityScoped: Bool, removeSourceFolder: Bool) async throws -> [URL] {
+        let manager = FileManager.default
+        try manager.createDirectory(at: inputs, withIntermediateDirectories: true)
+        var copies: [URL] = []
+        for file in files {
+            let folder = inputs.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+            try manager.createDirectory(at: folder, withIntermediateDirectories: false)
+            let destination = folder.appending(path: file.lastPathComponent)
+            let accessing = securityScoped && file.startAccessingSecurityScopedResource()
+            defer { if accessing { file.stopAccessingSecurityScopedResource() } }
+            try manager.copyItem(at: file, to: destination)
+            if removeSourceFolder { try? manager.removeItem(at: file.deletingLastPathComponent()) }
+            copies.append(destination)
+        }
+        return copies
+    }
+}
+
+extension PDFWorkModel.Output {
+    /// An output for a PDF result.
+    init(_ result: PDFResult) {
+        self.init(url: result.url, byteSize: result.byteSize, result: result)
+    }
+
+    /// An output for any file.
+    init(file: URL) {
+        let size = (try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+        self.init(url: file, byteSize: size, result: nil)
+    }
+}

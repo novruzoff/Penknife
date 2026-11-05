@@ -120,3 +120,15 @@ public enum JobLink {
         return UUID(uuidString: parts[0])
     }
 }
+
+/// Tells the app's job runner that a screen in the app queued a job, so
+/// it starts without waiting for the next activation.
+public enum JobQueueSignal {
+    /// Posted on the default notification center after a job is created.
+    public static let name = Notification.Name("penknife.jobs.queued")
+
+    /// Posts ``name``.
+    public static func post() {
+        NotificationCenter.default.post(name: name, object: nil)
+    }
+}

@@ -91,11 +91,11 @@ final class ShareSession {
     /// Converts the selected providers to tool inputs, or returns `nil`
     /// when the share holds nothing the extension can load yet.
     ///
-    /// Web links win over images, and images over text (see
-    /// ``SharedItemClassifier/selection(forAttachmentKinds:)``). Text that
-    /// is exactly one link becomes a link input. Images are copied into
-    /// this share's work directory one at a time, so only one is ever
-    /// being read.
+    /// Web links win over images, images over text, then PDFs, then movies
+    /// (see ``SharedItemClassifier/selection(forAttachmentKinds:)``). Text
+    /// that is exactly one link becomes a link input. Images, PDFs and
+    /// movies are copied into this share's work directory one at a time,
+    /// so only one is ever being read.
     private func inputs(from providers: [NSItemProvider]) async throws -> [ToolInput]? {
         let kinds = providers.map {
             SharedItemClassifier.kind(forTypeIdentifiers: $0.registeredTypeIdentifiers)
@@ -122,7 +122,11 @@ final class ShareSession {
                 guard let file = try await Self.loadImageFile(from: provider, into: folder) else { return nil }
                 inputs.append(.imageFile(file))
             case .pdf, .movie:
-                return nil
+                // Like images: a numbered folder each, copied as files.
+                let folder = try makeWorkDirectory().url.appending(path: "\(position + 1)", directoryHint: .isDirectory)
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+                guard let file = try await Self.loadDocumentFile(from: provider, kind: selection.kind, into: folder) else { return nil }
+                inputs.append(selection.kind == .pdf ? .pdfFile(file) : .movieFile(file))
             }
         }
         return inputs
@@ -200,6 +204,23 @@ final class ShareSession {
             }
         }
         return try await writeImageObject(from: provider, into: folder)
+    }
+
+    // MARK: - PDFs and movies
+
+    /// Copies the provider's PDF or movie into `folder` as a file. PDFs
+    /// may also arrive as data; movies only as files, since they can be
+    /// far too large to hold in memory.
+    private static func loadDocumentFile(from provider: NSItemProvider, kind: SharedItemKind, into folder: URL) async throws -> URL? {
+        let wanted: UTType = kind == .pdf ? .pdf : .movie
+        guard let type = provider.registeredTypeIdentifiers.compactMap({ UTType($0) }).first(where: { $0.conforms(to: wanted) }) else {
+            return nil
+        }
+        if let file = try? await copyFileRepresentation(from: provider, type: type, into: folder) {
+            return file
+        }
+        guard kind == .pdf else { return nil }
+        return try await writeDataRepresentation(from: provider, type: type, into: folder)
     }
 
     /// Copies the provider's file for `type` into `folder`.

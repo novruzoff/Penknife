@@ -13,6 +13,8 @@ import ImageTools
 import ImageToolsUI
 import ColorTools
 import ColorToolsUI
+import PDFTools
+import PDFToolsUI
 
 /// The root of the share sheet: shows the loading state, then the tool
 /// that handles the shared items, or a list when several tools can.
@@ -132,6 +134,8 @@ enum ShareScreenFactory {
             ImageToolsShareView(inputs: inputs, workParent: workParent, onDone: onDone)
         case (ColorPickerEngine.descriptor.id, .imageFile?):
             ColorPickerShareView(inputs: inputs, onDone: onDone)
+        case (PDFToolsEngine.descriptor.id, .pdfFile?), (PDFToolsEngine.descriptor.id, .imageFile?):
+            PDFToolsShareView(inputs: inputs, workParent: workParent, onDone: onDone)
         default:
             ContentUnavailableView(
                 "Tool Unavailable",

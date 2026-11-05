@@ -14,6 +14,8 @@ import ImageTools
 import ImageToolsUI
 import ColorTools
 import ColorToolsUI
+import PDFTools
+import PDFToolsUI
 
 /// Maps a tool ID to the tool's in-app screen.
 enum ToolScreenFactory {
@@ -37,6 +39,8 @@ enum ToolScreenFactory {
             ImageToolsView()
         case ColorPickerEngine.descriptor.id:
             ColorPickerView()
+        case PDFToolsEngine.descriptor.id:
+            PDFToolsView()
         default:
             ContentUnavailableView(
                 "Tool Unavailable",
@@ -93,6 +97,12 @@ enum ToolScreenFactory {
         ToolScreenFactory.screen(for: ColorPickerEngine.descriptor.id)
     }
     .appDependencies(.preview)
+}
+
+#Preview("PDF Tools") {
+    NavigationStack {
+        ToolScreenFactory.screen(for: PDFToolsEngine.descriptor.id)
+    }
 }
 
 #Preview("Unknown Tool") {

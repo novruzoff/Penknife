@@ -6,6 +6,7 @@ import QRStudio
 import PhotoPrivacy
 import ImageTools
 import ColorTools
+import PDFTools
 
 /// The complete list of tools shipped in Penknife.
 ///
@@ -21,5 +22,6 @@ public enum ToolCatalog {
         PhotoPrivacyEngine(),
         ImageToolsEngine(),
         ColorPickerEngine(),
+        PDFToolsEngine(),
     ]
 }

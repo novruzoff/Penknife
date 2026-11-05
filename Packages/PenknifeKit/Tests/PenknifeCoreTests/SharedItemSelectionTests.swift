@@ -56,15 +56,25 @@ struct SelectionCase: CustomTestStringConvertible, Sendable {
             expected: SharedItemSelection(kind: .text, indices: [0]),
             testDescription: "text plus movie uses text"
         ),
-        SelectionCase(kinds: [.movie], expected: nil, testDescription: "movie unsupported"),
-        SelectionCase(kinds: [.pdf, .pdf], expected: nil, testDescription: "pdfs unsupported"),
+        SelectionCase(kinds: [.movie], expected: SharedItemSelection(kind: .movie, indices: [0]), testDescription: "movie only"),
+        SelectionCase(kinds: [.pdf, .pdf], expected: SharedItemSelection(kind: .pdf, indices: [0, 1]), testDescription: "pdfs only"),
+        SelectionCase(
+            kinds: [.movie, .pdf, nil, .pdf],
+            expected: SharedItemSelection(kind: .pdf, indices: [1, 3]),
+            testDescription: "pdfs win over a movie"
+        ),
+        SelectionCase(
+            kinds: [.pdf, .text],
+            expected: SharedItemSelection(kind: .text, indices: [1]),
+            testDescription: "text plus pdf uses text, as before"
+        ),
         SelectionCase(kinds: [nil], expected: nil, testDescription: "only unknown"),
         SelectionCase(kinds: [], expected: nil, testDescription: "empty"),
     ]
 }
 
 @Test(arguments: SelectionCase.all)
-func selectionPrefersURLsThenImagesThenText(_ testCase: SelectionCase) {
+func selectionPrefersURLsThenImagesThenTextThenPDFsThenMovies(_ testCase: SelectionCase) {
     #expect(SharedItemClassifier.selection(forAttachmentKinds: testCase.kinds) == testCase.expected)
 }
 

@@ -12,7 +12,7 @@ public enum HostEnvironment: Sendable {
 /// Long-running engines (video, large PDFs) call it as they go; the job
 /// runner turns it into the Jobs tab's progress bar and the system's
 /// background-task progress. Calls may come from any thread.
-public struct ProgressReporter: Sendable {
+public struct EngineProgress: Sendable {
     private let report: @Sendable (Double) -> Void
 
     public init(_ report: @escaping @Sendable (Double) -> Void) {
@@ -37,9 +37,9 @@ public struct ToolContext: Sendable {
     public let host: HostEnvironment
     public let workDirectory: URL
     /// Where to report progress, or `nil` when nobody is watching.
-    public let progress: ProgressReporter?
+    public let progress: EngineProgress?
 
-    public init(host: HostEnvironment, workDirectory: URL, progress: ProgressReporter? = nil) {
+    public init(host: HostEnvironment, workDirectory: URL, progress: EngineProgress? = nil) {
         self.host = host
         self.workDirectory = workDirectory
         self.progress = progress

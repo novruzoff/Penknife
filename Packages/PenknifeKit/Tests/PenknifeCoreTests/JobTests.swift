@@ -484,7 +484,7 @@ func otherLinksAreNotJobLinks(string: String) throws {
 
 @Test func progressReportsAreClamped() {
     let received = Mutex<[Double]>([])
-    let reporter = ProgressReporter { value in received.withLock { $0.append(value) } }
+    let reporter = EngineProgress { value in received.withLock { $0.append(value) } }
     reporter(-1)
     reporter(0.5)
     reporter(2)

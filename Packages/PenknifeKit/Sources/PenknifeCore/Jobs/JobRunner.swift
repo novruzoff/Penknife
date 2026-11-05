@@ -123,7 +123,7 @@ public actor JobRunner {
             $0.finishedAt = nil
         }
 
-        let reporter = ProgressReporter { [weak self] fraction in
+        let reporter = EngineProgress { [weak self] fraction in
             guard let self else { return }
             Task { await self.receiveProgress(fraction, for: id) }
         }

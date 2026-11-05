@@ -1,0 +1,306 @@
+import PDFTools
+import PenknifeCore
+import PenknifeUI
+import PhotosUI
+import SwiftUI
+import UniformTypeIdentifiers
+
+/// Settings shared by the app and share screens. Read from the App Group
+/// store directly, since the share sheet has no app environment.
+@MainActor
+enum PDFToolsStore {
+    static let store = try? SettingsStore.appGroup()
+
+    static func value<V>(_ key: SettingKey<V>) -> V {
+        store?.value(for: key) ?? key.defaultValue
+    }
+
+    static func set<V>(_ value: V, _ key: SettingKey<V>) {
+        store?.set(value, for: key)
+    }
+}
+
+// MARK: - Merge
+
+/// Merge PDFs: put them in order, then make one PDF.
+struct MergePDFsScreen: View {
+    @State var model: PDFWorkModel
+    let isShareSheet: Bool
+
+    var body: some View {
+        Form {
+            if !isShareSheet {
+                Section {
+                    PDFAddButtons(model: model, contentTypes: [.pdf])
+                } footer: {
+                    Text("Up to \(PDFToolsEngine.maxItems) PDFs. They stay on this iPhone.")
+                }
+            }
+            PDFItemsSection(model: model, title: "PDFs in Order", footer: "Drag to change the order. The merged PDF has every page of each, in this order.")
+            Section {
+                LabeledContent("Total") {
+                    Text("^[\(model.totals.pages) page](inflect: true)")
+                }
+                Button("Merge PDFs", systemImage: "doc.on.doc") {
+                    let sources = model.pdfItems.map(\.source)
+                    model.run(.merge) { folder, progress in
+                        let result = try PDFProcessor.merge(sources, into: folder, progress: progress)
+                        return ([PDFWorkModel.Output(result)], [:])
+                    }
+                }
+                .disabled(model.pdfItems.count < 2 || !model.allReady || model.isWorking)
+            } footer: {
+                if model.pdfItems.count < 2 { Text("Add at least two PDFs.") }
+            }
+            PDFResultsSection(model: model, operation: .merge)
+        }
+        .navigationTitle("Merge PDFs")
+        .onChange(of: model.items.map(\.id)) { model.invalidateOutputs() }
+    }
+}
+
+// MARK: - Compress
+
+/// Compress PDFs: downsample their images, keeping text as text, or
+/// flatten pages when asked.
+struct CompressPDFScreen: View {
+    @State var model: PDFWorkModel
+    let isShareSheet: Bool
+
+    @State private var rasterize = false
+    @State private var jobOutcome: PDFJobs.Outcome?
+    @State private var jobError: String?
+
+    /// Whether these files are large enough to compress as a job. Locked
+    /// PDFs never are: their password is never saved, so only this screen
+    /// can open them.
+    private var runsAsJob: Bool {
+        let totals = model.totals
+        return PDFProcessor.compressionRunsAsJob(byteSize: totals.bytes, pageCount: totals.pages)
+            && model.items.allSatisfy { $0.password == nil }
+    }
+
+    var body: some View {
+        Form {
+            if !isShareSheet {
+                Section {
+                    PDFAddButtons(model: model, contentTypes: [.pdf])
+                }
+            }
+            PDFItemsSection(model: model, title: "PDFs", allowsReorder: false)
+            Section {
+                Toggle("Flatten Pages to Images", isOn: $rasterize)
+            } footer: {
+                Text(rasterize
+                    ? "Each page becomes a 150 dpi image. Files of scans get smaller, but text can no longer be selected, searched or read aloud."
+                    : "Images in the PDF are saved as JPEG at a resolution for screens. Text, drawings and links stay as they are; the bookmarks list is not kept.")
+            }
+            Section {
+                if runsAsJob {
+                    Button("Compress in Jobs", systemImage: "tray.and.arrow.down") {
+                        Task { await sendToJobs() }
+                    }
+                    .disabled(!model.allReady || jobOutcome != nil)
+                } else {
+                    Button("Compress", systemImage: "arrow.down.right.and.arrow.up.left") {
+                        let sources = model.pdfItems.map(\.source)
+                        let flatten = rasterize
+                        model.run(.compress) { folder, progress in
+                            var outputs: [PDFWorkModel.Output] = []
+                            var failures: [String: String] = [:]
+                            for (position, source) in sources.enumerated() {
+                                try Task.checkCancellation()
+                                let part = EngineProgress { progress((Double(position) + $0) / Double(sources.count)) }
+                                do {
+                                    outputs.append(PDFWorkModel.Output(try PDFProcessor.compress(source, rasterize: flatten, into: folder, progress: part)))
+                                } catch is CancellationError {
+                                    throw CancellationError()
+                                } catch {
+                                    // One PDF that fails does not stop the others.
+                                    failures[source.name] = error.localizedDescription
+                                }
+                            }
+                            return (outputs, failures)
+                        }
+                    }
+                    .disabled(!model.allReady || model.isWorking)
+                }
+                if let jobOutcome {
+                    Label(jobMessage(jobOutcome), systemImage: "checkmark.circle")
+                }
+                if let jobError {
+                    Label(jobError, systemImage: "exclamationmark.triangle")
+                }
+            } footer: {
+                if runsAsJob {
+                    Text("These PDFs are large (\(PDFProcessor.jobThresholdBytes / 1_000_000) MB or \(PDFProcessor.jobThresholdPages) pages and up), so they are compressed as a job. The result appears in the Jobs tab.")
+                }
+            }
+            PDFResultsSection(model: model, operation: .compress)
+        }
+        .navigationTitle("Compress PDF")
+        .onChange(of: rasterize) { model.invalidateOutputs() }
+        .onChange(of: model.items.map(\.id)) {
+            model.invalidateOutputs()
+            jobOutcome = nil
+        }
+    }
+
+    private func sendToJobs() async {
+        do {
+            jobOutcome = try await PDFJobs.compress(model.pdfItems, rasterize: rasterize, fromShareSheet: isShareSheet)
+            jobError = nil
+        } catch {
+            jobError = error.localizedDescription
+        }
+    }
+
+    private func jobMessage(_ outcome: PDFJobs.Outcome) -> String {
+        switch outcome {
+        case .queued:
+            String(localized: "Compressing in the Jobs tab.")
+        case .handedOff(.notificationPosted):
+            String(localized: "Ready to finish in Penknife. Tap the notification, or open Penknife; the result will be in the Jobs tab.")
+        case .handedOff(.openAppToFinish):
+            String(localized: "Open Penknife to finish. The job waits in the Jobs tab.")
+        }
+    }
+}
+
+// MARK: - PDF to images
+
+/// PDF to Images: every page as a PNG or JPEG at a chosen resolution.
+struct PDFToImagesScreen: View {
+    @State var model: PDFWorkModel
+    let isShareSheet: Bool
+
+    @State private var options = PDFToolsStore.value(PDFToolsSettings.toImagesKey)
+
+    var body: some View {
+        Form {
+            if !isShareSheet {
+                Section {
+                    PDFAddButtons(model: model, contentTypes: [.pdf])
+                }
+            }
+            PDFItemsSection(model: model, title: "PDFs", allowsReorder: false)
+            Section {
+                Picker("Format", selection: $options.format) {
+                    Text("PNG").tag(PDFToImagesOptions.Format.png)
+                    Text("JPEG").tag(PDFToImagesOptions.Format.jpeg)
+                }
+                Picker("Resolution", selection: $options.dpi) {
+                    ForEach(PDFToImagesOptions.resolutions, id: \.self) { dpi in
+                        Text("\(dpi) dpi").tag(dpi)
+                    }
+                }
+            } footer: {
+                Text("PNG keeps text sharp; JPEG files are smaller. 150 dpi suits screens, 300 dpi printing. Very large pages are limited to 16 megapixels.")
+            }
+            Section {
+                Button("Convert to Images", systemImage: "photo.on.rectangle") {
+                    let sources = model.pdfItems.map(\.source)
+                    let settings = options
+                    model.run(.toImages) { folder, progress in
+                        var outputs: [PDFWorkModel.Output] = []
+                        var failures: [String: String] = [:]
+                        for (position, source) in sources.enumerated() {
+                            let part = EngineProgress { progress((Double(position) + $0) / Double(sources.count)) }
+                            do {
+                                outputs += try PDFProcessor.toImages(source, options: settings, into: folder, progress: part).map(PDFWorkModel.Output.init(file:))
+                            } catch is CancellationError {
+                                throw CancellationError()
+                            } catch {
+                                failures[source.name] = error.localizedDescription
+                            }
+                        }
+                        return (outputs, failures)
+                    }
+                }
+                .disabled(!model.allReady || model.isWorking)
+            }
+            PDFResultsSection(model: model, operation: .toImages)
+        }
+        .navigationTitle("PDF to Images")
+        .onChange(of: options) {
+            PDFToolsStore.set(options, PDFToolsSettings.toImagesKey)
+            model.invalidateOutputs()
+        }
+        .onChange(of: model.items.map(\.id)) { model.invalidateOutputs() }
+    }
+}
+
+// MARK: - Images to PDF
+
+/// Images to PDF: one page per image, on paper or at the image's size.
+struct ImagesToPDFScreen: View {
+    @State var model: PDFWorkModel
+    let isShareSheet: Bool
+
+    @State private var options = PDFToolsStore.value(PDFToolsSettings.imagesToPDFKey)
+    @State private var pickerItems: [PhotosPickerItem] = []
+
+    var body: some View {
+        Form {
+            if !isShareSheet {
+                Section {
+                    PhotosPicker(selection: $pickerItems, maxSelectionCount: max(1, model.remainingCapacity), matching: .images, preferredItemEncoding: .current) {
+                        Label("Choose Photos", systemImage: "photo.on.rectangle")
+                    }
+                    .disabled(model.remainingCapacity == 0)
+                    PDFAddButtons(model: model, contentTypes: [.image])
+                } footer: {
+                    Text("Up to \(PDFToolsEngine.maxItems) images, one per page.")
+                }
+            }
+            PDFItemsSection(model: model, title: "Pages in Order", footer: "Drag to change the order.")
+            Section {
+                Picker("Page Size", selection: $options.pageSize) {
+                    Text("Fit Image").tag(ImagesToPDFOptions.PageSize.fitImage)
+                    Text("A4").tag(ImagesToPDFOptions.PageSize.a4)
+                    Text("US Letter").tag(ImagesToPDFOptions.PageSize.usLetter)
+                }
+                Picker("Margins", selection: $options.margin) {
+                    Text("None").tag(ImagesToPDFOptions.Margin.none)
+                    Text("Small").tag(ImagesToPDFOptions.Margin.small)
+                    Text("Medium").tag(ImagesToPDFOptions.Margin.medium)
+                    Text("Large").tag(ImagesToPDFOptions.Margin.large)
+                }
+            } footer: {
+                Text(options.pageSize == .fitImage
+                    ? "Each page is the size of its image. Photos are turned upright."
+                    : "Landscape images get landscape pages. Photos are turned upright and fitted inside the margins.")
+            }
+            Section {
+                Button("Create PDF", systemImage: "doc.badge.plus") {
+                    let images = model.imageItems.map(\.file)
+                    let settings = options
+                    model.run(.imagesToPDF) { folder, progress in
+                        let result = try PDFProcessor.imagesToPDF(images, options: settings, into: folder, progress: progress)
+                        return ([PDFWorkModel.Output(result)], [:])
+                    }
+                }
+                .disabled(model.imageItems.isEmpty || model.isWorking)
+            }
+            PDFResultsSection(model: model, operation: .imagesToPDF)
+        }
+        .navigationTitle("Images to PDF")
+        .onChange(of: options) {
+            PDFToolsStore.set(options, PDFToolsSettings.imagesToPDFKey)
+            model.invalidateOutputs()
+        }
+        .onChange(of: model.items.map(\.id)) { model.invalidateOutputs() }
+        .onChange(of: pickerItems) {
+            let picked = pickerItems
+            guard !picked.isEmpty else { return }
+            pickerItems = []
+            Task {
+                var files: [URL] = []
+                for item in picked {
+                    if let file = try? await item.loadTransferable(type: PickedImageFile.self) { files.append(file.url) }
+                }
+                await model.importFiles(files, removeSourceFolder: true)
+            }
+        }
+    }
+}

@@ -18,8 +18,8 @@ these are tool notices, not compiler warnings, and are Phase 7's subject.
 |---|---|---|
 | 1 Small fixes | done | efc41f9 |
 | 2 Jobs | done | 396c26a |
-| 3 Color Picker | done | see Phase 4 entry |
-| 4 PDF Tools | pending | |
+| 3 Color Picker | done | d3fe31f |
+| 4 PDF Tools | done | see Phase 5 entry |
 | 5 Network Tools | pending | |
 | 6 Video Compressor | pending | |
 | 7 App Intents | pending | |
@@ -154,7 +154,7 @@ Commit: `feat(jobs): add background job store, share handoff and Jobs tab`, 396c
   The engine writes into a `run-<uuid>` folder inside the job; on success
   its files move to `outputs/`, on failure or cancel the run folder is
   deleted (no partial outputs). Progress arrives through the new optional
-  `ToolContext.progress` (`ProgressReporter`, clamped 0...1) and is saved in
+  `ToolContext.progress` (`EngineProgress`, clamped 0...1; not named ProgressReporter, which Foundation now declares) and is saved in
   1% steps. `cancel` (user: cancelled), `interrupt` (system expiry: back to
   pending), `retry` (failed/cancelled to pending), `delete` (stops it
   first), `recoverInterrupted` (a job saved as running by a terminated app
@@ -237,7 +237,7 @@ video and mixed wording, which files can go to Photos. App tests:
 
 ## Phase 3: Color Picker
 
-Commit: `feat(color-picker): add Color Picker with contrast checker`.
+Commit: `feat(color-picker): add Color Picker with contrast checker`, d3fe31f.
 
 ### Built
 
@@ -301,3 +301,140 @@ files; engine for text, image point and bad input; descriptor; palette
 add/dedupe/limit/move/delete/persistence; model picking, scratch deletion,
 stale load discarded (held decoder), typed entry. UI test opens Color
 Picker.
+
+---
+
+## Phase 4: PDF Tools
+
+Commit: `feat(pdf-tools): add PDF Tools`.
+
+### Built
+
+- Targets `PDFTools` (PDFKit, Core Graphics, ImageIO; no SwiftUI) and
+  `PDFToolsUI`. Tool ID `pdfTools`, category `.documents`, share `.pdf` and
+  `.image`, maxItems 20, `.light`, `.free`.
+- `PDFProcessor`: merge (in the order given), edit (one list of page
+  edits covers extract, delete, reorder and rotate; rotation added to the
+  page's own and normalized), images to PDF (Fit Image at the image's DPI,
+  72 when none; A4 595.28 × 841.89 pt; US Letter 612 × 792 pt; margins 0,
+  18, 36, 72 pt; EXIF orientation applied; landscape images get landscape
+  paper; images without alpha embedded as JPEG), PDF to images (PNG or
+  JPEG at 72, 150 or 300 dpi; rotation applied; pages capped at 16 MP),
+  compress. Every output goes to a hidden staging file and is renamed when
+  complete; work checks cancellation between pages; partial image sets
+  are deleted.
+- Names: source name plus `-merged`, `-edited`, `-extracted`,
+  `-compressed`, `-flattened`, `-page-01`; "-2" and so on on collision.
+- Passwords: a locked PDF shows "Enter Password"; the password is used in
+  memory only while the screen is open, never saved to settings or job
+  files (so locked PDFs are never compressed as jobs). The result says
+  "The new file is not password-protected." Owner restrictions are
+  honoured: page changes need `allowsDocumentAssembly`, compression
+  `allowsDocumentChanges`, PDF to images `allowsCopying`, unless unlocked
+  with the owner password.
+- No password setting for outputs in v1 (decision): PDFKit's
+  `PDFDocumentOwnerPasswordOption`/`UserPasswordOption` do not let Penknife
+  choose or state the encryption strength, so offering "protect with a
+  password" could promise more than it delivers; it can be added once that
+  is verified.
+- Screens (`PDFToolsView` lists the five operations, each with its own
+  model): Merge PDFs (reorder with Edit), Edit Pages (thumbnail grid with
+  selection, Turn Left/Right, Delete, Extract Selected, Reorder sheet that
+  works with VoiceOver, Undo All, Save as New PDF), Images to PDF (Photos
+  or Files, reorder, page size and margins), PDF to Images (format and
+  resolution), Compress (with opt-in "Flatten Pages to Images", labelled
+  as removing selectable text). Page count and size are shown before
+  and after for every PDF result. Outputs: Share, Save to Files.
+- Share sheet: images go straight to Images to PDF; one PDF offers Edit
+  Pages, PDF to Images, Compress; several offer Merge, PDF to Images,
+  Compress.
+- Settings: `penknife.pdfTools.imagesToPDF`, `penknife.pdfTools.toImages`.
+
+### Compression (decision, with measurement)
+
+`PDFDocumentSaveImagesAsJPEGOption` and
+`PDFDocumentOptimizeImagesForScreenOption` (PDFDocument.h, iOS 16.4:
+"images will be saved using JPEG encoding" / "the resolution of images
+will be limited to a resolution appropriate for screen display").
+Measured in this run on the iOS 27.2 Simulator with a 6.06 MB test PDF:
+writing the opened document with either or both options gives 6.06 MB
+(PDFKit writes an unchanged document back as it is); copying the pages
+into a new `PDFDocument` and writing that with both options gives 1.20 MB,
+with the page text still extractable. So compression rebuilds the
+document, keeping `documentAttributes`; the outline (bookmarks) is not
+kept, and the screen says so. Rasterizing is a separate, opt-in path.
+
+Job threshold (decision): compression of inputs totalling 50 MB or more,
+or 200 pages or more, runs through the Phase 2 job system: from the share
+sheet by handoff with the notification, in the app by creating the job
+and posting `JobQueueSignal` (new in PenknifeCore), which `JobsModel`
+observes to start it at once. `PDFToolsEngine.run` with operation
+`compress` is what the job runner calls.
+
+### Share extension activation rule
+
+`ShareExtension/Info.plist` `NSExtensionActivationRule` is now a predicate
+string (no TRUEPREDICATE). Every extension item must have at most 1 web
+URL (`public.url` that is not `public.file-url`, as
+`NSExtensionActivationSupportsWebURLWithMaxCount` meant), at most 10
+`public.image`, at most 20 `com.adobe.pdf`, at most 1 `public.movie`; and
+at least one item must hold one of those or `public.plain-text`:
+
+```
+SUBQUERY(extensionItems, $item,
+  SUBQUERY($item.attachments, $a, ANY $a.registeredTypeIdentifiers UTI-CONFORMS-TO "public.url"
+    AND NOT (ANY $a.registeredTypeIdentifiers UTI-CONFORMS-TO "public.file-url")).@count <= 1
+  AND SUBQUERY($item.attachments, $a, ANY $a.registeredTypeIdentifiers UTI-CONFORMS-TO "public.image").@count <= 10
+  AND SUBQUERY($item.attachments, $a, ANY $a.registeredTypeIdentifiers UTI-CONFORMS-TO "com.adobe.pdf").@count <= 20
+  AND SUBQUERY($item.attachments, $a, ANY $a.registeredTypeIdentifiers UTI-CONFORMS-TO "public.movie").@count <= 1
+).@count == extensionItems.@count
+AND SUBQUERY(extensionItems, $item,
+  SUBQUERY($item.attachments, $a,
+    (web URL as above) OR ... "public.plain-text" OR ... "public.image"
+    OR ... "com.adobe.pdf" OR ... "public.movie").@count >= 1
+).@count >= 1
+```
+
+Text: the old `NSExtensionActivationSupportsText` names no type. I first
+tried `public.text`, but `public.vcard` conforms to it, so contact cards
+would activate Penknife, which cannot read them; the rule uses
+`public.plain-text`, which is what `ShareSession` loads. A share of only
+rich text without a plain-text copy no longer activates Penknife (it could
+not be used before either). Limits are per extension item; tool
+`maxItems` still applies to the whole share.
+`ShareActivationRuleTests` loads the predicate from the repository's
+Info.plist and evaluates it against 22 shapes of share (links, Safari
+page, text, rich text, 1/10/11 photos, photos with caption, 1/20/21 PDFs,
+a Files PDF, 1/2 movies, contact, file URL only, nothing, two items).
+
+### Share selection
+
+`SharedItemClassifier.selection` order is now URL, image, text, PDF,
+movie (was URL, image, text). Every share holding a link, image or text is
+selected exactly as before, including "text plus movie uses text" (an
+existing test). Only PDF-only and movie-only shares, unsupported before,
+are new. `ShareSession` gained loading for PDFs (file, or data) and
+movies (file only); its classification and selection calls are unchanged.
+
+### Other changes
+
+- `ProgressReporter` (Phase 2) was renamed `EngineProgress`: Foundation in
+  the iOS 26 SDK declares a `ProgressReporter` type, which made the name
+  ambiguous in any file importing PDFKit.
+
+### Tests (PDFToolsTests, 30 test functions; core +2 files)
+
+Merge order and no staging leftovers; merge refuses one PDF and a
+damaged one; extraction order; delete/reorder; rotation 90/-90/450;
+normalization; A4 and Letter turned to match portrait/landscape images;
+fit-image size at 72 and 144 dpi; EXIF orientation 6; unreadable image
+skipped and named; PDF to images count and pixel size at 72/150/300 dpi;
+JPEG and rotated pages; 16 MP cap; compression shrinks an image-heavy PDF
+and keeps text; flattening removes text; job threshold; password
+detection, wrong password, unlocked merge; one damaged PDF in a
+compression batch fails alone; engine merge and images to PDF; engine
+refusals; cancellation leaves no images; descriptor; model import and
+removal; locked PDF unlock; damaged PDF marked; run publishes outputs;
+change during a run discards the result; page editor; a compression job
+through `JobRunner` end to end. Core: activation rule, selection order.
+UI test opens PDF Tools.

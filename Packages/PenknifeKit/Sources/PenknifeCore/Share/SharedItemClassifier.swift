@@ -42,12 +42,15 @@ public enum SharedItemClassifier {
     /// - Otherwise, if any attachment is an image, only the images are
     ///   used, so a caption shared with photos is ignored.
     /// - Otherwise, if any attachment is text, the text is used.
+    /// - Otherwise, if any attachment is a PDF, the PDFs are used.
+    /// - Otherwise, if any attachment is a movie, the movies are used.
     /// - Otherwise the share is unsupported and the result is `nil`.
     ///
-    /// PDFs, movies and unrecognized attachments are never selected, since
-    /// no tool accepts them yet.
+    /// PDFs and movies come last so that every share holding a link, an
+    /// image or text is selected exactly as before they were supported.
+    /// Unrecognized attachments are never selected.
     public static func selection(forAttachmentKinds kinds: [SharedItemKind?]) -> SharedItemSelection? {
-        for kind in [SharedItemKind.url, .image, .text] {
+        for kind in [SharedItemKind.url, .image, .text, .pdf, .movie] {
             let indices = kinds.indices.filter { kinds[$0] == kind }
             if !indices.isEmpty {
                 return SharedItemSelection(kind: kind, indices: indices)

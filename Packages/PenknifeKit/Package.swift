@@ -13,7 +13,7 @@ let package = Package(
     platforms: [.iOS(.v26)],
     products: [
         .library(name: "PenknifeCore", targets: ["PenknifeCore"]),
-        .library(name: "PenknifeTools", targets: ["PenknifeTools", "PenknifeUI", "PhotoMetadata", "LinkCleaner", "TextTools", "PasswordGenerator", "QRStudio", "PhotoPrivacy", "ImageTools", "ImageToolsUI", "ColorTools", "ColorToolsUI"]),
+        .library(name: "PenknifeTools", targets: ["PenknifeTools", "PenknifeUI", "PhotoMetadata", "LinkCleaner", "TextTools", "PasswordGenerator", "QRStudio", "PhotoPrivacy", "ImageTools", "ImageToolsUI", "ColorTools", "ColorToolsUI", "PDFTools", "PDFToolsUI"]),
     ],
     targets: [
         .target(
@@ -97,9 +97,23 @@ let package = Package(
             path: "Sources/Tools/ColorToolsUI",
             swiftSettings: swiftSettings
         ),
+        // The PDF Tools engine: PDFKit, Core Graphics and ImageIO, no
+        // SwiftUI. Its screens are in PDFToolsUI.
+        .target(
+            name: "PDFTools",
+            dependencies: ["PenknifeCore"],
+            path: "Sources/Tools/PDFTools",
+            swiftSettings: swiftSettings
+        ),
+        .target(
+            name: "PDFToolsUI",
+            dependencies: ["PenknifeCore", "PenknifeUI", "PDFTools"],
+            path: "Sources/Tools/PDFToolsUI",
+            swiftSettings: swiftSettings
+        ),
         .target(
             name: "PenknifeTools",
-            dependencies: ["PenknifeCore", "LinkCleaner", "TextTools", "PasswordGenerator", "QRStudio", "PhotoPrivacy", "ImageTools", "ColorTools"],
+            dependencies: ["PenknifeCore", "LinkCleaner", "TextTools", "PasswordGenerator", "QRStudio", "PhotoPrivacy", "ImageTools", "ColorTools", "PDFTools"],
             path: "Sources/PenknifeTools",
             swiftSettings: swiftSettings
         ),
@@ -150,6 +164,12 @@ let package = Package(
             name: "ColorToolsTests",
             dependencies: ["ColorTools", "ColorToolsUI", "PenknifeTools", "PenknifeCore"],
             path: "Tests/ColorToolsTests",
+            swiftSettings: swiftSettings
+        ),
+        .testTarget(
+            name: "PDFToolsTests",
+            dependencies: ["PDFTools", "PDFToolsUI", "PenknifeTools", "PenknifeCore"],
+            path: "Tests/PDFToolsTests",
             swiftSettings: swiftSettings
         ),
         .testTarget(

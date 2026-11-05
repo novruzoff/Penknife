@@ -33,6 +33,7 @@ final class JobsModel {
     let runner: JobRunner?
     private let registry: ToolRegistry
     @ObservationIgnored private var execution: JobExecution?
+    @ObservationIgnored private var queueObserver: (any NSObjectProtocol)?
 
     init(store: FileJobStore?, registry: ToolRegistry, storeProblem: String? = nil) {
         self.store = store
@@ -82,9 +83,12 @@ final class JobsModel {
     // MARK: - Lifecycle
 
     /// Called at launch: removes finished jobs older than a week and starts
-    /// following the runner.
+    /// following the runner and jobs queued by tool screens.
     func start() async {
         guard let store, let runner else { return }
+        queueObserver = NotificationCenter.default.addObserver(forName: JobQueueSignal.name, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in await self?.activate() }
+        }
         await runner.setObserver { [weak self] id, job in
             Task { @MainActor in self?.apply(id, job) }
         }
