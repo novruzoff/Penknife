@@ -17,6 +17,9 @@ struct AppDependencies {
     /// Observable access to the settings shared with the Share Extension.
     let settings: ObservableSettings
 
+    /// The heavy jobs handed off from the Share Extension.
+    let jobs: JobsModel
+
     /// Builds the dependencies used by the running app.
     ///
     /// A missing App Group or a duplicate tool ID means the project is
@@ -46,7 +49,8 @@ struct AppDependencies {
 
         return AppDependencies(
             registry: registry,
-            settings: ObservableSettings(store: store)
+            settings: ObservableSettings(store: store),
+            jobs: JobsModel.live(registry: registry)
         )
     }
 }
@@ -76,6 +80,7 @@ extension View {
         self
             .environment(\.toolRegistry, dependencies.registry)
             .environment(dependencies.settings)
+            .environment(dependencies.jobs)
     }
 }
 
@@ -93,7 +98,8 @@ extension AppDependencies {
         }
         return AppDependencies(
             registry: .empty,
-            settings: ObservableSettings(store: SettingsStore(defaults: defaults))
+            settings: ObservableSettings(store: SettingsStore(defaults: defaults)),
+            jobs: JobsModel(store: nil, registry: .empty)
         )
     }
 
@@ -111,7 +117,7 @@ extension AppDependencies {
         } catch {
             fatalError("Sample preview tools failed to register: \(error)")
         }
-        return AppDependencies(registry: registry, settings: preview.settings)
+        return AppDependencies(registry: registry, settings: preview.settings, jobs: preview.jobs)
     }
 }
 

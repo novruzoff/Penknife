@@ -136,3 +136,39 @@ func blockedAccessSavesNothingAndExplains(status: PHAuthorizationStatus, problem
     #expect(saver.summary == nil)
     #expect(saver.accessProblem == nil)
 }
+
+// MARK: - Videos (Jobs tab)
+
+private let videos = (1...2).map { URL(filePath: "/tmp/Clip \($0)-compressed.mp4") }
+
+@MainActor
+@Test func videosAreSavedAndCountedAsVideos() async {
+    let library = FakePhotoLibrary(status: .authorized)
+    let saver = PhotoLibrarySaver(library: library)
+
+    await saver.save([videos[0]])
+    #expect(library.added == [videos[0]])
+    #expect(saver.summary?.message == "Saved 1 video to Photos.")
+
+    library.failingFiles = [videos[1]]
+    await saver.save(videos)
+    #expect(saver.summary?.message == "Saved 1 of 2 videos. 1 could not be saved.")
+}
+
+@MainActor
+@Test func aMixOfPhotosAndVideosIsCountedAsItems() async {
+    let saver = PhotoLibrarySaver(library: FakePhotoLibrary(status: .authorized))
+    await saver.save([files[0], videos[0]])
+    #expect(saver.summary == .init(saved: 2, failed: 0, media: .items))
+    #expect(saver.summary?.message == "Saved 2 items to Photos.")
+}
+
+@Test(arguments: [
+    ("Clip.mp4", true, true), ("Clip.MOV", true, true), ("Photo.heic", false, true),
+    ("Photo.jpg", false, true), ("Document.pdf", false, false), ("Notes.txt", false, false),
+])
+func onlyPhotosAndVideosCanBeSaved(name: String, isVideo: Bool, canSave: Bool) {
+    let url = URL(filePath: "/tmp/\(name)")
+    #expect(PhotoLibrarySaver.isVideo(url) == isVideo)
+    #expect(PhotoLibrarySaver.canSave(url) == canSave)
+}

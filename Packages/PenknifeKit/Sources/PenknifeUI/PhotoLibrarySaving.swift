@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import Photos
+import UniformTypeIdentifiers
 
 /// Adds files to the photo library. The real one is ``SystemPhotoLibrary``;
 /// tests pass a fake so no permission prompt or library is involved.
@@ -13,7 +14,8 @@ protocol PhotoLibraryWriting {
     /// has not decided yet, and returns the resulting status.
     func requestAuthorization() async -> PHAuthorizationStatus
 
-    /// Adds the image file at `url` to the library as a new photo.
+    /// Adds the image or video file at `url` to the library as a new
+    /// photo or video.
     func addPhoto(at url: URL) async throws
 }
 
@@ -34,15 +36,17 @@ struct SystemPhotoLibrary: PhotoLibraryWriting {
         // The file's bytes are added as they are, so the photo keeps the
         // cleaned copy's metadata exactly. Photos copies the file; the
         // copy in the work directory stays in place until it is deleted.
+        let resource: PHAssetResourceType = PhotoLibrarySaver.isVideo(url) ? .video : .photo
         try await PHPhotoLibrary.shared().performChanges {
-            PHAssetCreationRequest.forAsset().addResource(with: .photo, fileURL: url, options: nil)
+            PHAssetCreationRequest.forAsset().addResource(with: resource, fileURL: url, options: nil)
         }
     }
 }
 
-/// Saves files, such as cleaned or converted copies, to the photo library
-/// and keeps what happened to each one. Used by the in-app screens of
-/// Photo Privacy and Image Tools; never by the share extension.
+/// Saves files, such as cleaned or converted copies and compressed videos,
+/// to the photo library and keeps what happened to each one. Used by the
+/// in-app screens of Photo Privacy and Image Tools and by the Jobs tab;
+/// never by the share extension.
 ///
 /// Every file is saved on its own, so one failure never hides the others:
 /// the outcome of each file and a summary of the whole save are kept
@@ -79,14 +83,63 @@ public final class PhotoLibrarySaver {
         }
     }
 
+    /// What a save held, for its wording.
+    public enum Media: Equatable, Sendable {
+        case photos
+        case videos
+        /// Photos and videos together.
+        case items
+    }
+
     /// The counts of the last save.
     public struct Summary: Equatable, Sendable {
         public let saved: Int
         public let failed: Int
+        public let media: Media
+
+        public init(saved: Int, failed: Int, media: Media = .photos) {
+            self.saved = saved
+            self.failed = failed
+            self.media = media
+        }
 
         /// One line for the screen, e.g. "Saved 2 of 3 photos. 1 could
         /// not be saved."
         public var message: String {
+            switch media {
+            case .photos: photoMessage
+            case .videos: videoMessage
+            case .items: itemMessage
+            }
+        }
+
+        private var videoMessage: String {
+            if failed == 0 {
+                return saved == 1
+                    ? String(localized: "Saved 1 video to Photos.")
+                    : String(localized: "Saved \(saved) videos to Photos.")
+            }
+            if saved == 0 {
+                return failed == 1
+                    ? String(localized: "The video could not be saved.")
+                    : String(localized: "None of the \(failed) videos could be saved.")
+            }
+            let total = saved + failed
+            return String(localized: "Saved \(saved) of \(total) videos. \(failed) could not be saved.")
+        }
+
+        private var itemMessage: String {
+            if failed == 0 {
+                return String(localized: "Saved \(saved) items to Photos.")
+            }
+            if saved == 0 {
+                return String(localized: "None of the \(failed) items could be saved.")
+            }
+            let total = saved + failed
+            return String(localized: "Saved \(saved) of \(total) items. \(failed) could not be saved.")
+        }
+
+        private var photoMessage: String {
             if failed == 0 {
                 return saved == 1
                     ? String(localized: "Saved 1 photo to Photos.")
@@ -175,7 +228,25 @@ public final class PhotoLibrarySaver {
                 outcomes[file] = .failed(message: error.localizedDescription)
             }
         }
-        summary = Summary(saved: saved, failed: files.count - saved)
+        summary = Summary(saved: saved, failed: files.count - saved, media: Self.media(of: files))
+    }
+
+    /// Whether `url` names a video file, by its extension.
+    nonisolated static func isVideo(_ url: URL) -> Bool {
+        UTType(filenameExtension: url.pathExtension)?.conforms(to: .movie) ?? false
+    }
+
+    /// Whether `url` is a photo or video that Photos can take.
+    public nonisolated static func canSave(_ url: URL) -> Bool {
+        guard let type = UTType(filenameExtension: url.pathExtension) else { return false }
+        return type.conforms(to: .image) || type.conforms(to: .movie)
+    }
+
+    /// The wording for a save of `files`.
+    nonisolated static func media(of files: [URL]) -> Media {
+        let videos = files.filter(isVideo).count
+        if videos == 0 { return .photos }
+        return videos == files.count ? .videos : .items
     }
 
     /// Forgets the last save, e.g. when the cleaned copies are replaced

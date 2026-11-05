@@ -16,8 +16,8 @@ these are tool notices, not compiler warnings, and are Phase 7's subject.
 
 | Phase | Status | Commit |
 |---|---|---|
-| 1 Small fixes | done | see below |
-| 2 Jobs | pending | |
+| 1 Small fixes | done | efc41f9 |
+| 2 Jobs | done | see Phase 3 entry |
 | 3 Color Picker | pending | |
 | 4 PDF Tools | pending | |
 | 5 Network Tools | pending | |
@@ -29,9 +29,9 @@ these are tool notices, not compiler warnings, and are Phase 7's subject.
 
 ## Phase 1: Small fixes
 
-Commit: `fix: harden empty-file handling and share-sheet image decoding`
-(hash recorded in the Phase 2 entry, since a commit cannot contain its own
-hash).
+Commit: `fix: harden empty-file handling and share-sheet image decoding`,
+efc41f9. (Each phase's hash is filled in by the next phase's commit, since
+a commit cannot contain its own hash.)
 
 ### a) Empty and unreadable files
 
@@ -122,3 +122,113 @@ the Simulator) while 24 MP stays at 1/2. Measure with Instruments
   use `LOCALIZATION_PREFERS_STRING_CATALOGS` and package strings use
   `String(localized:)`. Catalogs are added in Phase 8 (or earlier per
   target when a phase adds many strings).
+
+---
+
+## Phase 2: Heavy job system and Jobs tab
+
+Commit: `feat(jobs): add background job store, share handoff and Jobs tab`.
+
+### Built
+
+- `PenknifeCore/Jobs/Job.swift`: `Job` (id, tool ID, `createdAt`, state
+  pending/running/done/failed/cancelled, progress, options, input and
+  output files with name, type, size and input kind, error summary,
+  `finishedAt`; Codable, Sendable, `schemaVersion` 1). `JobLink` builds and
+  parses `penknife://job/<uuid>`.
+- `FileJobStore` (actor) in the App Group container's `Jobs/` folder: one
+  folder per job with `job.json`, `inputs/`, `outputs/`. A new job is built
+  in `.staging/` and renamed into place, so the app never sees a half-copied
+  job; `job.json` is written with `.atomic`. Folders use
+  `completeUntilFirstUserAuthentication` and are excluded from backup.
+  A missing, damaged or newer-schema `job.json` moves the folder to
+  `.unreadable/` and it is reported in the listing (deletable from the
+  Jobs tab); it never crashes or stops other jobs.
+- Purge (`FileJobStore.purge()`, called at launch): finished jobs whose
+  `finishedAt` is more than 7 days ago, and staging folders older than a
+  day (their names carry the creation second, as `WorkDirectory` does).
+  Pending and running jobs are never purged. Times come only from
+  `job.json` and directory names, so no file-timestamp API is used and
+  no required-reason entry was added.
+- `JobRunner` (actor): runs pending jobs oldest first, one at a time.
+  The engine writes into a `run-<uuid>` folder inside the job; on success
+  its files move to `outputs/`, on failure or cancel the run folder is
+  deleted (no partial outputs). Progress arrives through the new optional
+  `ToolContext.progress` (`ProgressReporter`, clamped 0...1) and is saved in
+  1% steps. `cancel` (user: cancelled), `interrupt` (system expiry: back to
+  pending), `retry` (failed/cancelled to pending), `delete` (stops it
+  first), `recoverInterrupted` (a job saved as running by a terminated app
+  goes back to pending). Text and link outputs are written to a `.txt`.
+- `JobHandoff` + `JobNotifying`/`SystemJobNotifier`: the extension copies
+  the inputs into a pending job, asks for notification permission only
+  while it is undetermined (i.e. at the first handoff), and posts "Ready to
+  finish in Penknife" with the job link in `userInfo`. Denied, unavailable
+  or a failed post gives "Open Penknife to finish".
+- Share extension: `ShareSession.handOff(_:inputs:options:)` (new handoff
+  path only; classification and selection untouched) and
+  `JobHandoffView`, shown instead of a tool screen when the tool's share
+  weight is `.heavy` (decided in `ShareRootView`).
+- App: `Penknife/Info.plist` (merged with the generated plist, excluded
+  from the synchronized group like the extension's) registers the
+  `penknife` URL scheme and `BGTaskSchedulerPermittedIdentifiers`
+  `$(PRODUCT_BUNDLE_IDENTIFIER).jobs.*`. `AppDelegate` is the notification
+  center delegate (set in `didFinishLaunching`, as UNUserNotificationCenter.h
+  requires) and forwards the link; `.onOpenURL` handles typed links. Both
+  switch to the Jobs tab and push the job.
+- Jobs tab: list (tool, input name, state, progress, size, age),
+  unreadable section, `ContentUnavailableView` when empty; detail with
+  Share, Save to Files (`ExportedFile`, new in PenknifeUI), Save to Photos
+  (add-only shared saver, only when every output is a photo or video),
+  Cancel, Retry, Delete with confirmation. `JobsModel` refreshes on every
+  activation and follows the runner.
+- `PhotoLibrarySaver` now adds videos as `.video` resources and words its
+  summary for photos, videos or items. The add-only usage text changed to
+  "Penknife adds the photos and videos you choose to save. It cannot see
+  the rest of your photo library." (app and extension).
+
+### Running strategy (decision)
+
+`BGContinuedProcessingTask`, iOS 26, BackgroundTasks. Cited from the
+iOS 27.2 SDK: `BGTaskRequest.h` (`BGContinuedProcessingTaskRequest`,
+`initWithIdentifier:title:subtitle:` "on behalf of the currently
+foregrounded app", wildcard identifier `<MainBundle>.<SemanticContext>.*`,
+`SubmissionStrategy.fail/.queue`, GPU needs the
+`com.apple.developer.background-tasks.continued-processing.gpu`
+entitlement), `BGTask.h` (`BGContinuedProcessingTask` must report progress
+through `NSProgressReporting`; may be expired), `BGTaskScheduler.h`
+(continued-processing registrations are exempt from the at-launch rule;
+registering an identifier twice ends the app; `Unavailable` on the
+Simulator; `submitTaskRequest(_:)` async is iOS 27, `submit(_:)` deprecated
+from iOS 27). Apple documentation (Xcode documentation search) requires a
+`UIBackgroundModes` entry only for app refresh (`fetch`) and processing
+tasks, so none was added.
+
+It fits: a handoff is user-initiated work. The app submits a request with
+a fresh identifier and `.fail` strategy whenever it becomes active with
+pending jobs (`JobExecution`); its progress mirrors the running job.
+Expiry interrupts the job back to pending. When the system refuses (always
+on the Simulator; or background work off, or the system busy), the queue
+runs while the app is active and resumes at the next activation. GPU is
+not requested (no entitlement). The extension cannot use it: the request
+belongs to the foreground app, which is the host app during a share.
+
+### Tests
+
+`JobTests` (26 cases with `FakeHeavyEngine`, `Gate`, `TestClock`,
+`FakeNotifier`, no sleeps): handoff copies and notifies; permission asked
+once; denied and failed post say open the app; failed copy leaves no job;
+unique input names; persistence across store re-open; newest-first;
+run with progress and outputs; one at a time, oldest first; cancel deletes
+partial output; cancel pending; failure then retry; missing tool; system
+interrupt back to pending; terminated-app recovery; delete while running;
+7-day purge; staging purge; damaged, newer-schema and missing `job.json`;
+job links; text outputs; progress clamping. `PhotoLibrarySaverTests`:
+video and mixed wording, which files can go to Photos. App tests:
+`JobsModelTests` (link routing, store read). UI test: Jobs tab opens.
+
+### Notes
+
+- `ToolContext` gained `progress` with a default, so existing callers and
+  engines are unchanged.
+- Not testable on the Simulator: the continued processing task itself, the
+  notification prompt and tap. They are on the device checklist.

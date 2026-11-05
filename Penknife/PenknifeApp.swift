@@ -10,6 +10,9 @@ import PenknifeCore
 
 @main
 struct PenknifeApp: App {
+    /// Receives taps on job notifications.
+    @UIApplicationDelegateAdaptor private var appDelegate: AppDelegate
+
     /// Tracks foreground/background transitions for the app's scenes.
     @Environment(\.scenePhase) private var scenePhase
 
@@ -35,12 +38,24 @@ struct PenknifeApp: App {
         WindowGroup {
             RootView()
                 .appDependencies(dependencies)
+                // penknife://job/<id>, e.g. from the job notification.
+                .onOpenURL { url in
+                    dependencies.jobs.open(url)
+                }
+                .task {
+                    appDelegate.openLink = { [jobs = dependencies.jobs] url in jobs.open(url) }
+                    // Removes finished jobs older than 7 days.
+                    await dependencies.jobs.start()
+                    await dependencies.jobs.activate()
+                }
         }
         .onChange(of: scenePhase) { _, newPhase in
             // The Share Extension runs in another process and may have
-            // changed shared settings while the app was in the background.
+            // changed shared settings, or handed off jobs, while the app
+            // was in the background.
             if newPhase == .active {
                 dependencies.settings.reload()
+                Task { await dependencies.jobs.activate() }
             }
         }
     }

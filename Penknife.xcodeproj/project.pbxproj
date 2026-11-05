@@ -65,11 +65,21 @@
 			);
 			target = CD30C6B23074A70400439932 /* ShareExtension */;
 		};
+		CD30C6C43074A70400439932 /* Exceptions for "Penknife" folder in "Penknife" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = CD30C6863074A6A000439932 /* Penknife */;
+		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		CD30C6893074A6A000439932 /* Penknife */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				CD30C6C43074A70400439932 /* Exceptions for "Penknife" folder in "Penknife" target */,
+			);
 			path = Penknife;
 			sourceTree = "<group>";
 		};
@@ -492,10 +502,11 @@
 				DEVELOPMENT_TEAM = 4NT8W2GHDN;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Penknife/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Penknife;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Penknife uses the camera to scan QR codes. Images never leave your device.";
-				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Penknife saves cleaned copies of your photos. It cannot see the rest of your photo library.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Penknife adds the photos and videos you choose to save. It cannot see the rest of your photo library.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -534,10 +545,11 @@
 				DEVELOPMENT_TEAM = 4NT8W2GHDN;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Penknife/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Penknife;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Penknife uses the camera to scan QR codes. Images never leave your device.";
-				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Penknife saves cleaned copies of your photos. It cannot see the rest of your photo library.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Penknife adds the photos and videos you choose to save. It cannot see the rest of your photo library.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -660,7 +672,7 @@
 				INFOPLIST_FILE = ShareExtension/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Penknife;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
-				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Penknife saves cleaned copies of your photos. It cannot see the rest of your photo library.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Penknife adds the photos and videos you choose to save. It cannot see the rest of your photo library.";
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -695,7 +707,7 @@
 				INFOPLIST_FILE = ShareExtension/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Penknife;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
-				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Penknife saves cleaned copies of your photos. It cannot see the rest of your photo library.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Penknife adds the photos and videos you choose to save. It cannot see the rest of your photo library.";
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",

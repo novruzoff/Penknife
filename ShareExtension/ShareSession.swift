@@ -128,6 +128,47 @@ final class ShareSession {
         return inputs
     }
 
+    // MARK: - Handoff
+
+    /// Hands heavy work to the app: copies `inputs` into a pending job in
+    /// the App Group and posts the "Ready to finish in Penknife"
+    /// notification, asking for permission only at the first handoff.
+    ///
+    /// Used for tools whose share weight is ``ToolWeight/heavy``. It does
+    /// not change which items were selected or how they were classified.
+    func handOff(_ tool: ToolDescriptor, inputs: [ToolInput], options: ToolOptions = .empty) async throws -> JobHandoff.Outcome {
+        let sources = try inputs.enumerated().map { position, input in
+            try jobSource(for: input, position: position)
+        }
+        return try await JobHandoff.handOff(
+            toolID: tool.id,
+            toolTitle: String(localized: tool.title),
+            options: options,
+            inputs: sources,
+            store: try FileJobStore.appGroup(),
+            notifier: SystemJobNotifier()
+        )
+    }
+
+    /// The file a job copies for `input`. Files are used as they are;
+    /// text and links are written to a text file first.
+    private func jobSource(for input: ToolInput, position: Int) throws -> JobInputSource {
+        switch input {
+        case .imageFile(let url), .pdfFile(let url), .movieFile(let url):
+            return JobInputSource(url: url, kind: input.kind)
+        case .text(let text):
+            return JobInputSource(url: try writeText(text, position: position), kind: .text)
+        case .url(let url):
+            return JobInputSource(url: try writeText(url.absoluteString, position: position), kind: .url)
+        }
+    }
+
+    private func writeText(_ text: String, position: Int) throws -> URL {
+        let file = try makeWorkDirectory().url.appending(path: "Shared-\(position + 1).txt")
+        try text.write(to: file, atomically: true, encoding: .utf8)
+        return file
+    }
+
     /// Returns this share's work directory, creating it on first use.
     private func makeWorkDirectory() throws -> WorkDirectory {
         if let workDirectory { return workDirectory }

@@ -28,8 +28,8 @@ struct ShareRootView: View {
                     }
                 }
                 .navigationDestination(for: ToolID.self) { id in
-                    if case .ready(let inputs, _) = session.state {
-                        ShareScreenFactory.screen(for: id, inputs: inputs, workParent: session.workDirectory?.url, onDone: onDone)
+                    if case .ready(let inputs, let tools) = session.state, let tool = tools.first(where: { $0.id == id }) {
+                        screen(for: tool, inputs: inputs)
                     }
                 }
         }
@@ -51,12 +51,23 @@ struct ShareRootView: View {
                 description: Text(message)
             )
         case .ready(let inputs, let tools) where tools.count == 1:
-            ShareScreenFactory.screen(for: tools[0].id, inputs: inputs, workParent: session.workDirectory?.url, onDone: onDone)
+            screen(for: tools[0], inputs: inputs)
         case .ready(_, let tools):
             List(tools) { tool in
                 ShareToolRow(tool: tool)
             }
             .navigationTitle("Penknife")
+        }
+    }
+
+    /// The tool's share screen, or the handoff screen for heavy tools,
+    /// whose work does not fit in the share sheet.
+    @ViewBuilder
+    private func screen(for tool: ToolDescriptor, inputs: [ToolInput]) -> some View {
+        if tool.share?.weight == .heavy {
+            JobHandoffView(session: session, tool: tool, inputs: inputs, onDone: onDone)
+        } else {
+            ShareScreenFactory.screen(for: tool.id, inputs: inputs, workParent: session.workDirectory?.url, onDone: onDone)
         }
     }
 

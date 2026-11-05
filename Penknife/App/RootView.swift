@@ -18,6 +18,8 @@ struct RootView: View {
     /// The currently selected tab; the app opens on Tools.
     @State private var selection: AppTab = .tools
 
+    @Environment(JobsModel.self) private var jobs
+
     var body: some View {
         TabView(selection: $selection) {
             // Browse all tools grouped by category.
@@ -27,11 +29,9 @@ struct RootView: View {
                 }
             }
 
-            // Large shared files processed in the background.
+            // Heavy work handed off from the share sheet.
             Tab("Jobs", systemImage: "tray", value: .jobs) {
-                NavigationStack {
-                    JobsView()
-                }
+                JobsTab()
             }
 
             // Privacy statement and app information.
@@ -47,6 +47,25 @@ struct RootView: View {
                     ToolSearchView()
                 }
             }
+        }
+        // A job link switches to the Jobs tab, which shows the job.
+        .onChange(of: jobs.openRequest) { _, request in
+            guard request != nil else { return }
+            selection = .jobs
+            jobs.openRequest = nil
+        }
+    }
+}
+
+/// The Jobs tab's stack, bound to the model's path so a job link can
+/// push the job.
+private struct JobsTab: View {
+    @Environment(JobsModel.self) private var jobs
+
+    var body: some View {
+        @Bindable var jobs = jobs
+        NavigationStack(path: $jobs.path) {
+            JobsView()
         }
     }
 }

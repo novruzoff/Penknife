@@ -25,6 +25,10 @@ final class PenknifeUITests: XCTestCase {
         XCTAssertTrue(tabBar.buttons["Jobs"].exists)
         XCTAssertTrue(tabBar.buttons["Settings"].exists)
 
+        // The Jobs tab opens; with nothing handed off it explains itself.
+        tabBar.buttons["Jobs"].tap()
+        XCTAssertTrue(app.navigationBars["Jobs"].waitForExistence(timeout: 5))
+
         // Selecting Settings shows its navigation bar.
         tabBar.buttons["Settings"].tap()
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
