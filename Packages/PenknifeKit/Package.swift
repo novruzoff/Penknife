@@ -13,12 +13,20 @@ let package = Package(
     platforms: [.iOS(.v26)],
     products: [
         .library(name: "PenknifeCore", targets: ["PenknifeCore"]),
-        .library(name: "PenknifeTools", targets: ["PenknifeTools", "PenknifeUI", "PhotoMetadata", "LinkCleaner", "TextTools", "PasswordGenerator", "QRStudio", "PhotoPrivacy", "ImageTools", "ImageToolsUI", "ColorTools", "ColorToolsUI", "PDFTools", "PDFToolsUI", "NetworkTools", "NetworkToolsUI", "VideoCompressor", "VideoCompressorUI"]),
+        .library(name: "PenknifeTools", targets: ["PenknifeTools", "PenknifeUI", "PenknifeIntents", "PhotoMetadata", "LinkCleaner", "TextTools", "PasswordGenerator", "QRStudio", "PhotoPrivacy", "ImageTools", "ImageToolsUI", "ColorTools", "ColorToolsUI", "PDFTools", "PDFToolsUI", "NetworkTools", "NetworkToolsUI", "VideoCompressor", "VideoCompressorUI"]),
     ],
     targets: [
         .target(
             name: "PenknifeCore",
             path: "Sources/PenknifeCore",
+            swiftSettings: swiftSettings
+        ),
+        // Shared support for App Intents: test-replaceable settings, work
+        // folders and job store, and files in and out.
+        .target(
+            name: "PenknifeIntents",
+            dependencies: ["PenknifeCore"],
+            path: "Sources/PenknifeIntents",
             swiftSettings: swiftSettings
         ),
         .target(
@@ -37,19 +45,19 @@ let package = Package(
         ),
         .target(
             name: "LinkCleaner",
-            dependencies: ["PenknifeCore", "PenknifeUI"],
+            dependencies: ["PenknifeCore", "PenknifeUI", "PenknifeIntents"],
             path: "Sources/Tools/LinkCleaner",
             swiftSettings: swiftSettings
         ),
         .target(
             name: "TextTools",
-            dependencies: ["PenknifeCore", "PenknifeUI"],
+            dependencies: ["PenknifeCore", "PenknifeUI", "PenknifeIntents"],
             path: "Sources/Tools/TextTools",
             swiftSettings: swiftSettings
         ),
         .target(
             name: "PasswordGenerator",
-            dependencies: ["PenknifeCore", "PenknifeUI"],
+            dependencies: ["PenknifeCore", "PenknifeUI", "PenknifeIntents"],
             path: "Sources/Tools/PasswordGenerator",
             exclude: ["Resources/WORDLIST_SOURCE.md"],
             resources: [.copy("Resources/eff_large_wordlist.txt")],
@@ -57,13 +65,13 @@ let package = Package(
         ),
         .target(
             name: "QRStudio",
-            dependencies: ["PenknifeCore", "PenknifeUI"],
+            dependencies: ["PenknifeCore", "PenknifeUI", "PenknifeIntents"],
             path: "Sources/Tools/QRStudio",
             swiftSettings: swiftSettings
         ),
         .target(
             name: "PhotoPrivacy",
-            dependencies: ["PenknifeCore", "PenknifeUI", "PhotoMetadata"],
+            dependencies: ["PenknifeCore", "PenknifeUI", "PhotoMetadata", "PenknifeIntents"],
             path: "Sources/Tools/PhotoPrivacy",
             swiftSettings: swiftSettings
         ),
@@ -71,7 +79,7 @@ let package = Package(
         // UTType only. Its screens are in ImageToolsUI.
         .target(
             name: "ImageTools",
-            dependencies: ["PenknifeCore", "PhotoMetadata"],
+            dependencies: ["PenknifeCore", "PhotoMetadata", "PenknifeIntents"],
             path: "Sources/Tools/ImageTools",
             swiftSettings: swiftSettings
         ),
@@ -87,7 +95,7 @@ let package = Package(
         // named ColorPicker, which would clash with SwiftUI's view.)
         .target(
             name: "ColorTools",
-            dependencies: ["PenknifeCore"],
+            dependencies: ["PenknifeCore", "PenknifeIntents"],
             path: "Sources/Tools/ColorTools",
             swiftSettings: swiftSettings
         ),
@@ -101,7 +109,7 @@ let package = Package(
         // SwiftUI. Its screens are in PDFToolsUI.
         .target(
             name: "PDFTools",
-            dependencies: ["PenknifeCore"],
+            dependencies: ["PenknifeCore", "PenknifeIntents"],
             path: "Sources/Tools/PDFTools",
             swiftSettings: swiftSettings
         ),
@@ -115,7 +123,7 @@ let package = Package(
         // dnssd, no SwiftUI. Its screens are in NetworkToolsUI.
         .target(
             name: "NetworkTools",
-            dependencies: ["PenknifeCore"],
+            dependencies: ["PenknifeCore", "PenknifeIntents"],
             path: "Sources/Tools/NetworkTools",
             swiftSettings: swiftSettings
         ),
@@ -130,7 +138,7 @@ let package = Package(
         // VideoCompressorUI.
         .target(
             name: "VideoCompressor",
-            dependencies: ["PenknifeCore"],
+            dependencies: ["PenknifeCore", "PenknifeIntents"],
             path: "Sources/Tools/VideoCompressor",
             swiftSettings: swiftSettings
         ),
@@ -154,20 +162,20 @@ let package = Package(
         ),
         .testTarget(
             name: "LinkCleanerTests",
-            dependencies: ["LinkCleaner", "PenknifeTools", "PenknifeCore"],
+            dependencies: ["LinkCleaner", "PenknifeTools", "PenknifeCore", "PenknifeIntents"],
             path: "Tests/LinkCleanerTests",
             swiftSettings: swiftSettings
         ),
         .testTarget(
             name: "TextToolsTests",
-            dependencies: ["TextTools", "PenknifeTools", "PenknifeCore"],
+            dependencies: ["TextTools", "PenknifeTools", "PenknifeCore", "PenknifeIntents"],
             path: "Tests/TextToolsTests",
             swiftSettings: swiftSettings
         ),
         .testTarget(
             name: "PasswordGeneratorTests",
             // PenknifeUI for the sensitive copy expiry the footer is built from.
-            dependencies: ["PasswordGenerator", "PenknifeTools", "PenknifeCore", "PenknifeUI"],
+            dependencies: ["PasswordGenerator", "PenknifeTools", "PenknifeCore", "PenknifeUI", "PenknifeIntents"],
             path: "Tests/PasswordGeneratorTests",
             swiftSettings: swiftSettings
         ),
@@ -179,37 +187,37 @@ let package = Package(
         ),
         .testTarget(
             name: "QRStudioTests",
-            dependencies: ["QRStudio", "PenknifeTools", "PenknifeCore"],
+            dependencies: ["QRStudio", "PenknifeTools", "PenknifeCore", "PenknifeIntents"],
             path: "Tests/QRStudioTests",
             swiftSettings: swiftSettings
         ),
         .testTarget(
             name: "ImageToolsTests",
-            dependencies: ["ImageTools", "ImageToolsUI", "PhotoMetadata", "PenknifeTools", "PenknifeCore"],
+            dependencies: ["ImageTools", "ImageToolsUI", "PhotoMetadata", "PenknifeTools", "PenknifeCore", "PenknifeIntents"],
             path: "Tests/ImageToolsTests",
             swiftSettings: swiftSettings
         ),
         .testTarget(
             name: "ColorToolsTests",
-            dependencies: ["ColorTools", "ColorToolsUI", "PenknifeTools", "PenknifeCore"],
+            dependencies: ["ColorTools", "ColorToolsUI", "PenknifeTools", "PenknifeCore", "PenknifeIntents"],
             path: "Tests/ColorToolsTests",
             swiftSettings: swiftSettings
         ),
         .testTarget(
             name: "PDFToolsTests",
-            dependencies: ["PDFTools", "PDFToolsUI", "PenknifeTools", "PenknifeCore"],
+            dependencies: ["PDFTools", "PDFToolsUI", "PenknifeTools", "PenknifeCore", "PenknifeIntents"],
             path: "Tests/PDFToolsTests",
             swiftSettings: swiftSettings
         ),
         .testTarget(
             name: "NetworkToolsTests",
-            dependencies: ["NetworkTools", "NetworkToolsUI", "PenknifeTools", "PenknifeCore"],
+            dependencies: ["NetworkTools", "NetworkToolsUI", "PenknifeTools", "PenknifeCore", "PenknifeIntents"],
             path: "Tests/NetworkToolsTests",
             swiftSettings: swiftSettings
         ),
         .testTarget(
             name: "VideoCompressorTests",
-            dependencies: ["VideoCompressor", "VideoCompressorUI", "PenknifeTools", "PenknifeCore"],
+            dependencies: ["VideoCompressor", "VideoCompressorUI", "PenknifeTools", "PenknifeCore", "PenknifeIntents"],
             path: "Tests/VideoCompressorTests",
             swiftSettings: swiftSettings
         ),
@@ -217,7 +225,7 @@ let package = Package(
             name: "PhotoPrivacyTests",
             // PhotoMetadata and PenknifeUI hold code these tests cover that
             // moved out of PhotoPrivacy unchanged.
-            dependencies: ["PhotoPrivacy", "PhotoMetadata", "PenknifeUI", "PenknifeTools", "PenknifeCore"],
+            dependencies: ["PhotoPrivacy", "PhotoMetadata", "PenknifeUI", "PenknifeTools", "PenknifeCore", "PenknifeIntents"],
             path: "Tests/PhotoPrivacyTests",
             swiftSettings: swiftSettings
         ),

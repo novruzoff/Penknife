@@ -232,3 +232,29 @@ func outputSizesFitNeverUpscaleAndAreEven(source: CGSize, resolution: VideoOptio
         #expect(!FileManager.default.fileExists(atPath: copy.path(percentEncoded: false)))
     }
 }
+
+// MARK: - Intent
+
+import AppIntents
+import PenknifeIntents
+
+/// The intent's work, as `perform()` runs it on iOS 26. On iOS 27
+/// `perform()` wraps the same work in `performBackgroundTask`, which needs
+/// the App Intents runtime, so the work is run directly here.
+@Test func theCompressVideoIntentRunsAJobAndReturnsTheMovie() async throws {
+    try await withFolder { folder in
+        let source = try await VideoFixture.write(width: 640, height: 360, frames: 6, in: folder)
+        let store = FileJobStore(root: folder.appending(path: "Jobs", directoryHint: .isDirectory))
+        let file = try await IntentEnvironment.$jobStore.withValue(store) {
+            try await IntentEnvironment.$workParent.withValue(folder.appending(path: "Work")) {
+                let intent = CompressVideoIntent(video: IntentFile(fileURL: source, filename: "Clip.mov"), quality: .small)
+                return try await intent.prepare()()
+            }
+        }
+        #expect(file.filename == "Clip-compressed.mov")
+        // The job is a normal job, kept in the store.
+        let jobs = await store.listing().jobs
+        #expect(jobs.count == 1)
+        #expect(jobs.first?.state == .done)
+    }
+}

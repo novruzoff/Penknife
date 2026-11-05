@@ -411,3 +411,16 @@ private func certificateDER(withSAN: Bool = true) -> [UInt8] {
     await run.wait()
     #expect(run.error == NetworkToolsError.offline.errorDescription)
 }
+
+// MARK: - Intent
+
+import AppIntents
+
+@Test func theDNSIntentLooksUpOneType() async throws {
+    let lookup = DNSLookup(querier: FakeQuerier(answers: [.mx: [RawDNSAnswer(data: [0, 5] + [4] + Array("mail".utf8) + [7] + Array("example".utf8) + [3] + Array("com".utf8) + [0], ttl: 60)]]))
+    let report = try await LookUpDNSIntent(host: "example.com", type: .mx, lookup: lookup).perform().value
+    #expect(report?.contains("MX 5 mail.example.com") == true)
+    await #expect(throws: NetworkToolsError.self) {
+        _ = try await LookUpDNSIntent(host: "printer.local", type: .a, lookup: lookup).perform()
+    }
+}

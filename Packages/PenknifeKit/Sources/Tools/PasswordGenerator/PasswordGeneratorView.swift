@@ -15,16 +15,10 @@ public struct PasswordGeneratorView: View {
     }
 
     /// The saved password options.
-    static let passwordOptionsKey = SettingKey(
-        "penknife.passwordGenerator.passwordOptions",
-        default: PasswordOptions()
-    )
+    static let passwordOptionsKey = PasswordGeneratorSettings.passwordOptionsKey
 
     /// The saved passphrase options.
-    static let passphraseOptionsKey = SettingKey(
-        "penknife.passwordGenerator.passphraseOptions",
-        default: PassphraseOptions()
-    )
+    static let passphraseOptionsKey = PasswordGeneratorSettings.passphraseOptionsKey
 
     @Environment(ObservableSettings.self) private var settings
     @State private var mode: Mode

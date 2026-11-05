@@ -21,8 +21,8 @@ these are tool notices, not compiler warnings, and are Phase 7's subject.
 | 3 Color Picker | done | d3fe31f |
 | 4 PDF Tools | done | 5ae3ae3 |
 | 5 Network Tools | done | 1fee12b |
-| 6 Video Compressor | done | see Phase 7 entry |
-| 7 App Intents | pending | |
+| 6 Video Compressor | done | a712aae |
+| 7 App Intents | done | see Phase 8 entry |
 | 8 Polish | pending | |
 
 ---
@@ -523,7 +523,7 @@ Network Tools.
 
 ## Phase 6: Video Compressor
 
-Commit: `feat(video): add Video Compressor`.
+Commit: `feat(video): add Video Compressor`, a712aae.
 
 ### API choice (decision)
 
@@ -597,3 +597,81 @@ through `JobRunner` with progress 1; empty and damaged files; heavy
 descriptor; screen model import, estimate and cleanup. UI test opens
 Video Compressor. HDR cannot be generated on the Simulator: device
 checklist.
+
+---
+
+## Phase 7: App Intents and App Shortcuts
+
+Commit: `feat(intents): add App Intents and App Shortcuts for every tool`.
+
+### Metadata extraction (investigation and fix)
+
+The "Metadata extraction skipped, no AppIntents.framework dependency
+found" notice came from `appintentsmetadataprocessor` for every target
+that did not link AppIntents, which was all of them: there were no
+intents. Fix:
+- each tool's engine target declares its intents and a public
+  `AppIntentsPackage` (`<Tool>IntentsPackage`), so its metadata is
+  extracted when it is built;
+- the app target declares `PenknifeIntentsPackage: AppIntentsPackage`
+  whose `includedPackages` lists all ten
+  (AppIntents.swiftinterface: `protocol AppIntentsPackage { static var
+  includedPackages: [any AppIntentsPackage.Type] }`), plus the
+  `AppShortcutsProvider`.
+Verified in the built Release `Penknife.app/Metadata.appintents/extract.actionsdata`:
+all 12 intents are present and `autoShortcuts` has 10 entries. After the
+change the only "skipped" notice in the gate logs is for
+`PenknifeUITests`, which has no intents.
+
+### Intents (each in its tool's engine target, calling the same typed API)
+
+| Intent | Target | Calls |
+|---|---|---|
+| Clean Link | LinkCleaner | `LinkCleaner.clean` |
+| Transform Text (15 transformations: case, Base64, URL, JSON, SHA-256/512) | TextTools | `CaseConversion`, `Base64Codec`, `URLPercentCoding`, `JSONFormatter`, `HashGenerator` |
+| Generate Password / Passphrase (saved options) | PasswordGenerator | `PasswordGenerator.password/passphrase` |
+| Create QR Code (PNG `IntentFile`) | QRStudio | `QRCodeRenderer.pngData` |
+| Remove Photo Location | PhotoPrivacy | `PhotoMetadataStripper.strip(.locationOnly)` |
+| Convert or Resize Image | ImageTools | `ImageProcessor.process` |
+| Pick Color from Image, Convert Color | ColorTools | `PixelSampler`, `ColorParser`, `ColorDescription` |
+| Merge PDFs, Images to PDF | PDFTools | `PDFProcessor.merge/imagesToPDF` |
+| Look Up DNS | NetworkTools | `DNSLookup` |
+| Compress Video | VideoCompressor | a job: `FileJobStore` + `JobRunner` + `VideoCompressorEngine` |
+
+- `supportedModes = .background` on all (iOS 26, `IntentModes`).
+- `CancellableIntent` (iOS 26.4) on Merge PDFs and Images to PDF via
+  `@available(iOS 26.4, *)` extensions; `withIntentCancellationHandler`
+  cancels the work task, and PDF Tools deletes its staging file.
+- Compress Video: `ProgressReportingIntent`; `@available(iOS 27.0, *)
+  extension CompressVideoIntent: LongRunningIntent`, and on iOS 27
+  `performBackgroundTask` wraps the work. On iOS 26 the same job runs in
+  the intent with progress; a very long video can outlast the time the
+  system gives an intent (known limitation; it is then a normal job in the
+  Jobs tab). Uses the options saved in Video Compressor, with the
+  intent's quality.
+- `PenknifeIntents` (new target): `IntentEnvironment` task-local
+  settings, work folder and job store (so tests inject fakes),
+  `IntentFiles.materialize` (copies URL files, writes data files),
+  `IntentFiles.file`.
+- Password Generator's setting keys moved, with the same names, from the
+  `@MainActor` screen to `PasswordGeneratorSettings` so the intent can read
+  them; the screen uses them from there.
+- App Shortcuts (10): Clean Link, Transform Text, Generate Password, Create
+  QR Code, Remove Location, Convert Image, Convert Color, Merge PDFs, Look
+  Up DNS, Compress Video; each with two phrases containing
+  `\(.applicationName)`, a short title and an SF Symbol. Images to PDF and
+  Pick Color from Image are in Shortcuts but not App Shortcuts (limit 10).
+
+### Tests
+
+`perform()` called for each intent with fakes: Clean Link; Transform Text
+(7 cases + JSON matches the screen + bad input); Generate Password with a
+private settings store (length 32, no symbols) and passphrase (4 words),
+key names unchanged; QR PNG decodes back; Remove Location output has no
+GPS and the original keeps it; Convert Image 400 × 200 PNG to 100 × 50 JPEG
+and empty input; Convert Color and Pick Color; Merge order; Images to PDF
+page size; DNS with a fake querier and a refused `.local` host. Compress
+Video runs the intent's own work (`prepare()`) with a temporary job
+store: `perform()` on iOS 27 wraps it in `performBackgroundTask`, which
+needs the App Intents runtime, so it is not called in a unit test.
+Device checklist: run each shortcut, the Action button and Siri phrases.
