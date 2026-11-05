@@ -17,6 +17,8 @@ import PDFTools
 import PDFToolsUI
 import NetworkTools
 import NetworkToolsUI
+import VideoCompressor
+import VideoCompressorUI
 
 /// The root of the share sheet: shows the loading state, then the tool
 /// that handles the shared items, or a list when several tools can.
@@ -70,7 +72,12 @@ struct ShareRootView: View {
     /// whose work does not fit in the share sheet.
     @ViewBuilder
     private func screen(for tool: ToolDescriptor, inputs: [ToolInput]) -> some View {
-        if tool.share?.weight == .heavy {
+        if tool.id == VideoCompressorEngine.descriptor.id {
+            // Its own screen chooses the options, then hands off.
+            VideoCompressorShareView(inputs: inputs, handOff: { options in
+                try await session.handOff(tool, inputs: inputs, options: options)
+            }, onDone: onDone)
+        } else if tool.share?.weight == .heavy {
             JobHandoffView(session: session, tool: tool, inputs: inputs, onDone: onDone)
         } else {
             ShareScreenFactory.screen(for: tool.id, inputs: inputs, workParent: session.workDirectory?.url, onDone: onDone)

@@ -20,8 +20,8 @@ these are tool notices, not compiler warnings, and are Phase 7's subject.
 | 2 Jobs | done | 396c26a |
 | 3 Color Picker | done | d3fe31f |
 | 4 PDF Tools | done | 5ae3ae3 |
-| 5 Network Tools | done | see Phase 6 entry |
-| 6 Video Compressor | pending | |
+| 5 Network Tools | done | 1fee12b |
+| 6 Video Compressor | done | see Phase 7 entry |
 | 7 App Intents | pending | |
 | 8 Polish | pending | |
 
@@ -443,7 +443,7 @@ UI test opens PDF Tools.
 
 ## Phase 5: Network Tools
 
-Commit: `feat(network-tools): add Network Tools`.
+Commit: `feat(network-tools): add Network Tools`, 1fee12b.
 
 ### Built
 
@@ -518,3 +518,82 @@ and SANs built in code; damaged DER; TCP min/avg/max, failed samples,
 all failing, bad port, private address; status report; engine for text
 and links; descriptor; cancelled and failed `NetworkRun`. UI test opens
 Network Tools.
+
+---
+
+## Phase 6: Video Compressor
+
+Commit: `feat(video): add Video Compressor`.
+
+### API choice (decision)
+
+`AVAssetReader` + `AVAssetWriter`, not `AVAssetExportSession`.
+AVAssetExportSession.h offers presets and `fileLengthLimit` only, no bit
+rate, so it could not give three quality levels or a size estimate that
+means anything. AVVideoSettings.h: `AVVideoAverageBitRateKey`,
+`AVVideoScalingModeKey` (the writer scales frames; `ResizeAspect`),
+`AVVideoColorPropertiesKey` with `AVVideoColorPrimaries_ITU_R_2020`,
+`AVVideoTransferFunction_ITU_R_2100_HLG` / `_SMPTE_ST_2084_PQ`,
+`AVVideoYCbCrMatrix_ITU_R_2020`; VideoToolbox
+`kVTProfileLevel_HEVC_Main10_AutoLevel`. HDR detection:
+`AVMediaCharacteristic.containsHDRVideo`. The track's rotation is kept as
+the writer input's `transform`, so frames are never turned. For HDR to
+H.264 the reader uses a video composition with BT.709 color properties;
+`AVMutableVideoComposition` is deprecated in iOS 26, so it is
+`AVVideoComposition.Configuration(for:)` + `AVVideoComposition(configuration:)`
+(AVFoundation.swiftinterface, iOS 26).
+
+### Built
+
+- Targets `VideoCompressor` (AVFoundation, VideoToolbox; no SwiftUI) and
+  `VideoCompressorUI`. Tool ID `videoCompressor`, category `.media`, share
+  `.movie`, maxItems 1, `.heavy`, `.free`.
+- Options: quality High / Balanced / Small (0.08 / 0.05 / 0.03 bits per
+  pixel per frame for HEVC, ×1.5 for H.264, never above the source's own
+  rate, floor 100 kbps); resolution Original / 1080p / 720p / 480p (box
+  turned for portrait, never upscaled, sides rounded down to even);
+  codec HEVC (default) or H.264 ("Compatible"); keep sound; remove
+  location and personal details (default on). Stored under
+  `penknife.videoCompressor.options`.
+- Estimated size before starting ((video + audio bit rate) × duration,
+  +2%), labelled as an estimate; the real size is shown in the Jobs tab.
+- Privacy: `AVMetadataItem.metadataItems(from:filteredBy: .forSharing())`
+  (`metadataItemFilterForSharing`, AVMetadataItem.h) by default; the toggle
+  keeps all metadata.
+- HDR: HEVC keeps HDR (10-bit, BT.2020, source transfer function; Dolby
+  Vision's extra metadata is not carried over); H.264 says "HDR not kept"
+  and converts to standard range.
+- Audio: AAC copied unchanged; other formats encoded to AAC 128 kbps.
+  Output is a QuickTime `.mov` (keeps the metadata choice exactly);
+  "<name>-compressed.mov".
+- Always a job: in the app "Compress in Jobs" creates the job and posts
+  `JobQueueSignal`, with "Show Job" opening `penknife://job/<id>`; in the
+  share sheet `VideoCompressorShareView` chooses options and hands off
+  through `ShareSession.handOff` (notification flow from Phase 2). Results:
+  Jobs tab Share, Save to Files, Save to Photos (video, add-only).
+- Cancellation: the copy loops check a flag set by the task cancellation
+  handler; reader and writer are cancelled and the staging file deleted.
+
+### Measurements (iOS 27.2 Simulator)
+
+- Pure-noise frames (worst case): the Simulator's encoder overshoots its
+  target heavily: a 1 s 852 × 480 Balanced clip came out at 546 KB against
+  a 43 KB estimate; even the 12 Mbps fixture came out near 21 Mbps.
+- Camera-like frames (moving gradient with grain), 2 s: estimate 87 KB,
+  actual 137 KB (1.6×). The estimate test uses these and allows a factor
+  of 4. Real footage on a device should be checked (device checklist).
+
+### Tests (VideoCompressorTests, 15 test functions)
+
+A generated 1280 × 720 H.264 movie with AAC audio and a QuickTime
+location item: duration kept within 0.1 s, 480p gives 852 × 480, size
+reduced, only the result left in the folder; 640 × 360 at 1080p not
+upscaled; a rotated (portrait) source keeps its orientation at 720p and
+480p; audio kept and removed; location removed by default and kept when
+asked; HEVC and H.264 written; cancelling mid-way deletes the partial
+output; output sizes (6 cases); bit rates by quality, codec and source
+cap; estimate within 4×; options round-trip through a job; a full job
+through `JobRunner` with progress 1; empty and damaged files; heavy
+descriptor; screen model import, estimate and cleanup. UI test opens
+Video Compressor. HDR cannot be generated on the Simulator: device
+checklist.

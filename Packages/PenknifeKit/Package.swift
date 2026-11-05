@@ -13,7 +13,7 @@ let package = Package(
     platforms: [.iOS(.v26)],
     products: [
         .library(name: "PenknifeCore", targets: ["PenknifeCore"]),
-        .library(name: "PenknifeTools", targets: ["PenknifeTools", "PenknifeUI", "PhotoMetadata", "LinkCleaner", "TextTools", "PasswordGenerator", "QRStudio", "PhotoPrivacy", "ImageTools", "ImageToolsUI", "ColorTools", "ColorToolsUI", "PDFTools", "PDFToolsUI", "NetworkTools", "NetworkToolsUI"]),
+        .library(name: "PenknifeTools", targets: ["PenknifeTools", "PenknifeUI", "PhotoMetadata", "LinkCleaner", "TextTools", "PasswordGenerator", "QRStudio", "PhotoPrivacy", "ImageTools", "ImageToolsUI", "ColorTools", "ColorToolsUI", "PDFTools", "PDFToolsUI", "NetworkTools", "NetworkToolsUI", "VideoCompressor", "VideoCompressorUI"]),
     ],
     targets: [
         .target(
@@ -125,9 +125,24 @@ let package = Package(
             path: "Sources/Tools/NetworkToolsUI",
             swiftSettings: swiftSettings
         ),
+        // The Video Compressor engine: AVFoundation and VideoToolbox, no
+        // SwiftUI. Always run as a job. Its screens are in
+        // VideoCompressorUI.
+        .target(
+            name: "VideoCompressor",
+            dependencies: ["PenknifeCore"],
+            path: "Sources/Tools/VideoCompressor",
+            swiftSettings: swiftSettings
+        ),
+        .target(
+            name: "VideoCompressorUI",
+            dependencies: ["PenknifeCore", "PenknifeUI", "VideoCompressor"],
+            path: "Sources/Tools/VideoCompressorUI",
+            swiftSettings: swiftSettings
+        ),
         .target(
             name: "PenknifeTools",
-            dependencies: ["PenknifeCore", "LinkCleaner", "TextTools", "PasswordGenerator", "QRStudio", "PhotoPrivacy", "ImageTools", "ColorTools", "PDFTools", "NetworkTools"],
+            dependencies: ["PenknifeCore", "LinkCleaner", "TextTools", "PasswordGenerator", "QRStudio", "PhotoPrivacy", "ImageTools", "ColorTools", "PDFTools", "NetworkTools", "VideoCompressor"],
             path: "Sources/PenknifeTools",
             swiftSettings: swiftSettings
         ),
@@ -190,6 +205,12 @@ let package = Package(
             name: "NetworkToolsTests",
             dependencies: ["NetworkTools", "NetworkToolsUI", "PenknifeTools", "PenknifeCore"],
             path: "Tests/NetworkToolsTests",
+            swiftSettings: swiftSettings
+        ),
+        .testTarget(
+            name: "VideoCompressorTests",
+            dependencies: ["VideoCompressor", "VideoCompressorUI", "PenknifeTools", "PenknifeCore"],
+            path: "Tests/VideoCompressorTests",
             swiftSettings: swiftSettings
         ),
         .testTarget(

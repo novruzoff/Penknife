@@ -8,6 +8,7 @@ import ImageTools
 import ColorTools
 import PDFTools
 import NetworkTools
+import VideoCompressor
 
 /// The complete list of tools shipped in Penknife.
 ///
@@ -25,5 +26,6 @@ public enum ToolCatalog {
         ColorPickerEngine(),
         PDFToolsEngine(),
         NetworkToolsEngine(),
+        VideoCompressorEngine(),
     ]
 }

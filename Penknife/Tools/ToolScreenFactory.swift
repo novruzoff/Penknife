@@ -18,6 +18,8 @@ import PDFTools
 import PDFToolsUI
 import NetworkTools
 import NetworkToolsUI
+import VideoCompressor
+import VideoCompressorUI
 
 /// Maps a tool ID to the tool's in-app screen.
 enum ToolScreenFactory {
@@ -45,6 +47,8 @@ enum ToolScreenFactory {
             PDFToolsView()
         case NetworkToolsEngine.descriptor.id:
             NetworkToolsView()
+        case VideoCompressorEngine.descriptor.id:
+            VideoCompressorView()
         default:
             ContentUnavailableView(
                 "Tool Unavailable",
@@ -113,6 +117,13 @@ enum ToolScreenFactory {
     NavigationStack {
         ToolScreenFactory.screen(for: NetworkToolsEngine.descriptor.id)
     }
+}
+
+#Preview("Video Compressor") {
+    NavigationStack {
+        ToolScreenFactory.screen(for: VideoCompressorEngine.descriptor.id)
+    }
+    .appDependencies(.preview)
 }
 
 #Preview("Unknown Tool") {

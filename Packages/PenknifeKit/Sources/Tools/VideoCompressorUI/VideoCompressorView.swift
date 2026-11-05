@@ -1,0 +1,367 @@
+import CoreTransferable
+import Observation
+import PenknifeCore
+import PhotosUI
+import SwiftUI
+import UniformTypeIdentifiers
+import VideoCompressor
+
+/// A video received from the photo picker, copied into a folder of its own
+/// before the picker deletes its temporary file. Never loaded into memory.
+struct PickedMovieFile: Transferable, Sendable {
+    let url: URL
+
+    static var transferRepresentation: some TransferRepresentation {
+        FileRepresentation(importedContentType: .movie) { received in
+            let directory = try WorkDirectory.create(in: WorkDirectory.temporaryParent())
+            let destination = directory.url.appending(path: received.file.lastPathComponent)
+            try FileManager.default.copyItem(at: received.file, to: destination)
+            return PickedMovieFile(url: destination)
+        }
+    }
+}
+
+/// The state behind the Video Compressor screens: the chosen video, what
+/// it holds, and the options. Compressing itself always happens in a job.
+@MainActor
+@Observable
+final class VideoCompressorModel {
+    private(set) var file: URL?
+    private(set) var info: VideoInfo?
+    private(set) var problem: String?
+    private(set) var isLoading = false
+    var options: VideoOptions
+
+    @ObservationIgnored private(set) var generation = 0
+    @ObservationIgnored private var scratch: ScratchDirectory?
+    private let workParent: URL
+
+    init(file: URL? = nil, options: VideoOptions = VideoOptions(), workParent: URL = WorkDirectory.temporaryParent()) {
+        self.file = file
+        self.options = options
+        self.workParent = workParent
+    }
+
+    /// The expected size for the current options.
+    var estimatedBytes: Int? { info.map(options.estimatedBytes) }
+
+    /// Copies `url` into the model's folder and reads it.
+    func importFile(_ url: URL, securityScoped: Bool = false, removeSourceFolder: Bool = false) async {
+        generation += 1
+        let run = generation
+        problem = nil
+        info = nil
+        do {
+            scratch = nil
+            let directory = try WorkDirectory.create(in: workParent)
+            scratch = ScratchDirectory(directory)
+            let copy = try await Self.copy(url, into: directory.url, securityScoped: securityScoped, removeSourceFolder: removeSourceFolder)
+            guard run == generation else { return }
+            file = copy
+            await load(run: run)
+        } catch {
+            guard run == generation else { return }
+            problem = error.localizedDescription
+        }
+    }
+
+    /// Reads the current file, e.g. a shared one.
+    func load() async {
+        generation += 1
+        await load(run: generation)
+    }
+
+    private func load(run: Int) async {
+        guard let file else { return }
+        isLoading = true
+        defer { if run == generation { isLoading = false } }
+        do {
+            let loaded = try await VideoInfo.load(file)
+            guard run == generation else { return }
+            info = loaded
+        } catch {
+            guard run == generation else { return }
+            problem = error.localizedDescription
+        }
+    }
+
+    /// Forgets the video and deletes its copy.
+    func clear() {
+        generation += 1
+        file = nil
+        info = nil
+        problem = nil
+        isLoading = false
+        scratch = nil
+    }
+
+    @concurrent
+    nonisolated static func copy(_ url: URL, into folder: URL, securityScoped: Bool, removeSourceFolder: Bool) async throws -> URL {
+        let accessing = securityScoped && url.startAccessingSecurityScopedResource()
+        defer { if accessing { url.stopAccessingSecurityScopedResource() } }
+        let destination = folder.appending(path: url.lastPathComponent)
+        try FileManager.default.copyItem(at: url, to: destination)
+        if removeSourceFolder { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        return destination
+    }
+}
+
+/// The video's details and the options, shared by the app and share
+/// screens.
+struct VideoOptionsSections: View {
+    let info: VideoInfo?
+    @Binding var options: VideoOptions
+
+    var body: some View {
+        if let info {
+            Section("Video") {
+                LabeledContent("Length") {
+                    Text(Duration.seconds(info.duration), format: .units(allowed: [.minutes, .seconds], width: .abbreviated))
+                }
+                LabeledContent("Size") { Text(Int64(info.byteSize), format: .byteCount(style: .file)) }
+                LabeledContent("Resolution", value: "\(Int(info.displaySize.width)) × \(Int(info.displaySize.height))")
+                if info.isHDR { LabeledContent("Range", value: "HDR") }
+            }
+        }
+        Section {
+            Picker("Quality", selection: $options.quality) {
+                Text("High").tag(VideoOptions.Quality.high)
+                Text("Balanced").tag(VideoOptions.Quality.balanced)
+                Text("Small").tag(VideoOptions.Quality.small)
+            }
+            Picker("Resolution", selection: $options.resolution) {
+                Text("Original").tag(VideoOptions.Resolution.original)
+                Text("1080p").tag(VideoOptions.Resolution.p1080)
+                Text("720p").tag(VideoOptions.Resolution.p720)
+                Text("480p").tag(VideoOptions.Resolution.p480)
+            }
+            Picker("Format", selection: $options.codec) {
+                Text("HEVC").tag(VideoOptions.Codec.hevc)
+                Text("H.264 (Compatible)").tag(VideoOptions.Codec.h264)
+            }
+            Toggle("Keep Sound", isOn: $options.keepAudio)
+        } header: {
+            Text("Options")
+        } footer: {
+            Text(codecFooter)
+        }
+        Section {
+            Toggle("Remove Location and Personal Details", isOn: $options.removePersonalMetadata)
+        } footer: {
+            Text(options.removePersonalMetadata
+                ? "Where it was filmed and other personal details are left out, using the system's filter for sharing."
+                : "The video keeps all its metadata, including where it was filmed.")
+        }
+        if let info {
+            Section {
+                LabeledContent("Estimated Size") {
+                    Text(Int64(options.estimatedBytes(for: info)), format: .byteCount(style: .file))
+                }
+                let output = options.outputSize(for: info.displaySize)
+                LabeledContent("New Resolution", value: "\(Int(output.width)) × \(Int(output.height))")
+            } footer: {
+                Text("An estimate: busy, detailed scenes can come out larger. The real size is shown in the Jobs tab when it is done. Videos are never made larger than their original resolution.")
+            }
+        }
+    }
+
+    private var codecFooter: String {
+        let hdr: String
+        switch (info?.isHDR ?? false, options.codec) {
+        case (true, .hevc): hdr = String(localized: " HDR is kept.")
+        case (true, .h264): hdr = String(localized: " HDR not kept: H.264 has no HDR, so the video is converted to standard range.")
+        default: hdr = ""
+        }
+        let codec = options.codec == .hevc
+            ? String(localized: "HEVC makes smaller files and plays on Apple devices and most recent phones and computers.")
+            : String(localized: "H.264 plays almost everywhere but makes larger files.")
+        return codec + hdr
+    }
+}
+
+/// The in-app Video Compressor: choose a video and options, then compress
+/// it as a job. The result is in the Jobs tab.
+@MainActor
+public struct VideoCompressorView: View {
+    @Environment(ObservableSettings.self) private var settings
+    @Environment(\.openURL) private var openURL
+    @State private var model = VideoCompressorModel()
+    @State private var pickerItem: PhotosPickerItem?
+    @State private var isShowingImporter = false
+    @State private var queuedJob: UUID?
+    @State private var jobError: String?
+    @State private var isQueueing = false
+    @State private var hasLoadedOptions = false
+
+    public init() {}
+
+    public var body: some View {
+        Form {
+            Section {
+                PhotosPicker(selection: $pickerItem, matching: .videos, preferredItemEncoding: .current) {
+                    Label("Choose Video", systemImage: "video")
+                }
+                Button {
+                    isShowingImporter = true
+                } label: {
+                    Label("Choose from Files", systemImage: "folder")
+                }
+                if model.isLoading {
+                    ProgressView().frame(maxWidth: .infinity).accessibilityLabel("Reading video")
+                }
+                if let problem = model.problem {
+                    Label(problem, systemImage: "exclamationmark.triangle")
+                }
+                if let name = model.file?.lastPathComponent {
+                    Text(name).lineLimit(2).truncationMode(.middle)
+                }
+            } footer: {
+                Text("The video stays on this iPhone.")
+            }
+
+            if model.info != nil {
+                VideoOptionsSections(info: model.info, options: $model.options)
+                Section {
+                    Button {
+                        Task { await queue() }
+                    } label: {
+                        Label("Compress in Jobs", systemImage: "tray.and.arrow.down")
+                    }
+                    .buttonStyle(.glassProminent)
+                    .disabled(isQueueing || queuedJob != nil)
+                    if let queuedJob {
+                        Label("Compressing in the Jobs tab.", systemImage: "checkmark.circle")
+                        Button("Show Job") { openURL(JobLink.url(for: queuedJob)) }
+                    }
+                    if let jobError {
+                        Label(jobError, systemImage: "exclamationmark.triangle")
+                    }
+                } footer: {
+                    Text("Compressing takes a while, so it runs as a job. You can leave this screen; the result is in the Jobs tab, ready to save to Photos or Files.")
+                }
+            }
+        }
+        .navigationTitle(Text(VideoCompressorEngine.descriptor.title))
+        .fileImporter(isPresented: $isShowingImporter, allowedContentTypes: [.movie]) { result in
+            guard case .success(let url) = result else { return }
+            queuedJob = nil
+            Task { await model.importFile(url, securityScoped: true) }
+        }
+        .onChange(of: pickerItem) {
+            guard let item = pickerItem else { return }
+            pickerItem = nil
+            queuedJob = nil
+            Task {
+                if let file = try? await item.loadTransferable(type: PickedMovieFile.self) {
+                    await model.importFile(file.url, removeSourceFolder: true)
+                }
+            }
+        }
+        .task {
+            guard !hasLoadedOptions else { return }
+            hasLoadedOptions = true
+            model.options = settings[VideoCompressorSettings.optionsKey]
+        }
+        .onChange(of: model.options) {
+            settings[VideoCompressorSettings.optionsKey] = model.options
+            queuedJob = nil
+        }
+    }
+
+    /// Copies the video into a new job and starts it.
+    private func queue() async {
+        guard let file = model.file else { return }
+        isQueueing = true
+        defer { isQueueing = false }
+        do {
+            let store = try FileJobStore.appGroup()
+            let job = try await store.create(
+                toolID: VideoCompressorEngine.descriptor.id,
+                options: model.options.toolOptions,
+                inputs: [JobInputSource(url: file, kind: .movie)]
+            )
+            JobQueueSignal.post()
+            queuedJob = job.id
+            jobError = nil
+        } catch {
+            jobError = error.localizedDescription
+        }
+    }
+}
+
+/// Video Compressor in the share sheet: choose options, then hand the
+/// video to the app, which compresses it as a job.
+@MainActor
+public struct VideoCompressorShareView: View {
+    @State private var model: VideoCompressorModel
+    @State private var outcome: JobHandoff.Outcome?
+    @State private var problem: String?
+    @State private var isHandingOff = false
+    private let store = try? SettingsStore.appGroup()
+    private let handOff: (ToolOptions) async throws -> JobHandoff.Outcome
+    private let onDone: () -> Void
+
+    /// - Parameter handOff: Creates the job with these options and tells
+    ///   the user how to finish; the share session provides it.
+    public init(inputs: [ToolInput], handOff: @escaping (ToolOptions) async throws -> JobHandoff.Outcome, onDone: @escaping () -> Void) {
+        var file: URL?
+        if case .movieFile(let url)? = inputs.first { file = url }
+        let saved = (try? SettingsStore.appGroup())?.value(for: VideoCompressorSettings.optionsKey) ?? VideoOptions()
+        _model = State(initialValue: VideoCompressorModel(file: file, options: saved))
+        self.handOff = handOff
+        self.onDone = onDone
+    }
+
+    public var body: some View {
+        Form {
+            if let problem = model.problem ?? problem {
+                Label(problem, systemImage: "exclamationmark.triangle")
+            }
+            VideoOptionsSections(info: model.info, options: $model.options)
+            Section {
+                switch outcome {
+                case nil:
+                    Button {
+                        Task { await start() }
+                    } label: {
+                        Label("Compress in Penknife", systemImage: "arrow.up.forward.app")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.glassProminent)
+                    .disabled(model.info == nil || isHandingOff)
+                    if isHandingOff { ProgressView("Copying Video…").frame(maxWidth: .infinity) }
+                case .notificationPosted?:
+                    Label("Ready to finish in Penknife", systemImage: "checkmark.circle")
+                    Text("Tap the notification, or open Penknife, to compress it. The result appears in the Jobs tab.")
+                        .foregroundStyle(.secondary)
+                case .openAppToFinish?:
+                    Label("Open Penknife to finish", systemImage: "arrow.up.forward.app")
+                    Text("Notifications are off for Penknife, so open the app yourself. The job waits in the Jobs tab.")
+                        .foregroundStyle(.secondary)
+                }
+            } footer: {
+                Text("Compressing a video takes too long for the share sheet, so Penknife finishes it in the app.")
+            }
+        }
+        .navigationTitle(Text(VideoCompressorEngine.descriptor.title))
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Done", action: onDone)
+            }
+        }
+        .task { if model.info == nil { await model.load() } }
+        .onChange(of: model.options) { store?.set(model.options, for: VideoCompressorSettings.optionsKey) }
+    }
+
+    private func start() async {
+        isHandingOff = true
+        defer { isHandingOff = false }
+        do {
+            outcome = try await handOff(model.options.toolOptions)
+            problem = nil
+        } catch {
+            problem = error.localizedDescription
+        }
+    }
+}
