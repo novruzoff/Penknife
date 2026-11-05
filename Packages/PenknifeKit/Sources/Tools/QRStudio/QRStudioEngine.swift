@@ -27,8 +27,8 @@ public enum QRStudioError: Error, Equatable, LocalizedError {
 public struct QRStudioEngine: ToolEngine {
     public static let descriptor = ToolDescriptor(
         id: "qrStudio",
-        title: "QR Studio",
-        summary: "Create and scan QR codes.",
+        title: LocalizedStringResource("QR Studio", bundle: .module),
+        summary: LocalizedStringResource("Create and scan QR codes.", bundle: .module),
         systemImage: "qrcode",
         category: .media,
         tier: .free,

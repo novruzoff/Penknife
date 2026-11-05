@@ -28,7 +28,7 @@ public struct SystemHostResolver: HostResolving {
         let status = getaddrinfo(host, nil, &hints, &list)
         defer { if let list { freeaddrinfo(list) } }
         guard status == 0 else {
-            return .failure(status == EAI_NONAME ? .nameNotFound(host) : .failed(String(localized: "The address of \"\(host)\" could not be found.")))
+            return .failure(status == EAI_NONAME ? .nameNotFound(host) : .failed(String(localized: "The address of \"\(host)\" could not be found.", bundle: .module)))
         }
         var addresses: [IPAddress] = []
         var cursor = list
@@ -107,7 +107,7 @@ public struct HTTPInspection: Sendable, Equatable {
             lines.append("\(String(localized: "Timing")): DNS \(ms(timing.dns)), \(String(localized: "connect")) \(ms(timing.connect)), TLS \(ms(timing.tls)), \(String(localized: "first byte")) \(ms(timing.firstByte)), \(String(localized: "total")) \(ms(timing.total))")
         }
         lines.append("")
-        lines.append(String(localized: "Headers"))
+        lines.append(String(localized: "Headers", bundle: .module))
         lines += headers.map { "\($0.name): \($0.value)" }
         for (index, certificate) in certificates.enumerated() {
             lines.append("")
@@ -191,7 +191,7 @@ public struct HTTPInspector: Sendable {
             throw Self.map(error, certificates: recorder.certificates)
         }
         if let problem = recorder.redirectProblem { throw problem }
-        guard let http = response as? HTTPURLResponse else { throw .failed(String(localized: "The server's answer wasn't HTTP.")) }
+        guard let http = response as? HTTPURLResponse else { throw .failed(String(localized: "The server's answer wasn't HTTP.", bundle: .module)) }
 
         let metrics = await recorder.waitForMetrics(seconds: 2)
         let headers = http.allHeaderFields
@@ -261,7 +261,7 @@ public struct HTTPInspector: Sendable {
              .serverCertificateNotYetValid, .secureConnectionFailed, .clientCertificateRejected:
             return .untrustedCertificate(urlError.localizedDescription)
         case .cancelled:
-            return .failed(String(localized: "Cancelled."))
+            return .failed(String(localized: "Cancelled.", bundle: .module))
         default:
             return .failed(urlError.localizedDescription)
         }

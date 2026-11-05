@@ -160,7 +160,7 @@ final class ImageToolsModel {
     func importFiles(_ files: [URL], securityScoped: Bool = false, removeSourceFolder: Bool = false) async {
         let accepted = Array(files.prefix(remainingCapacity))
         generalMessage = accepted.count < files.count
-            ? String(localized: "Only \(ImageToolsEngine.maxImages) images can be converted at a time, so some were left out.")
+            ? String(localized: "Only \(ImageToolsEngine.maxImages) images can be converted at a time, so some were left out.", bundle: .module)
             : nil
         guard !accepted.isEmpty else { return }
 

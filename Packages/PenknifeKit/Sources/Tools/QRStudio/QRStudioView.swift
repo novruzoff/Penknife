@@ -23,12 +23,12 @@ public struct QRStudioView: View {
         case wifi
         case contact
 
-        var title: LocalizedStringKey {
+        var title: LocalizedStringResource {
             switch self {
-            case .link: "Link"
-            case .text: "Text"
-            case .wifi: "Wi-Fi"
-            case .contact: "Contact"
+            case .link: LocalizedStringResource("Link", bundle: .module)
+            case .text: LocalizedStringResource("Text", bundle: .module)
+            case .wifi: LocalizedStringResource("Wi-Fi", bundle: .module)
+            case .contact: LocalizedStringResource("Contact", bundle: .module)
             }
         }
     }
@@ -81,9 +81,9 @@ public struct QRStudioView: View {
     public var body: some View {
         Form {
             Section {
-                Picker("Mode", selection: $mode) {
-                    Text("Create").tag(Mode.create)
-                    Text("Scan").tag(Mode.scan)
+                Picker(LocalizedStringResource("Mode", bundle: .module), selection: $mode) {
+                    Text("Create", bundle: .module).tag(Mode.create)
+                    Text("Scan", bundle: .module).tag(Mode.scan)
                 }
                 .pickerStyle(.segmented)
             }
@@ -97,13 +97,13 @@ public struct QRStudioView: View {
         }
         .navigationTitle(Text(QRStudioEngine.descriptor.title))
         .confirmationDialog(
-            "Open Link?",
+            LocalizedStringResource("Open Link?", bundle: .module),
             isPresented: Binding(get: { linkToOpen != nil }, set: { if !$0 { linkToOpen = nil } }),
             titleVisibility: .visible,
             presenting: linkToOpen
         ) { url in
-            Button("Open Link") { openURL(url) }
-            Button("Cancel", role: .cancel) {}
+            Button(LocalizedStringResource("Open Link", bundle: .module)) { openURL(url) }
+            Button(LocalizedStringResource("Cancel", bundle: .module), role: .cancel) {}
         } message: { url in
             Text(verbatim: url.absoluteString)
         }
@@ -156,7 +156,7 @@ public struct QRStudioView: View {
     @ViewBuilder
     private var createSections: some View {
         Section {
-            Picker("Type", selection: $kind) {
+            Picker(LocalizedStringResource("Type", bundle: .module), selection: $kind) {
                 ForEach(PayloadKind.allCases, id: \.self) { kind in
                     Text(kind.title).tag(kind)
                 }
@@ -167,70 +167,70 @@ public struct QRStudioView: View {
         switch kind {
         case .link:
             Section {
-                TextField("https://example.com", text: $link, axis: .vertical)
+                TextField(LocalizedStringResource("https://example.com", bundle: .module), text: $link, axis: .vertical)
                     .lineLimit(1...6)
                     .keyboardType(.URL)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                    .accessibilityLabel("Link")
+                    .accessibilityLabel(LocalizedStringResource("Link", bundle: .module))
             } header: {
-                Text("Link")
+                Text("Link", bundle: .module)
             } footer: {
                 if !link.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && payload == nil {
-                    Text("Enter a full web link starting with http:// or https://.")
+                    Text("Enter a full web link starting with http:// or https://.", bundle: .module)
                 }
             }
         case .text:
-            Section("Text") {
-                TextField("Text", text: $text, axis: .vertical)
+            Section(LocalizedStringResource("Text", bundle: .module)) {
+                TextField(LocalizedStringResource("Text", bundle: .module), text: $text, axis: .vertical)
                     .lineLimit(3...8)
-                    .accessibilityLabel("Text")
+                    .accessibilityLabel(LocalizedStringResource("Text", bundle: .module))
             }
         case .wifi:
-            Section("Wi-Fi Network") {
-                TextField("Network Name (SSID)", text: $ssid)
+            Section(LocalizedStringResource("Wi-Fi Network", bundle: .module)) {
+                TextField(LocalizedStringResource("Network Name (SSID)", bundle: .module), text: $ssid)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                Picker("Security", selection: $security) {
+                Picker(LocalizedStringResource("Security", bundle: .module), selection: $security) {
                     ForEach(WiFiSecurity.allCases, id: \.self) { security in
                         Text(security.title).tag(security)
                     }
                 }
                 if security != .none {
-                    SecureField("Password", text: $wifiPassword)
+                    SecureField(LocalizedStringResource("Password", bundle: .module), text: $wifiPassword)
                 }
-                Toggle("Hidden Network", isOn: $hiddenNetwork)
+                Toggle(LocalizedStringResource("Hidden Network", bundle: .module), isOn: $hiddenNetwork)
             }
         case .contact:
-            Section("Contact") {
-                TextField("Name", text: $contactName)
+            Section(LocalizedStringResource("Contact", bundle: .module)) {
+                TextField(LocalizedStringResource("Name", bundle: .module), text: $contactName)
                     .textContentType(.name)
-                TextField("Phone", text: $contactPhone)
+                TextField(LocalizedStringResource("Phone", bundle: .module), text: $contactPhone)
                     .textContentType(.telephoneNumber)
                     .keyboardType(.phonePad)
-                TextField("Email", text: $contactEmail)
+                TextField(LocalizedStringResource("Email", bundle: .module), text: $contactEmail)
                     .textContentType(.emailAddress)
                     .keyboardType(.emailAddress)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                TextField("Organization", text: $contactOrganization)
+                TextField(LocalizedStringResource("Organization", bundle: .module), text: $contactOrganization)
                     .textContentType(.organizationName)
             }
         }
 
         Section {
-            Picker("Error Correction", selection: $correction) {
+            Picker(LocalizedStringResource("Error Correction", bundle: .module), selection: $correction) {
                 ForEach(QRErrorCorrection.allCases, id: \.self) { level in
                     Text(level.title).tag(level)
                 }
             }
         } footer: {
-            Text("Higher error correction keeps the code readable when it is damaged, but makes it denser.")
+            Text("Higher error correction keeps the code readable when it is damaged, but makes it denser.", bundle: .module)
         }
 
         // The code itself, with share and copy actions.
         if let payload {
-            Section("QR Code") {
+            Section(LocalizedStringResource("QR Code", bundle: .module)) {
                 switch Result(catching: { try RenderedQRCode(string: payload.encodedString, correction: correction) }) {
                 case .success(let rendered):
                     QRCodeImageView(image: rendered.preview, accessibilityLabel: payload.imageAccessibilityLabel)
@@ -240,11 +240,11 @@ public struct QRStudioView: View {
                         item: QRCodePNG(string: payload.encodedString, correction: correction),
                         preview: SharePreview("QR Code", image: Image(uiImage: rendered.copyImage))
                     ) {
-                        Label("Share", systemImage: "square.and.arrow.up")
+                        Label(LocalizedStringResource("Share", bundle: .module), systemImage: "square.and.arrow.up")
                     }
-                    .accessibilityLabel("Share QR code image")
+                    .accessibilityLabel(LocalizedStringResource("Share QR code image", bundle: .module))
 
-                    CopyButton(image: rendered.copyImage, accessibilityLabel: "Copy QR code image")
+                    CopyButton(image: rendered.copyImage, accessibilityLabel: LocalizedStringResource("Copy QR code image", bundle: .module))
                 case .failure(let error):
                     Label(error.localizedDescription, systemImage: "exclamationmark.triangle")
                 }
@@ -258,13 +258,13 @@ public struct QRStudioView: View {
     private var scanSections: some View {
         Section {
             PhotosPicker(selection: $photoItem, matching: .images) {
-                Label("Choose Photo", systemImage: "photo")
+                Label(LocalizedStringResource("Choose Photo", bundle: .module), systemImage: "photo")
             }
-            .accessibilityLabel("Choose a photo to scan")
+            .accessibilityLabel(LocalizedStringResource("Choose a photo to scan", bundle: .module))
 
             cameraRow
         } footer: {
-            Text("Photos are read on this device and never uploaded.")
+            Text("Photos are read on this device and never uploaded.", bundle: .module)
         }
 
         if isDecoding {
@@ -293,21 +293,21 @@ public struct QRStudioView: View {
     private var cameraRow: some View {
         if !QRCameraScanner.isSupported {
             ContentUnavailableView(
-                "Camera Scanning Unavailable",
+                LocalizedStringResource("Camera Scanning Unavailable", bundle: .module),
                 systemImage: "camera",
-                description: Text("This device can't scan QR codes with the camera. Choose a photo instead.")
+                description: Text("This device can't scan QR codes with the camera. Choose a photo instead.", bundle: .module)
             )
         } else if !QRCameraScanner.isAvailable {
             ContentUnavailableView(
-                "Camera Access Needed",
+                LocalizedStringResource("Camera Access Needed", bundle: .module),
                 systemImage: "camera",
-                description: Text("Allow camera access for Penknife in Settings to scan with the camera.")
+                description: Text("Allow camera access for Penknife in Settings to scan with the camera.", bundle: .module)
             )
         } else {
             Button {
                 isShowingCamera = true
             } label: {
-                Label("Scan with Camera", systemImage: "camera")
+                Label(LocalizedStringResource("Scan with Camera", bundle: .module), systemImage: "camera")
             }
         }
     }
@@ -321,11 +321,11 @@ public struct QRStudioView: View {
                 isShowingCamera = false
             }
             .ignoresSafeArea()
-            .navigationTitle("Scan QR Code")
+            .navigationTitle(LocalizedStringResource("Scan QR Code", bundle: .module))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { isShowingCamera = false }
+                    Button(LocalizedStringResource("Cancel", bundle: .module)) { isShowingCamera = false }
                 }
             }
         }
@@ -339,34 +339,34 @@ public struct QRStudioView: View {
         case .url(let url):
             Text(verbatim: url.absoluteString)
                 .textSelection(.enabled)
-            CopyButton(url: url, accessibilityLabel: "Copy link")
+            CopyButton(url: url, accessibilityLabel: LocalizedStringResource("Copy link", bundle: .module))
             Button {
                 linkToOpen = url
             } label: {
-                Label("Open Link", systemImage: "safari")
+                Label(LocalizedStringResource("Open Link", bundle: .module), systemImage: "safari")
             }
-            .accessibilityLabel("Open link")
+            .accessibilityLabel(LocalizedStringResource("Open link", bundle: .module))
         case .text(let text):
             Text(verbatim: text)
                 .textSelection(.enabled)
-            CopyButton(text: text, accessibilityLabel: "Copy text")
+            CopyButton(text: text, accessibilityLabel: LocalizedStringResource("Copy text", bundle: .module))
         case .wifi(let ssid, let password, let security, let hidden):
-            LabeledContent("Network", value: ssid)
-            LabeledContent("Security") { Text(security.title) }
+            LabeledContent(LocalizedStringResource("Network", bundle: .module), value: ssid)
+            LabeledContent(LocalizedStringResource("Security", bundle: .module)) { Text(security.title) }
             if let password {
-                LabeledContent("Password", value: password)
+                LabeledContent(LocalizedStringResource("Password", bundle: .module), value: password)
                     .textSelection(.enabled)
-                CopyButton(sensitiveText: password, accessibilityLabel: "Copy Wi-Fi password")
+                CopyButton(sensitiveText: password, accessibilityLabel: LocalizedStringResource("Copy Wi-Fi password", bundle: .module))
             }
             if hidden {
-                LabeledContent("Hidden", value: String(localized: "Yes"))
+                LabeledContent(LocalizedStringResource("Hidden", bundle: .module), value: String(localized: "Yes", bundle: .module))
             }
         case .contact(let name, let phone, let email, let organization):
-            LabeledContent("Name", value: name)
-            if let phone { LabeledContent("Phone", value: phone) }
-            if let email { LabeledContent("Email", value: email) }
-            if let organization { LabeledContent("Organization", value: organization) }
-            CopyButton(text: raw, accessibilityLabel: "Copy contact card")
+            LabeledContent(LocalizedStringResource("Name", bundle: .module), value: name)
+            if let phone { LabeledContent(LocalizedStringResource("Phone", bundle: .module), value: phone) }
+            if let email { LabeledContent(LocalizedStringResource("Email", bundle: .module), value: email) }
+            if let organization { LabeledContent(LocalizedStringResource("Organization", bundle: .module), value: organization) }
+            CopyButton(text: raw, accessibilityLabel: LocalizedStringResource("Copy contact card", bundle: .module))
         }
     }
 
@@ -388,7 +388,7 @@ public struct QRStudioView: View {
             }
             let strings = try await QRDecoder.decode(imageData: data)
             if strings.isEmpty {
-                scanError = String(localized: "No QR code found in this photo.")
+                scanError = String(localized: "No QR code found in this photo.", bundle: .module)
             }
             addResults(strings)
         } catch {

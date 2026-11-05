@@ -1,0 +1,237 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%lld min" : {
+
+    },
+    "Algorithm" : {
+
+    },
+    "Apply ${transform} to ${text}" : {
+
+    },
+    "Base64 Decode" : {
+
+    },
+    "Base64 Encode" : {
+
+    },
+    "CONSTANT_CASE" : {
+
+    },
+    "Case" : {
+
+    },
+    "Changes case, encodes or decodes Base64 and URLs, formats JSON or makes a hash, on this device." : {
+
+    },
+    "Characters" : {
+
+    },
+    "Characters (No Spaces)" : {
+
+    },
+    "Claims" : {
+
+    },
+    "Clear" : {
+
+    },
+    "Clear text" : {
+
+    },
+    "Copy and Done" : {
+
+    },
+    "Copy hash" : {
+
+    },
+    "Copy payload" : {
+
+    },
+    "Copy result" : {
+
+    },
+    "Copy result and close" : {
+
+    },
+    "Count, convert, format and decode text." : {
+
+    },
+    "Decode JWT" : {
+
+    },
+    "Done" : {
+
+    },
+    "Empty result" : {
+
+    },
+    "Encode and Decode" : {
+
+    },
+    "Error" : {
+
+    },
+    "Expired" : {
+
+    },
+    "Expires" : {
+
+    },
+    "Format JSON" : {
+
+    },
+    "Hash" : {
+
+    },
+    "Header" : {
+
+    },
+    "Invalid \\u escape; expected four hexadecimal digits." : {
+
+    },
+    "Invalid escape sequence in string." : {
+
+    },
+    "Issued" : {
+
+    },
+    "JSON" : {
+
+    },
+    "JWT" : {
+
+    },
+    "Line breaks and control characters must be escaped inside strings." : {
+
+    },
+    "Lines" : {
+
+    },
+    "MD5" : {
+
+    },
+    "MD5 and SHA-1 are not secure for passwords or signatures. Use them only for checksums." : {
+
+    },
+    "Minify" : {
+
+    },
+    "Minify JSON" : {
+
+    },
+    "Not Before" : {
+
+    },
+    "Not Expired" : {
+
+    },
+    "Not specified" : {
+
+    },
+    "Operation" : {
+
+    },
+    "Paragraphs" : {
+
+    },
+    "PascalCase" : {
+
+    },
+    "Paste text" : {
+
+    },
+    "Payload" : {
+
+    },
+    "Pretty Print" : {
+
+    },
+    "Reading Time" : {
+
+    },
+    "Result" : {
+
+    },
+    "SHA-1" : {
+
+    },
+    "SHA-256" : {
+
+    },
+    "SHA-256 Hash" : {
+
+    },
+    "SHA-384" : {
+
+    },
+    "SHA-512" : {
+
+    },
+    "SHA-512 Hash" : {
+
+    },
+    "Sentence case" : {
+
+    },
+    "Share" : {
+
+    },
+    "Share result" : {
+
+    },
+    "Shared Text" : {
+
+    },
+    "Signature not verified." : {
+
+    },
+    "Statistics" : {
+
+    },
+    "Status" : {
+
+    },
+    "Text" : {
+
+    },
+    "Text Tools" : {
+
+    },
+    "Title Case" : {
+
+    },
+    "Transform Text" : {
+
+    },
+    "Transformation" : {
+
+    },
+    "UPPERCASE" : {
+
+    },
+    "URL Decode" : {
+
+    },
+    "URL Encode" : {
+
+    },
+    "Words" : {
+
+    },
+    "camelCase" : {
+
+    },
+    "kebab-case" : {
+
+    },
+    "lowercase" : {
+
+    },
+    "snake_case" : {
+
+    }
+  },
+  "version" : "1.0"
+}

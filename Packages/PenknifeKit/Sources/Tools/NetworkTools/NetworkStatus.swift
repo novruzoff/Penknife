@@ -17,11 +17,11 @@ public struct NetworkStatusSnapshot: Sendable, Equatable {
 
         public var title: String {
             switch self {
-            case .wifi: String(localized: "Wi-Fi")
-            case .cellular: String(localized: "Cellular")
-            case .wiredEthernet: String(localized: "Ethernet")
-            case .loopback: String(localized: "Loopback")
-            case .other: String(localized: "Other (such as VPN)")
+            case .wifi: String(localized: "Wi-Fi", bundle: .module)
+            case .cellular: String(localized: "Cellular", bundle: .module)
+            case .wiredEthernet: String(localized: "Ethernet", bundle: .module)
+            case .loopback: String(localized: "Loopback", bundle: .module)
+            case .other: String(localized: "Other (such as VPN)", bundle: .module)
             }
         }
     }
@@ -87,14 +87,14 @@ public struct NetworkStatusSnapshot: Sendable, Equatable {
 
     public var statusTitle: String {
         switch status {
-        case .satisfied: String(localized: "Connected")
-        case .unsatisfied: String(localized: "Not connected")
-        case .requiresConnection: String(localized: "Connects when needed")
+        case .satisfied: String(localized: "Connected", bundle: .module)
+        case .unsatisfied: String(localized: "Not connected", bundle: .module)
+        case .requiresConnection: String(localized: "Connects when needed", bundle: .module)
         }
     }
 
     public var report: String {
-        func yes(_ value: Bool) -> String { value ? String(localized: "Yes") : String(localized: "No") }
+        func yes(_ value: Bool) -> String { value ? String(localized: "Yes", bundle: .module) : String(localized: "No", bundle: .module) }
         return [
             "\(String(localized: "Network")): \(statusTitle)",
             "\(String(localized: "Interfaces")): \(interfaces.isEmpty ? String(localized: "none") : interfaces.map(\.title).joined(separator: ", "))",

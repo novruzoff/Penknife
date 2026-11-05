@@ -41,7 +41,7 @@ public struct PhotoPrivacyView: View {
             addSection
 
             if !model.items.isEmpty {
-                Section("Photos") {
+                Section(LocalizedStringResource("Photos", bundle: .module)) {
                     ForEach(model.items) { item in
                         PhotoPrivacyItemRow(
                             item: item,
@@ -63,7 +63,7 @@ public struct PhotoPrivacyView: View {
         .toolbar {
             if !model.items.isEmpty {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Clear All", role: .destructive) {
+                    Button(LocalizedStringResource("Clear All", bundle: .module), role: .destructive) {
                         model.tearDown()
                     }
                 }
@@ -102,14 +102,14 @@ public struct PhotoPrivacyView: View {
                 matching: .images,
                 preferredItemEncoding: .current
             ) {
-                Label("Choose Photos", systemImage: "photo.on.rectangle")
+                Label(LocalizedStringResource("Choose Photos", bundle: .module), systemImage: "photo.on.rectangle")
             }
             .disabled(model.remainingCapacity == 0 || model.isImporting)
 
             Button {
                 isShowingFileImporter = true
             } label: {
-                Label("Choose from Files", systemImage: "folder")
+                Label(LocalizedStringResource("Choose from Files", bundle: .module), systemImage: "folder")
             }
             .disabled(model.remainingCapacity == 0 || model.isImporting)
 
@@ -121,7 +121,7 @@ public struct PhotoPrivacyView: View {
                 Label(message, systemImage: "exclamationmark.triangle")
             }
         } footer: {
-            Text("Up to \(PhotoPrivacyEngine.maxImages) images. Live Photos are cleaned as still photos. Everything happens on this device.")
+            Text("Up to \(PhotoPrivacyEngine.maxImages) images. Live Photos are cleaned as still photos. Everything happens on this device.", bundle: .module)
         }
     }
 
@@ -151,7 +151,7 @@ public struct PhotoPrivacyView: View {
     private var actionsSection: some View {
         Section {
             ShareLink(items: model.cleanedFiles) {
-                Label("Share Clean Copies", systemImage: "square.and.arrow.up")
+                Label(LocalizedStringResource("Share Clean Copies", bundle: .module), systemImage: "square.and.arrow.up")
             }
             .disabled(!model.allCleaned)
 
@@ -159,14 +159,14 @@ public struct PhotoPrivacyView: View {
             Button {
                 Task { await saver.save(model.cleanedFiles) }
             } label: {
-                Label("Save to Photos", systemImage: "square.and.arrow.down")
+                Label(LocalizedStringResource("Save to Photos", bundle: .module), systemImage: "square.and.arrow.down")
             }
             .disabled(!model.allCleaned || saver.isSaving)
 
             if saver.isSaving {
                 ProgressView()
                     .frame(maxWidth: .infinity)
-                    .accessibilityLabel("Saving to Photos")
+                    .accessibilityLabel(LocalizedStringResource("Saving to Photos", bundle: .module))
             }
 
             // How many photos were saved and how many were not; each
@@ -182,14 +182,14 @@ public struct PhotoPrivacyView: View {
             // where the Photos permission can be changed.
             if let problem = saver.accessProblem {
                 Label(problem.message, systemImage: "lock")
-                Button("Open Settings") {
+                Button(LocalizedStringResource("Open Settings", bundle: .module)) {
                     if let url = URL(string: UIApplication.openSettingsURLString) {
                         openURL(url)
                     }
                 }
             }
         } footer: {
-            Text("Penknife shares or saves new, cleaned copies. Saving only adds photos; Penknife can't see the rest of your photo library. Your original photos are not changed or deleted.")
+            Text("Penknife shares or saves new, cleaned copies. Saving only adds photos; Penknife can't see the rest of your photo library. Your original photos are not changed or deleted.", bundle: .module)
         }
     }
 }

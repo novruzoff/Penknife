@@ -1,0 +1,60 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "\"%@\" could not be opened." : {
+
+    },
+    "\"%@\" is not a video Penknife can read." : {
+
+    },
+    "Balanced" : {
+
+    },
+    "Compress Video" : {
+
+    },
+    "High" : {
+
+    },
+    "Make videos smaller, without location data." : {
+
+    },
+    "Makes a video smaller without location data, using the options saved in Video Compressor." : {
+
+    },
+    "Quality" : {
+
+    },
+    "Small" : {
+
+    },
+    "The compressed copy of \"%@\" could not be saved." : {
+
+    },
+    "The compressed video could not be finished." : {
+
+    },
+    "The compressed video could not be started." : {
+
+    },
+    "The video could not be compressed." : {
+
+    },
+    "The video could not be read." : {
+
+    },
+    "The video was not compressed." : {
+
+    },
+    "Video" : {
+
+    },
+    "Video Compressor" : {
+
+    },
+    "Video Compressor needs one video." : {
+
+    }
+  },
+  "version" : "1.0"
+}

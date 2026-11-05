@@ -24,41 +24,41 @@ struct ContrastCheckerView: View {
             Section {
                 preview
             } header: {
-                Text("Preview")
+                Text("Preview", bundle: .module)
             }
 
             Section {
-                LabeledContent("Contrast") {
+                LabeledContent(LocalizedStringResource("Contrast", bundle: .module)) {
                     Text(ratioText)
                         .font(.title2.monospacedDigit().bold())
                 }
                 .accessibilityElement(children: .combine)
-                levelRow("AA, normal text", passes: result.passesAANormal, needs: "4.5:1")
-                levelRow("AA, large text", passes: result.passesAALarge, needs: "3:1")
-                levelRow("AAA, normal text", passes: result.passesAAANormal, needs: "7:1")
-                levelRow("AAA, large text", passes: result.passesAAALarge, needs: "4.5:1")
-                CopyButton(text: summary, accessibilityLabel: "Copy contrast result")
+                levelRow(LocalizedStringResource("AA, normal text", bundle: .module), passes: result.passesAANormal, needs: "4.5:1")
+                levelRow(LocalizedStringResource("AA, large text", bundle: .module), passes: result.passesAALarge, needs: "3:1")
+                levelRow(LocalizedStringResource("AAA, normal text", bundle: .module), passes: result.passesAAANormal, needs: "7:1")
+                levelRow(LocalizedStringResource("AAA, large text", bundle: .module), passes: result.passesAAALarge, needs: "4.5:1")
+                CopyButton(text: summary, accessibilityLabel: LocalizedStringResource("Copy contrast result", bundle: .module))
             } header: {
-                Text("WCAG 2 Result")
+                Text("WCAG 2 Result", bundle: .module)
             } footer: {
-                Text("Large text is at least 18 pt, or 14 pt bold. Colors are measured in sRGB; transparent text is blended over the background.")
+                Text("Large text is at least 18 pt, or 14 pt bold. Colors are measured in sRGB; transparent text is blended over the background.", bundle: .module)
             }
 
-            colorSection("Text", color: $text, entry: $textEntry)
-            colorSection("Background", color: $background, entry: $backgroundEntry)
+            colorSection(LocalizedStringResource("Text", bundle: .module), color: $text, entry: $textEntry)
+            colorSection(LocalizedStringResource("Background", bundle: .module), color: $background, entry: $backgroundEntry)
 
             Section {
-                Button("Swap Colors", systemImage: "arrow.up.arrow.down") {
+                Button(LocalizedStringResource("Swap Colors", bundle: .module), systemImage: "arrow.up.arrow.down") {
                     let previous = text
                     text = background
                     background = previous
                 }
             }
         }
-        .navigationTitle("Contrast Checker")
+        .navigationTitle(LocalizedStringResource("Contrast Checker", bundle: .module))
         .navigationBarTitleDisplayMode(.inline)
-        .alert("Color Not Recognized", isPresented: Binding { entryProblem != nil } set: { if !$0 { entryProblem = nil } }) {
-            Button("OK", role: .cancel) {}
+        .alert(LocalizedStringResource("Color Not Recognized", bundle: .module), isPresented: Binding { entryProblem != nil } set: { if !$0 { entryProblem = nil } }) {
+            Button(LocalizedStringResource("OK", bundle: .module), role: .cancel) {}
         } message: {
             Text(entryProblem ?? "")
         }
@@ -68,9 +68,9 @@ struct ContrastCheckerView: View {
     /// being checked, so they are applied only inside this box.
     private var preview: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Normal text looks like this.")
+            Text("Normal text looks like this.", bundle: .module)
                 .font(.body)
-            Text("Large text looks like this.")
+            Text("Large text looks like this.", bundle: .module)
                 .font(.title2.bold())
         }
         .foregroundStyle(text.swiftUIColor)
@@ -79,7 +79,7 @@ struct ContrastCheckerView: View {
         // Opaque, as the ratio treats it.
         .background(background.opaque.swiftUIColor, in: .rect(cornerRadius: 8))
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Preview of the text color on the background color")
+        .accessibilityLabel(LocalizedStringResource("Preview of the text color on the background color", bundle: .module))
     }
 
     private var ratioText: String {
@@ -88,22 +88,22 @@ struct ContrastCheckerView: View {
 
     private var summary: String {
         let text = ColorDescription(self.text).hex, background = ColorDescription(self.background).hex
-        func mark(_ passes: Bool) -> String { passes ? String(localized: "pass") : String(localized: "fail") }
+        func mark(_ passes: Bool) -> String { passes ? String(localized: "pass", bundle: .module) : String(localized: "fail", bundle: .module) }
         return String(localized: """
         Text \(text) on \(background): \(ratioText)
         AA normal \(mark(result.passesAANormal)), AA large \(mark(result.passesAALarge))
         AAA normal \(mark(result.passesAAANormal)), AAA large \(mark(result.passesAAALarge))
-        """)
+        """, bundle: .module)
     }
 
-    private func levelRow(_ title: LocalizedStringKey, passes: Bool, needs: String) -> some View {
+    private func levelRow(_ title: LocalizedStringResource, passes: Bool, needs: String) -> some View {
         LabeledContent {
             Label(passes ? "Pass" : "Fail", systemImage: passes ? "checkmark.circle.fill" : "xmark.circle")
                 .foregroundStyle(passes ? .green : .red)
         } label: {
             VStack(alignment: .leading) {
                 Text(title)
-                Text("Needs \(needs)")
+                Text("Needs \(needs)", bundle: .module)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
@@ -111,7 +111,7 @@ struct ContrastCheckerView: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func colorSection(_ title: LocalizedStringKey, color: Binding<ColorValue>, entry: Binding<String>) -> some View {
+    private func colorSection(_ title: LocalizedStringResource, color: Binding<ColorValue>, entry: Binding<String>) -> some View {
         Section {
             ColorPicker(selection: Binding {
                 color.wrappedValue.cgColor
@@ -120,7 +120,7 @@ struct ContrastCheckerView: View {
             }, supportsOpacity: true) {
                 LabeledContent(title, value: ColorDescription(color.wrappedValue).hex)
             }
-            TextField("HEX, RGB or HSL", text: entry)
+            TextField(LocalizedStringResource("HEX, RGB or HSL", bundle: .module), text: entry)
                 .autocorrectionDisabled()
                 .textInputAutocapitalization(.never)
                 .onSubmit {
@@ -131,7 +131,7 @@ struct ContrastCheckerView: View {
                         entryProblem = error.localizedDescription
                     }
                 }
-            Button("Use Picked Color") {
+            Button(LocalizedStringResource("Use Picked Color", bundle: .module)) {
                 color.wrappedValue = current
             }
         } header: {

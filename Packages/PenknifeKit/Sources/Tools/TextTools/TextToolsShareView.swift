@@ -30,7 +30,7 @@ public struct TextToolsShareView: View {
 
     public var body: some View {
         Form {
-            Section("Shared Text") {
+            Section(LocalizedStringResource("Shared Text", bundle: .module)) {
                 Text(verbatim: text)
                     .lineLimit(6)
                     .textSelection(.enabled)
@@ -49,7 +49,7 @@ public struct TextToolsShareView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
-                Button("Done", action: onDone)
+                Button(LocalizedStringResource("Done", bundle: .module), action: onDone)
             }
 
             // The primary action stays pinned at the bottom, outside the
@@ -61,11 +61,11 @@ public struct TextToolsShareView: View {
                     }
                     onDone()
                 } label: {
-                    Label("Copy and Done", systemImage: "checkmark")
+                    Label(LocalizedStringResource("Copy and Done", bundle: .module), systemImage: "checkmark")
                 }
                 .buttonStyle(.glassProminent)
                 .disabled(result?.copyableText == nil)
-                .accessibilityLabel("Copy result and close")
+                .accessibilityLabel(LocalizedStringResource("Copy result and close", bundle: .module))
             }
         }
         .onChange(of: operation) { _, newValue in

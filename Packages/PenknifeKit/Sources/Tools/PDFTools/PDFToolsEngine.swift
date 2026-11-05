@@ -9,8 +9,8 @@ import UniformTypeIdentifiers
 public struct PDFToolsEngine: ToolEngine {
     public static let descriptor = ToolDescriptor(
         id: "pdfTools",
-        title: "PDF Tools",
-        summary: "Merge, edit, compress and convert PDFs.",
+        title: LocalizedStringResource("PDF Tools", bundle: .module),
+        summary: LocalizedStringResource("Merge, edit, compress and convert PDFs.", bundle: .module),
         systemImage: "doc.richtext",
         category: .documents,
         tier: .free,

@@ -1,0 +1,66 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Already clean" : {
+
+    },
+    "Clean Link" : {
+
+    },
+    "Clear" : {
+
+    },
+    "Clear link" : {
+
+    },
+    "Copy and Done" : {
+
+    },
+    "Copy clean link" : {
+
+    },
+    "Copy clean link and close" : {
+
+    },
+    "Done" : {
+
+    },
+    "Enter a full web link starting with http:// or https://." : {
+
+    },
+    "Link" : {
+
+    },
+    "Link Cleaner" : {
+
+    },
+    "Open Link" : {
+
+    },
+    "Open clean link" : {
+
+    },
+    "Paste link" : {
+
+    },
+    "Remove tracking parameters from links." : {
+
+    },
+    "Removed" : {
+
+    },
+    "Removes tracking parameters, such as utm_source and fbclid, from a link." : {
+
+    },
+    "Share" : {
+
+    },
+    "Share clean link" : {
+
+    },
+    "https://example.com/page" : {
+
+    }
+  },
+  "version" : "1.0"
+}

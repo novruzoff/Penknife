@@ -25,8 +25,8 @@ public enum LinkCleanerError: Error, Equatable, LocalizedError {
 public struct LinkCleanerEngine: ToolEngine {
     public static let descriptor = ToolDescriptor(
         id: "linkCleaner",
-        title: "Link Cleaner",
-        summary: "Remove tracking parameters from links.",
+        title: LocalizedStringResource("Link Cleaner", bundle: .module),
+        summary: LocalizedStringResource("Remove tracking parameters from links.", bundle: .module),
         systemImage: "link",
         category: .privacy,
         tier: .free,

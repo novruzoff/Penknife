@@ -21,17 +21,17 @@ public struct LinkCleanerShareView: View {
 
     public var body: some View {
         Form {
-            Section("Clean Link") {
+            Section(LocalizedStringResource("Clean Link", bundle: .module)) {
                 Text(result.cleaned.absoluteString)
                     .textSelection(.enabled)
 
-                CopyButton(url: result.cleaned, accessibilityLabel: "Copy clean link")
+                CopyButton(url: result.cleaned, accessibilityLabel: LocalizedStringResource("Copy clean link", bundle: .module))
             }
 
             // What was stripped, so the user can see the change.
-            Section("Removed") {
+            Section(LocalizedStringResource("Removed", bundle: .module)) {
                 if result.removedParameters.isEmpty {
-                    Text("Already clean")
+                    Text("Already clean", bundle: .module)
                 } else {
                     ForEach(result.removedParameters, id: \.self) { name in
                         Text(verbatim: name)
@@ -45,7 +45,7 @@ public struct LinkCleanerShareView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
-                Button("Done", action: onDone)
+                Button(LocalizedStringResource("Done", bundle: .module), action: onDone)
             }
 
             // The primary action stays pinned at the bottom, outside the
@@ -55,10 +55,10 @@ public struct LinkCleanerShareView: View {
                     Pasteboard.copy(url: result.cleaned)
                     onDone()
                 } label: {
-                    Label("Copy and Done", systemImage: "checkmark")
+                    Label(LocalizedStringResource("Copy and Done", bundle: .module), systemImage: "checkmark")
                 }
                 .buttonStyle(.glassProminent)
-                .accessibilityLabel("Copy clean link and close")
+                .accessibilityLabel(LocalizedStringResource("Copy clean link and close", bundle: .module))
             }
         }
     }

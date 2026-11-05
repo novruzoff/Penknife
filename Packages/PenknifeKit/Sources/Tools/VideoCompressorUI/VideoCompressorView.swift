@@ -114,39 +114,39 @@ struct VideoOptionsSections: View {
 
     var body: some View {
         if let info {
-            Section("Video") {
-                LabeledContent("Length") {
+            Section(LocalizedStringResource("Video", bundle: .module)) {
+                LabeledContent(LocalizedStringResource("Length", bundle: .module)) {
                     Text(Duration.seconds(info.duration), format: .units(allowed: [.minutes, .seconds], width: .abbreviated))
                 }
-                LabeledContent("Size") { Text(Int64(info.byteSize), format: .byteCount(style: .file)) }
-                LabeledContent("Resolution", value: "\(Int(info.displaySize.width)) × \(Int(info.displaySize.height))")
-                if info.isHDR { LabeledContent("Range", value: "HDR") }
+                LabeledContent(LocalizedStringResource("Size", bundle: .module)) { Text(Int64(info.byteSize), format: .byteCount(style: .file)) }
+                LabeledContent(LocalizedStringResource("Resolution", bundle: .module), value: "\(Int(info.displaySize.width)) × \(Int(info.displaySize.height))")
+                if info.isHDR { LabeledContent(LocalizedStringResource("Range", bundle: .module), value: "HDR") }
             }
         }
         Section {
-            Picker("Quality", selection: $options.quality) {
-                Text("High").tag(VideoOptions.Quality.high)
-                Text("Balanced").tag(VideoOptions.Quality.balanced)
-                Text("Small").tag(VideoOptions.Quality.small)
+            Picker(LocalizedStringResource("Quality", bundle: .module), selection: $options.quality) {
+                Text("High", bundle: .module).tag(VideoOptions.Quality.high)
+                Text("Balanced", bundle: .module).tag(VideoOptions.Quality.balanced)
+                Text("Small", bundle: .module).tag(VideoOptions.Quality.small)
             }
-            Picker("Resolution", selection: $options.resolution) {
-                Text("Original").tag(VideoOptions.Resolution.original)
-                Text("1080p").tag(VideoOptions.Resolution.p1080)
-                Text("720p").tag(VideoOptions.Resolution.p720)
-                Text("480p").tag(VideoOptions.Resolution.p480)
+            Picker(LocalizedStringResource("Resolution", bundle: .module), selection: $options.resolution) {
+                Text("Original", bundle: .module).tag(VideoOptions.Resolution.original)
+                Text("1080p", bundle: .module).tag(VideoOptions.Resolution.p1080)
+                Text("720p", bundle: .module).tag(VideoOptions.Resolution.p720)
+                Text("480p", bundle: .module).tag(VideoOptions.Resolution.p480)
             }
-            Picker("Format", selection: $options.codec) {
-                Text("HEVC").tag(VideoOptions.Codec.hevc)
-                Text("H.264 (Compatible)").tag(VideoOptions.Codec.h264)
+            Picker(LocalizedStringResource("Format", bundle: .module), selection: $options.codec) {
+                Text("HEVC", bundle: .module).tag(VideoOptions.Codec.hevc)
+                Text("H.264 (Compatible)", bundle: .module).tag(VideoOptions.Codec.h264)
             }
-            Toggle("Keep Sound", isOn: $options.keepAudio)
+            Toggle(LocalizedStringResource("Keep Sound", bundle: .module), isOn: $options.keepAudio)
         } header: {
-            Text("Options")
+            Text("Options", bundle: .module)
         } footer: {
             Text(codecFooter)
         }
         Section {
-            Toggle("Remove Location and Personal Details", isOn: $options.removePersonalMetadata)
+            Toggle(LocalizedStringResource("Remove Location and Personal Details", bundle: .module), isOn: $options.removePersonalMetadata)
         } footer: {
             Text(options.removePersonalMetadata
                 ? "Where it was filmed and other personal details are left out, using the system's filter for sharing."
@@ -154,13 +154,13 @@ struct VideoOptionsSections: View {
         }
         if let info {
             Section {
-                LabeledContent("Estimated Size") {
+                LabeledContent(LocalizedStringResource("Estimated Size", bundle: .module)) {
                     Text(Int64(options.estimatedBytes(for: info)), format: .byteCount(style: .file))
                 }
                 let output = options.outputSize(for: info.displaySize)
-                LabeledContent("New Resolution", value: "\(Int(output.width)) × \(Int(output.height))")
+                LabeledContent(LocalizedStringResource("New Resolution", bundle: .module), value: "\(Int(output.width)) × \(Int(output.height))")
             } footer: {
-                Text("An estimate: busy, detailed scenes can come out larger. The real size is shown in the Jobs tab when it is done. Videos are never made larger than their original resolution.")
+                Text("An estimate: busy, detailed scenes can come out larger. The real size is shown in the Jobs tab when it is done. Videos are never made larger than their original resolution.", bundle: .module)
             }
         }
     }
@@ -169,13 +169,13 @@ struct VideoOptionsSections: View {
     private var codecFooter: String {
         switch (info?.isHDR ?? false, options.codec) {
         case (true, .hevc):
-            String(localized: "HEVC makes smaller files and plays on Apple devices and most recent phones and computers. HDR is kept.")
+            String(localized: "HEVC makes smaller files and plays on Apple devices and most recent phones and computers. HDR is kept.", bundle: .module)
         case (true, .h264):
-            String(localized: "H.264 plays almost everywhere but makes larger files. HDR not kept: H.264 has no HDR, so the video is converted to standard range.")
+            String(localized: "H.264 plays almost everywhere but makes larger files. HDR not kept: H.264 has no HDR, so the video is converted to standard range.", bundle: .module)
         case (false, .hevc):
-            String(localized: "HEVC makes smaller files and plays on Apple devices and most recent phones and computers.")
+            String(localized: "HEVC makes smaller files and plays on Apple devices and most recent phones and computers.", bundle: .module)
         case (false, .h264):
-            String(localized: "H.264 plays almost everywhere but makes larger files.")
+            String(localized: "H.264 plays almost everywhere but makes larger files.", bundle: .module)
         }
     }
 }
@@ -200,15 +200,15 @@ public struct VideoCompressorView: View {
         Form {
             Section {
                 PhotosPicker(selection: $pickerItem, matching: .videos, preferredItemEncoding: .current) {
-                    Label("Choose Video", systemImage: "video")
+                    Label(LocalizedStringResource("Choose Video", bundle: .module), systemImage: "video")
                 }
                 Button {
                     isShowingImporter = true
                 } label: {
-                    Label("Choose from Files", systemImage: "folder")
+                    Label(LocalizedStringResource("Choose from Files", bundle: .module), systemImage: "folder")
                 }
                 if model.isLoading {
-                    ProgressView().frame(maxWidth: .infinity).accessibilityLabel("Reading video")
+                    ProgressView().frame(maxWidth: .infinity).accessibilityLabel(LocalizedStringResource("Reading video", bundle: .module))
                 }
                 if let problem = model.problem {
                     Label(problem, systemImage: "exclamationmark.triangle")
@@ -217,7 +217,7 @@ public struct VideoCompressorView: View {
                     Text(name).lineLimit(2).truncationMode(.middle)
                 }
             } footer: {
-                Text("The video stays on this iPhone.")
+                Text("The video stays on this iPhone.", bundle: .module)
             }
 
             if model.info != nil {
@@ -226,19 +226,19 @@ public struct VideoCompressorView: View {
                     Button {
                         Task { await queue() }
                     } label: {
-                        Label("Compress in Jobs", systemImage: "tray.and.arrow.down")
+                        Label(LocalizedStringResource("Compress in Jobs", bundle: .module), systemImage: "tray.and.arrow.down")
                     }
                     .buttonStyle(.glassProminent)
                     .disabled(isQueueing || queuedJob != nil)
                     if let queuedJob {
-                        Label("Compressing in the Jobs tab.", systemImage: "checkmark.circle")
-                        Button("Show Job") { openURL(JobLink.url(for: queuedJob)) }
+                        Label(LocalizedStringResource("Compressing in the Jobs tab.", bundle: .module), systemImage: "checkmark.circle")
+                        Button(LocalizedStringResource("Show Job", bundle: .module)) { openURL(JobLink.url(for: queuedJob)) }
                     }
                     if let jobError {
                         Label(jobError, systemImage: "exclamationmark.triangle")
                     }
                 } footer: {
-                    Text("Compressing takes a while, so it runs as a job. You can leave this screen; the result is in the Jobs tab, ready to save to Photos or Files.")
+                    Text("Compressing takes a while, so it runs as a job. You can leave this screen; the result is in the Jobs tab, ready to save to Photos or Files.", bundle: .module)
                 }
             }
         }
@@ -325,30 +325,30 @@ public struct VideoCompressorShareView: View {
                     Button {
                         Task { await start() }
                     } label: {
-                        Label("Compress in Penknife", systemImage: "arrow.up.forward.app")
+                        Label(LocalizedStringResource("Compress in Penknife", bundle: .module), systemImage: "arrow.up.forward.app")
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.glassProminent)
                     .disabled(model.info == nil || isHandingOff)
-                    if isHandingOff { ProgressView("Copying Video…").frame(maxWidth: .infinity) }
+                    if isHandingOff { ProgressView(LocalizedStringResource("Copying Video…", bundle: .module)).frame(maxWidth: .infinity) }
                 case .notificationPosted?:
-                    Label("Ready to finish in Penknife", systemImage: "checkmark.circle")
-                    Text("Tap the notification, or open Penknife, to compress it. The result appears in the Jobs tab.")
+                    Label(LocalizedStringResource("Ready to finish in Penknife", bundle: .module), systemImage: "checkmark.circle")
+                    Text("Tap the notification, or open Penknife, to compress it. The result appears in the Jobs tab.", bundle: .module)
                         .foregroundStyle(.secondary)
                 case .openAppToFinish?:
-                    Label("Open Penknife to finish", systemImage: "arrow.up.forward.app")
-                    Text("Notifications are off for Penknife, so open the app yourself. The job waits in the Jobs tab.")
+                    Label(LocalizedStringResource("Open Penknife to finish", bundle: .module), systemImage: "arrow.up.forward.app")
+                    Text("Notifications are off for Penknife, so open the app yourself. The job waits in the Jobs tab.", bundle: .module)
                         .foregroundStyle(.secondary)
                 }
             } footer: {
-                Text("Compressing a video takes too long for the share sheet, so Penknife finishes it in the app.")
+                Text("Compressing a video takes too long for the share sheet, so Penknife finishes it in the app.", bundle: .module)
             }
         }
         .navigationTitle(Text(VideoCompressorEngine.descriptor.title))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
-                Button("Done", action: onDone)
+                Button(LocalizedStringResource("Done", bundle: .module), action: onDone)
             }
         }
         .task { if model.info == nil { await model.load() } }

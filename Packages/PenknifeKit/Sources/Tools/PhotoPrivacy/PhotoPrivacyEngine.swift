@@ -10,8 +10,8 @@ import UniformTypeIdentifiers
 public struct PhotoPrivacyEngine: ToolEngine {
     public static let descriptor = ToolDescriptor(
         id: "photoPrivacy",
-        title: "Photo Privacy",
-        summary: "Remove location and camera details from photos.",
+        title: LocalizedStringResource("Photo Privacy", bundle: .module),
+        summary: LocalizedStringResource("Remove location and camera details from photos.", bundle: .module),
         systemImage: "location.slash",
         category: .privacy,
         tier: .free,

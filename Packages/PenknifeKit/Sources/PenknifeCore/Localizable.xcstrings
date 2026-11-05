@@ -1,0 +1,36 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Link" : {
+
+    },
+    "Ready to finish in Penknife" : {
+
+    },
+    "Result" : {
+
+    },
+    "Tap to finish %@ in the Penknife app." : {
+
+    },
+    "The job's details are missing or damaged." : {
+
+    },
+    "The job's details could not be read." : {
+
+    },
+    "There was nothing to hand off." : {
+
+    },
+    "This job no longer exists." : {
+
+    },
+    "This job was made by a newer version of Penknife." : {
+
+    },
+    "This tool is not available in this version of Penknife." : {
+
+    }
+  },
+  "version" : "1.0"
+}

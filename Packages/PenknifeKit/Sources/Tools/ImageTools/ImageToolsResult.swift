@@ -91,21 +91,21 @@ public enum ImageToolsError: Error, Equatable, LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .unreadableFile(let name):
-            String(localized: "\"\(name)\" could not be opened.")
+            String(localized: "\"\(name)\" could not be opened.", bundle: .module)
         case .notAnImage(let name):
-            String(localized: "\"\(name)\" is not an image Penknife can read.")
+            String(localized: "\"\(name)\" is not an image Penknife can read.", bundle: .module)
         case .rawImage(let name):
-            String(localized: "\"\(name)\" is a RAW photo. Image Tools works with JPEG, HEIC, PNG and other standard images; export the photo in one of those formats first.")
+            String(localized: "\"\(name)\" is a RAW photo. Image Tools works with JPEG, HEIC, PNG and other standard images; export the photo in one of those formats first.", bundle: .module)
         case .tooLargeForShareSheet(let name, let megapixels):
-            String(localized: "\"\(name)\" would be \(megapixels) megapixels, more than the share sheet can process at once. Choose a smaller size, or use Image Tools in the Penknife app.")
+            String(localized: "\"\(name)\" would be \(megapixels) megapixels, more than the share sheet can process at once. Choose a smaller size, or use Image Tools in the Penknife app.", bundle: .module)
         case .couldNotWrite(let name):
-            String(localized: "The new copy of \"\(name)\" could not be saved.")
+            String(localized: "The new copy of \"\(name)\" could not be saved.", bundle: .module)
         case .locationRemains(let name):
-            String(localized: "Penknife could not remove the location from \"\(name)\", so no copy was made.")
+            String(localized: "Penknife could not remove the location from \"\(name)\", so no copy was made.", bundle: .module)
         case .wrongInputCount(let count):
-            String(localized: "Image Tools needs between 1 and \(ImageToolsEngine.maxImages) images, but received \(count).")
+            String(localized: "Image Tools needs between 1 and \(ImageToolsEngine.maxImages) images, but received \(count).", bundle: .module)
         case .unsupportedInput(let kind):
-            String(localized: "Image Tools only accepts images, but received \(kind.rawValue).")
+            String(localized: "Image Tools only accepts images, but received \(kind.rawValue).", bundle: .module)
         }
     }
 }

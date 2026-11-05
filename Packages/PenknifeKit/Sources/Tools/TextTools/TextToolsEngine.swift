@@ -92,8 +92,8 @@ public struct TextToolsEngine: ToolEngine {
 
     public static let descriptor = ToolDescriptor(
         id: "textTools",
-        title: "Text Tools",
-        summary: "Count, convert, format and decode text.",
+        title: LocalizedStringResource("Text Tools", bundle: .module),
+        summary: LocalizedStringResource("Count, convert, format and decode text.", bundle: .module),
         systemImage: "textformat",
         category: .text,
         tier: .free,

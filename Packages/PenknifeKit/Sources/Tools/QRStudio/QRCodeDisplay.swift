@@ -49,45 +49,45 @@ struct QRCodeImageView: View {
 
 extension QRPayload {
     /// A short name for the payload type, shown with scan results.
-    var typeTitle: LocalizedStringKey {
+    var typeTitle: LocalizedStringResource {
         switch self {
-        case .url: "Link"
-        case .text: "Text"
-        case .wifi: "Wi-Fi Network"
-        case .contact: "Contact"
+        case .url: LocalizedStringResource("Link", bundle: .module)
+        case .text: LocalizedStringResource("Text", bundle: .module)
+        case .wifi: LocalizedStringResource("Wi-Fi Network", bundle: .module)
+        case .contact: LocalizedStringResource("Contact", bundle: .module)
         }
     }
 
     /// What VoiceOver reads for a QR code holding this payload.
     var imageAccessibilityLabel: Text {
         switch self {
-        case .url: Text("QR code for a link")
-        case .text: Text("QR code for text")
-        case .wifi: Text("QR code for a Wi-Fi network")
-        case .contact: Text("QR code for a contact")
+        case .url: Text("QR code for a link", bundle: .module)
+        case .text: Text("QR code for text", bundle: .module)
+        case .wifi: Text("QR code for a Wi-Fi network", bundle: .module)
+        case .contact: Text("QR code for a contact", bundle: .module)
         }
     }
 }
 
 extension WiFiSecurity {
     /// The name shown in pickers and scan results.
-    var title: LocalizedStringKey {
+    var title: LocalizedStringResource {
         switch self {
-        case .wpa: "WPA/WPA2/WPA3"
-        case .wep: "WEP"
-        case .none: "None"
+        case .wpa: LocalizedStringResource("WPA/WPA2/WPA3", bundle: .module)
+        case .wep: LocalizedStringResource("WEP", bundle: .module)
+        case .none: LocalizedStringResource("None", bundle: .module)
         }
     }
 }
 
 extension QRErrorCorrection {
     /// The name shown in the error-correction picker.
-    var title: LocalizedStringKey {
+    var title: LocalizedStringResource {
         switch self {
-        case .low: "Low (7%)"
-        case .medium: "Medium (15%)"
-        case .quartile: "Quartile (25%)"
-        case .high: "High (30%)"
+        case .low: LocalizedStringResource("Low (7%)", bundle: .module)
+        case .medium: LocalizedStringResource("Medium (15%)", bundle: .module)
+        case .quartile: LocalizedStringResource("Quartile (25%)", bundle: .module)
+        case .high: LocalizedStringResource("High (30%)", bundle: .module)
         }
     }
 }

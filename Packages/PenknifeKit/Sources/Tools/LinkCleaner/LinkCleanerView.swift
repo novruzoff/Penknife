@@ -44,60 +44,60 @@ public struct LinkCleanerView: View {
             // fully visible, the system paste button (which does not
             // trigger the paste permission prompt) and a Clear button.
             Section {
-                TextField("https://example.com/page", text: $input, axis: .vertical)
+                TextField(LocalizedStringResource("https://example.com/page", bundle: .module), text: $input, axis: .vertical)
                     .lineLimit(1...6)
                     .keyboardType(.URL)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                    .accessibilityLabel("Link")
+                    .accessibilityLabel(LocalizedStringResource("Link", bundle: .module))
 
                 PasteButton(payloadType: String.self) { strings in
                     if let first = strings.first {
                         input = first
                     }
                 }
-                .accessibilityLabel("Paste link")
+                .accessibilityLabel(LocalizedStringResource("Paste link", bundle: .module))
 
                 Button(role: .destructive) {
                     input = ""
                 } label: {
-                    Label("Clear", systemImage: "xmark.circle")
+                    Label(LocalizedStringResource("Clear", bundle: .module), systemImage: "xmark.circle")
                 }
                 .disabled(input.isEmpty)
-                .accessibilityLabel("Clear link")
+                .accessibilityLabel(LocalizedStringResource("Clear link", bundle: .module))
             } header: {
-                Text("Link")
+                Text("Link", bundle: .module)
             } footer: {
                 if showsInvalidHint {
-                    Text("Enter a full web link starting with http:// or https://.")
+                    Text("Enter a full web link starting with http:// or https://.", bundle: .module)
                 }
             }
 
             if let result {
                 // Output: the cleaned link with copy and share actions.
-                Section("Clean Link") {
+                Section(LocalizedStringResource("Clean Link", bundle: .module)) {
                     Text(result.cleaned.absoluteString)
                         .textSelection(.enabled)
 
-                    CopyButton(url: result.cleaned, accessibilityLabel: "Copy clean link")
+                    CopyButton(url: result.cleaned, accessibilityLabel: LocalizedStringResource("Copy clean link", bundle: .module))
 
                     ShareLink(item: result.cleaned) {
-                        Label("Share", systemImage: "square.and.arrow.up")
+                        Label(LocalizedStringResource("Share", bundle: .module), systemImage: "square.and.arrow.up")
                     }
-                    .accessibilityLabel("Share clean link")
+                    .accessibilityLabel(LocalizedStringResource("Share clean link", bundle: .module))
 
                     Button {
                         openURL(result.cleaned)
                     } label: {
-                        Label("Open Link", systemImage: "safari")
+                        Label(LocalizedStringResource("Open Link", bundle: .module), systemImage: "safari")
                     }
-                    .accessibilityLabel("Open clean link")
+                    .accessibilityLabel(LocalizedStringResource("Open clean link", bundle: .module))
                 }
 
                 // What was stripped, so the user can see the change.
-                Section("Removed") {
+                Section(LocalizedStringResource("Removed", bundle: .module)) {
                     if result.removedParameters.isEmpty {
-                        Text("Already clean")
+                        Text("Already clean", bundle: .module)
                     } else {
                         ForEach(result.removedParameters, id: \.self) { name in
                             Text(verbatim: name)

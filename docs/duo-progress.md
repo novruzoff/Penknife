@@ -1,0 +1,186 @@
+# Penknife iPhone Duo adaptation: progress log
+
+Branch `v1-completion`, started at a0f378f ("feat(app): add app icon").
+Phases run in order; each ends with the full gate green and one commit.
+If context is lost, re-read this file and `git log` first.
+
+| Phase | Status | Commit |
+|---|---|---|
+| 1 String catalogs per module | done | see Phase 2 entry |
+| 2 Resizability audit | pending | |
+| 3 Adaptive navigation | pending | |
+| 4 Toolbars and side bars | pending | |
+| 5 Side-by-side input and output | pending | |
+
+## 0. Preflight and investigation
+
+- Branch `v1-completion`, clean tree, stash "share-extension diagnostics"
+  present and untouched.
+- `xcodebuild -version`: Xcode 27.2, build 27B52. SDK iPhoneOS27.2.
+
+### iPhone Duo APIs in the SDK (exact declarations)
+
+SwiftUI (`SwiftUI.swiftmodule/arm64e-apple-ios.swiftinterface`):
+- `@available(iOS 27.0, macOS 26.1, watchOS 27.0, tvOS 27.0, visionOS 27.0, *) public struct ToolbarItemVisibilityPriority : Hashable, Sendable`
+  with `static let automatic`, `low` and `high` (iOS 27.0),
+  `init(lowerThan:)` and `init(higherThan:)` (iOS 27.0), `Comparable`
+  (anyAppleOS 27.0); `ToolbarContent.visibilityPriority(_:) -> some ToolbarContent`
+  and `CustomizableToolbarContent.visibilityPriority(_:)` (iOS 27.0).
+- `@available(anyAppleOS 27.1, *) public struct ToolbarVerticalCompressionBehavior : Hashable, Sendable`
+  with `static let automatic`, `prefersToolbarItems` and `prefersTabBar`
+  (iOS 27.1); `View.toolbarVerticalCompressionBehavior(_:) -> some View`
+  (anyAppleOS 27.1).
+- `@available(iOS 27.0, visionOS 27.0, *) public struct ToolbarOverflowMenu<Content: View> : ToolbarContent, CustomizableToolbarContent`
+  with `init(@ContentBuilder content:)`; `View.toolbarOverflowMenu(content:)`
+  (iOS 27.0).
+- `TabViewStyle.sidebarAdaptable` (iOS 18, existing).
+
+SwiftUICore (`SwiftUICore.swiftmodule/arm64e-apple-ios.swiftinterface`):
+- `@available(anyAppleOS 27.1, *) public struct ReservedRegion : Equatable, Hashable, Identifiable, Sendable`
+  with `id`, `kind: ReservedRegion.Kind`, `frame: CGRect`,
+  `margins: EdgeInsets`, `isActive: Bool`; `Kind` has `occlusion` and
+  `division`; `QueryOptions` has `includeInactive`.
+- `GeometryProxy.reservedRegions(kind:options:layoutDirectionBehavior:) -> [ReservedRegion]`
+  (anyAppleOS 27.1; options default `[]`, direction default `.mirrors`).
+- `@available(anyAppleOS 27.1, *) public struct ArrangementView<Primary: View, Secondary: View> : View`
+  with `init(@ContentBuilder primary:, @ContentBuilder secondary:)`;
+  `View.arrangementViewStyle(_ style: some ArrangementViewStyle)`;
+  `ArrangementViewStyle.split` (`SplitArrangementViewStyle`, with
+  `axes(_:)`) and `.overlay` (`OverlayArrangementViewStyle`).
+
+UIKit (`UIKit.swiftmodule`): `UIView.ReservedRegion` (`occlusion`,
+`division`, `includeInactive`), `UIView.reservedRegions(kind:options:)`,
+`UIArrangementViewController` with `UISplitArrangement` and
+`UIOverlayArrangement`; `UIKit/Headers/UIViewReservedRegion.h`.
+
+### Simulators
+
+- Device types include `iPhone Duo` (`com.apple.CoreSimulator.SimDeviceType.iPhone-Duo`).
+  Runtimes: iOS 26.5, iOS 27.0, iOS 27.2 (24B8117) and a Duo runtime
+  iOS 27.2 (24B91016s, `com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4`).
+- Created "Penknife iPhone Duo" on the Duo runtime:
+  `802A4D63-25B9-4324-98A3-E79CBE0512DC`. Gate step 3 runs the app tests
+  on it.
+- iOS 26 floor: iPhone 18 Pro cannot run iOS 26.5 (simctl: "Incompatible
+  device"), so the floor build uses the existing iPhone 17 Pro, iOS 26.5.
+
+### What was read
+
+docs/v1-progress.md, RootView, ToolListView, ToolSearchView,
+ToolScreenFactory, every tool's screen, model and share screen, the share
+extension root, the string catalogs. App Info.plist settings: generated
+plist with `UIApplicationSceneManifest_Generation = YES` (SwiftUI scene
+lifecycle), `UILaunchScreen_Generation = YES`,
+`UISupportedInterfaceOrientations_iPhone` = portrait, landscape left and
+right; no `UIRequiresFullScreen`.
+
+### Gate used
+
+1. Package tests (iPhone 18 Pro). 2. App tests (iPhone 18 Pro).
+3. App tests on Penknife iPhone Duo. 4. iOS 26 floor build: Penknife,
+Debug, `platform=iOS Simulator,name=iPhone 17 Pro,OS=26.5`. 5. Release
+builds of Penknife and ShareExtension. 6. No new warnings; diff and
+.xcstrings checked. 7. `xcrun simctl shutdown all`.
+
+---
+
+## Phase 1: String catalogs owned by each module
+
+Commit: `fix(l10n): move package strings into per-module string catalogs`.
+
+### Why Xcode removed the strings
+
+The Xcode editor syncs a catalog only from the `.stringsdata` of the
+target that owns it (the same step as `xcstringstool sync <catalog>
+--stringsdata <that target's files>`). The v1 app and extension catalogs
+held package strings, which never appear in the app's or extension's
+`.stringsdata`. Sync treats such keys as gone from source: an extracted
+key that is no longer found and has no translation is removed (one that
+has translations would be kept and marked stale). So opening the project
+deleted the ~1,900 lines of package keys. Reproduced in this run: syncing
+the app catalog from the app target's own `.stringsdata` alone takes it
+from 753 keys to 99, and the extension's from 693 to 21.
+
+### Fix
+
+- `Package.swift`: `defaultLocalization: "en"`; every package target with
+  user-facing text (19: PenknifeCore, PenknifeUI, PenknifeIntents,
+  PhotoMetadata and each tool's engine and UI target) has
+  `resources: [.process("Localizable.xcstrings")]` and owns that catalog.
+  PenknifeTools has no text and no catalog. With a catalog and a default
+  localization, Xcode emits `.stringsdata` for the package targets itself,
+  so the editor now syncs each module's catalog from its own sources.
+- Lookups use the module bundle, as the SDK supports:
+  `String(localized:..., bundle: .module)` (Foundation
+  `init(localized:table:bundle:locale:comment:)`), `Text(_:bundle: .module)`
+  (`Text(_:tableName:bundle:comment:)`), and
+  `LocalizedStringResource("...", bundle: .module)` (Foundation
+  `LocalizedStringResource.init(_:table:locale:bundle: Bundle, comment:)`)
+  passed to SwiftUI's `LocalizedStringResource` initializers (Button,
+  Label, Section, Toggle, Picker, LabeledContent, TextField, SecureField,
+  ContentUnavailableView, ProgressView, navigationTitle,
+  accessibilityLabel/Hint, alert). Tool descriptors' titles and summaries
+  carry the module bundle, so the app and extension show them from the
+  tool's catalog.
+- Every `LocalizedStringKey` in package code (which always resolves in the
+  main bundle) became `LocalizedStringResource` created with
+  `bundle: .module`, including computed titles such as
+  `PasswordStrength.title`. A bare literal converted to
+  `LocalizedStringResource` silently uses the main bundle, so all such
+  literals were found and wrapped; none remain (checked by search).
+- `CopyButton` takes `accessibilityLabel: LocalizedStringResource?` (the
+  caller's resource, so the caller's catalog), defaulting to PenknifeUI's
+  own "Copy" / "Copy Image".
+- JSON syntax error messages (shown to the user, never localized before)
+  now use `String(localized:bundle: .module)`.
+- App and extension catalogs keep only their own targets' strings (99 and
+  21).
+- Not changed: App Intents titles, parameter titles, descriptions and enum
+  display names stay plain literals. The extracted App Intents metadata
+  records only the key (`{"key": "Clean Link"}`), no bundle or table:
+  checked by building one intent with `bundle: .module` and reading
+  `extract.actionsdata`, which was identical, so the change was reverted.
+  Shortcuts resolves those keys itself; the strings are still extracted
+  into the module catalogs. Where translated intent strings must live is
+  an open question for the first translation (verify in Shortcuts).
+- The rewrite was done with a Swift-aware script (string literals with
+  interpolation, raw and multi-line strings, nested brackets), 616 sites,
+  then by hand for 3 `Text` interpolations inside resources and the key
+  types above.
+
+### English unchanged
+
+For the development language Xcode compiles nothing: `xcstringstool
+compile --dry-run` on these catalogs lists no outputs (untranslated
+source-language entries are not emitted), so the module bundles hold no
+`en.lproj`, and every lookup returns the text in the code, exactly as
+before. Per-module tests (`StringCatalogTests.swift` in each test target,
+helper `CatalogSupport.swift`) read the module's catalog from the
+repository and check that production strings, including positional
+multi-argument ones such as "Saved %1$lld of %2$lld items. %3$lld could
+not be saved.", "\"%1$@\" has no %2$@ records.", "...between 1 and %1$lld
+images, but received %2$lld." and "%1$@ to %2$@", equal the catalog's
+English with the same arguments, that each sampled key is in the owning
+module's catalog, and that the app and extension catalogs no longer hold
+package keys. Every module has a test; ColorToolsUI, NetworkToolsUI and
+VideoCompressorUI have only catalog checks (their strings are in views).
+
+### Stability (command and result)
+
+Script `sync_catalogs.sh <derivedData>` (kept in the run's scratchpad;
+its steps): build the app with all package targets,
+`xcodebuild -scheme Penknife -configuration Debug -destination 'platform=iOS Simulator,name=iPhone 18 Pro' -derivedDataPath <dd> build`,
+then for each of the 21 catalogs
+`xcrun xcstringstool sync <catalog> --stringsdata <its own target's .stringsdata>`.
+After syncing once: a second build plus sync, and a clean build (empty
+derived data) plus sync, both left every `.xcstrings` file byte-identical
+(compared with `cmp` against a snapshot). `xcodebuild` itself never writes
+catalogs; only the editor's sync does, and that sync is now a no-op.
+
+### UI tests on the Duo
+
+The Duo's outer display draws the tab bar as a vertical side bar, exposed
+to UI tests as a toolbar, and puts the back button there (identifier
+`BackButton`). The UI tests now find tab buttons in the tab bar or the
+side bar (`tab(_:in:)`) and go back through the navigation bar or the
+side bar (`goBack(from:in:)`). No app code changed for this.

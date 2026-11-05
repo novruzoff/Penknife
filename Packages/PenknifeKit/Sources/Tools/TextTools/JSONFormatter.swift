@@ -197,7 +197,7 @@ private struct JSONScanner {
                     for _ in 0..<4 {
                         guard index < bytes.count, isHexDigit(bytes[index]) else {
                             throw JSONSyntaxError(
-                                message: "Invalid \\u escape; expected four hexadecimal digits.",
+                                message: String(localized: "Invalid \\u escape; expected four hexadecimal digits.", bundle: .module),
                                 line: escapeLine,
                                 column: escapeColumn
                             )
@@ -206,14 +206,14 @@ private struct JSONScanner {
                     }
                 default:
                     throw JSONSyntaxError(
-                        message: "Invalid escape sequence in string.",
+                        message: String(localized: "Invalid escape sequence in string.", bundle: .module),
                         line: escapeLine,
                         column: escapeColumn
                     )
                 }
             case 0x00..<0x20:
                 throw JSONSyntaxError(
-                    message: "Line breaks and control characters must be escaped inside strings.",
+                    message: String(localized: "Line breaks and control characters must be escaped inside strings.", bundle: .module),
                     line: line,
                     column: column
                 )

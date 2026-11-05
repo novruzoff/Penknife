@@ -1,0 +1,130 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%@, %lld bits" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$lld bits"
+          }
+        }
+      }
+    },
+    "Capitalize Words" : {
+
+    },
+    "Copied passphrases stay on this iPhone, are not shared through Universal Clipboard, and are removed from the clipboard after %@." : {
+
+    },
+    "Copied passwords stay on this iPhone, are not shared through Universal Clipboard, and are removed from the clipboard after %@." : {
+
+    },
+    "Copy password" : {
+
+    },
+    "Digits (0-9)" : {
+
+    },
+    "Exclude Ambiguous (I l 1 O 0)" : {
+
+    },
+    "Fair" : {
+
+    },
+    "Generate Password" : {
+
+    },
+    "Generate a new passphrase" : {
+
+    },
+    "Generate a new password" : {
+
+    },
+    "Generate strong passwords and passphrases." : {
+
+    },
+    "Generated passphrase" : {
+
+    },
+    "Generated password" : {
+
+    },
+    "Hyphen (-)" : {
+
+    },
+    "Include a Number" : {
+
+    },
+    "Kind" : {
+
+    },
+    "Length" : {
+
+    },
+    "Lowercase (a-z)" : {
+
+    },
+    "Makes a random password or passphrase on this device, using the options saved in Password Generator." : {
+
+    },
+    "Mode" : {
+
+    },
+    "Options" : {
+
+    },
+    "Passphrase" : {
+
+    },
+    "Password" : {
+
+    },
+    "Password Generator" : {
+
+    },
+    "Period (.)" : {
+
+    },
+    "Regenerate" : {
+
+    },
+    "Require Each Selected Set" : {
+
+    },
+    "Select at least one character set to generate a password." : {
+
+    },
+    "Separator" : {
+
+    },
+    "Space" : {
+
+    },
+    "Strength" : {
+
+    },
+    "Strong" : {
+
+    },
+    "Symbols (!#$%)" : {
+
+    },
+    "Underscore (_)" : {
+
+    },
+    "Uppercase (A-Z)" : {
+
+    },
+    "Very Strong" : {
+
+    },
+    "Weak" : {
+
+    },
+    "Words" : {
+
+    }
+  },
+  "version" : "1.0"
+}

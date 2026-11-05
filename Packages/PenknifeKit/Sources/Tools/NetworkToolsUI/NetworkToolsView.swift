@@ -15,31 +15,31 @@ public struct NetworkToolsView: View {
                 NavigationLink {
                     HTTPInspectorScreen()
                 } label: {
-                    toolLabel("HTTPS Inspector", "Status, redirects, headers, timing and certificates.", "lock.shield")
+                    toolLabel(LocalizedStringResource("HTTPS Inspector", bundle: .module), LocalizedStringResource("Status, redirects, headers, timing and certificates.", bundle: .module), "lock.shield")
                 }
                 NavigationLink {
                     DNSLookupScreen()
                 } label: {
-                    toolLabel("DNS Lookup", "A, AAAA, CNAME, MX, TXT and NS records.", "list.bullet.rectangle")
+                    toolLabel(LocalizedStringResource("DNS Lookup", bundle: .module), LocalizedStringResource("A, AAAA, CNAME, MX, TXT and NS records.", bundle: .module), "list.bullet.rectangle")
                 }
                 NavigationLink {
                     TCPLatencyScreen()
                 } label: {
-                    toolLabel("TCP Latency", "How long connecting to a port takes.", "stopwatch")
+                    toolLabel(LocalizedStringResource("TCP Latency", bundle: .module), LocalizedStringResource("How long connecting to a port takes.", bundle: .module), "stopwatch")
                 }
                 NavigationLink {
                     NetworkStatusScreen()
                 } label: {
-                    toolLabel("Network Status", "How this iPhone is connected right now.", "antenna.radiowaves.left.and.right")
+                    toolLabel(LocalizedStringResource("Network Status", bundle: .module), LocalizedStringResource("How this iPhone is connected right now.", bundle: .module), "antenna.radiowaves.left.and.right")
                 }
             } footer: {
-                Text("Nothing is sent until you tap Run, and only to the host you enter. Penknife never contacts devices on your local network.")
+                Text("Nothing is sent until you tap Run, and only to the host you enter. Penknife never contacts devices on your local network.", bundle: .module)
             }
         }
         .navigationTitle(Text(NetworkToolsEngine.descriptor.title))
     }
 
-    private func toolLabel(_ title: LocalizedStringKey, _ summary: LocalizedStringKey, _ icon: String) -> some View {
+    private func toolLabel(_ title: LocalizedStringResource, _ summary: LocalizedStringResource, _ icon: String) -> some View {
         Label {
             VStack(alignment: .leading) {
                 Text(title)
@@ -59,9 +59,9 @@ struct ReportActions: View {
 
     var body: some View {
         Section {
-            CopyButton(text: report, accessibilityLabel: "Copy result")
+            CopyButton(text: report, accessibilityLabel: LocalizedStringResource("Copy result", bundle: .module))
             ShareLink(item: report) {
-                Label("Share", systemImage: "square.and.arrow.up")
+                Label(LocalizedStringResource("Share", bundle: .module), systemImage: "square.and.arrow.up")
             }
         }
     }
@@ -70,7 +70,7 @@ struct ReportActions: View {
 /// The Run and Cancel buttons, and the error of the last run.
 struct RunControls<Value: Sendable>: View {
     let run: NetworkRun<Value>
-    let title: LocalizedStringKey
+    let title: LocalizedStringResource
     let isEnabled: Bool
     let action: () -> Void
 
@@ -79,9 +79,9 @@ struct RunControls<Value: Sendable>: View {
             if run.isRunning {
                 HStack {
                     ProgressView()
-                        .accessibilityLabel("Running")
+                        .accessibilityLabel(LocalizedStringResource("Running", bundle: .module))
                     Spacer()
-                    Button("Cancel", role: .cancel) { run.cancel() }
+                    Button(LocalizedStringResource("Cancel", bundle: .module), role: .cancel) { run.cancel() }
                 }
             } else {
                 Button(action: action) {
@@ -100,7 +100,7 @@ struct RunControls<Value: Sendable>: View {
 
 /// A host text field without autocorrection or capitals.
 struct HostField: View {
-    let title: LocalizedStringKey
+    let title: LocalizedStringResource
     @Binding var text: String
 
     var body: some View {
@@ -126,20 +126,20 @@ struct HTTPInspectorScreen: View {
     var body: some View {
         Form {
             Section {
-                HostField(title: "https://example.com", text: $address)
+                HostField(title: LocalizedStringResource("https://example.com", bundle: .module), text: $address)
                     .onSubmit(start)
             } footer: {
-                Text("Only https:// addresses: iOS App Transport Security blocks unencrypted http. The page itself isn't downloaded, only its response headers.")
+                Text("Only https:// addresses: iOS App Transport Security blocks unencrypted http. The page itself isn't downloaded, only its response headers.", bundle: .module)
             }
-            RunControls(run: run, title: "Run", isEnabled: !address.trimmingCharacters(in: .whitespaces).isEmpty, action: start)
+            RunControls(run: run, title: LocalizedStringResource("Run", bundle: .module), isEnabled: !address.trimmingCharacters(in: .whitespaces).isEmpty, action: start)
             if let result = run.value {
                 summary(result)
                 if !result.redirects.isEmpty {
-                    Section("Redirects") {
+                    Section(LocalizedStringResource("Redirects", bundle: .module)) {
                         ForEach(Array(result.redirects.enumerated()), id: \.offset) { _, hop in
                             VStack(alignment: .leading) {
-                                Text("\(hop.statusCode) \(hop.url.absoluteString)")
-                                Text("→ \(hop.location.absoluteString)")
+                                Text("\(hop.statusCode) \(hop.url.absoluteString)", bundle: .module)
+                                Text("→ \(hop.location.absoluteString)", bundle: .module)
                                     .foregroundStyle(.secondary)
                             }
                             .font(.subheadline)
@@ -148,7 +148,7 @@ struct HTTPInspectorScreen: View {
                     }
                 }
                 if let timing = result.timing { timingSection(timing) }
-                Section("Headers") {
+                Section(LocalizedStringResource("Headers", bundle: .module)) {
                     ForEach(Array(result.headers.enumerated()), id: \.offset) { _, header in
                         VStack(alignment: .leading) {
                             Text(header.name)
@@ -166,7 +166,7 @@ struct HTTPInspectorScreen: View {
                 ReportActions(report: result.report)
             }
         }
-        .navigationTitle("HTTPS Inspector")
+        .navigationTitle(LocalizedStringResource("HTTPS Inspector", bundle: .module))
     }
 
     private func start() {
@@ -176,35 +176,35 @@ struct HTTPInspectorScreen: View {
     }
 
     private func summary(_ result: HTTPInspection) -> some View {
-        Section("Response") {
-            LabeledContent("Status") {
-                Text("\(result.statusCode) \(HTTPURLResponse.localizedString(forStatusCode: result.statusCode))")
+        Section(LocalizedStringResource("Response", bundle: .module)) {
+            LabeledContent(LocalizedStringResource("Status", bundle: .module)) {
+                Text("\(result.statusCode) \(HTTPURLResponse.localizedString(forStatusCode: result.statusCode))", bundle: .module)
             }
-            LabeledContent("Final Address") {
+            LabeledContent(LocalizedStringResource("Final Address", bundle: .module)) {
                 Text(result.finalURL.absoluteString)
                     .textSelection(.enabled)
             }
             if let version = result.tlsVersion {
-                LabeledContent("Encryption", value: version)
+                LabeledContent(LocalizedStringResource("Encryption", bundle: .module), value: version)
             }
         }
     }
 
     private func timingSection(_ timing: HTTPInspection.Timing) -> some View {
         Section {
-            timingRow("DNS", timing.dns)
-            timingRow("Connect", timing.connect)
-            timingRow("TLS Handshake", timing.tls)
-            timingRow("First Byte", timing.firstByte)
-            timingRow("Total", timing.total)
+            timingRow(LocalizedStringResource("DNS", bundle: .module), timing.dns)
+            timingRow(LocalizedStringResource("Connect", bundle: .module), timing.connect)
+            timingRow(LocalizedStringResource("TLS Handshake", bundle: .module), timing.tls)
+            timingRow(LocalizedStringResource("First Byte", bundle: .module), timing.firstByte)
+            timingRow(LocalizedStringResource("Total", bundle: .module), timing.total)
         } header: {
-            Text("Timing")
+            Text("Timing", bundle: .module)
         } footer: {
-            Text("From the final request. A dash means that step wasn't needed, for example a reused connection.")
+            Text("From the final request. A dash means that step wasn't needed, for example a reused connection.", bundle: .module)
         }
     }
 
-    private func timingRow(_ title: LocalizedStringKey, _ seconds: Double?) -> some View {
+    private func timingRow(_ title: LocalizedStringResource, _ seconds: Double?) -> some View {
         LabeledContent(title) {
             Text(seconds.map { TCPLatencyResult.milliseconds(.milliseconds($0 * 1000)) } ?? "—")
                 .monospacedDigit()
@@ -213,16 +213,16 @@ struct HTTPInspectorScreen: View {
 
     private func certificateSection(_ certificate: CertificateInfo, index: Int) -> some View {
         Section(index == 0 ? "Site Certificate" : "Certificate \(index + 1)") {
-            LabeledContent("Subject") { Text(certificate.subject).textSelection(.enabled) }
-            LabeledContent("Issuer") { Text(certificate.issuer).textSelection(.enabled) }
+            LabeledContent(LocalizedStringResource("Subject", bundle: .module)) { Text(certificate.subject).textSelection(.enabled) }
+            LabeledContent(LocalizedStringResource("Issuer", bundle: .module)) { Text(certificate.issuer).textSelection(.enabled) }
             if let from = certificate.notBefore {
-                LabeledContent("Valid From") { Text(from, format: .dateTime.year().month().day()) }
+                LabeledContent(LocalizedStringResource("Valid From", bundle: .module)) { Text(from, format: .dateTime.year().month().day()) }
             }
             if let to = certificate.notAfter {
-                LabeledContent("Valid Until") { Text(to, format: .dateTime.year().month().day()) }
+                LabeledContent(LocalizedStringResource("Valid Until", bundle: .module)) { Text(to, format: .dateTime.year().month().day()) }
             }
             if !certificate.alternativeNames.isEmpty {
-                LabeledContent("Other Names") {
+                LabeledContent(LocalizedStringResource("Other Names", bundle: .module)) {
                     Text(certificate.alternativeNames.joined(separator: "\n"))
                         .textSelection(.enabled)
                 }
@@ -245,10 +245,10 @@ struct DNSLookupScreen: View {
     var body: some View {
         Form {
             Section {
-                HostField(title: "example.com", text: $host)
+                HostField(title: LocalizedStringResource("example.com", bundle: .module), text: $host)
                     .onSubmit(start)
             }
-            Section("Record Types") {
+            Section(LocalizedStringResource("Record Types", bundle: .module)) {
                 ForEach(DNSRecordType.allCases, id: \.self) { type in
                     Toggle(type.rawValue, isOn: Binding {
                         types.contains(type)
@@ -257,12 +257,12 @@ struct DNSLookupScreen: View {
                     })
                 }
             }
-            RunControls(run: run, title: "Look Up", isEnabled: !host.trimmingCharacters(in: .whitespaces).isEmpty && !types.isEmpty, action: start)
+            RunControls(run: run, title: LocalizedStringResource("Look Up", bundle: .module), isEnabled: !host.trimmingCharacters(in: .whitespaces).isEmpty && !types.isEmpty, action: start)
             if let results = run.value {
                 ForEach(results) { result in
                     Section(result.type.rawValue) {
                         if result.records.isEmpty {
-                            Text("No records")
+                            Text("No records", bundle: .module)
                                 .foregroundStyle(.secondary)
                         }
                         ForEach(Array(result.records.enumerated()), id: \.offset) { _, record in
@@ -270,7 +270,7 @@ struct DNSLookupScreen: View {
                                 Text(record.value)
                                     .monospaced()
                                     .textSelection(.enabled)
-                                Text("TTL \(record.ttl) s")
+                                Text("TTL \(record.ttl) s", bundle: .module)
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                             }
@@ -281,7 +281,7 @@ struct DNSLookupScreen: View {
                 ReportActions(report: DNSLookup.report(host: (try? HostInput(host).host) ?? host, results: results.map { ($0.type, $0.records) }))
             }
         }
-        .navigationTitle("DNS Lookup")
+        .navigationTitle(LocalizedStringResource("DNS Lookup", bundle: .module))
     }
 
     private func start() {
@@ -312,38 +312,38 @@ struct TCPLatencyScreen: View {
     var body: some View {
         Form {
             Section {
-                HostField(title: "example.com", text: $host)
-                LabeledContent("Port") {
-                    TextField("443", text: $port)
+                HostField(title: LocalizedStringResource("example.com", bundle: .module), text: $host)
+                LabeledContent(LocalizedStringResource("Port", bundle: .module)) {
+                    TextField(LocalizedStringResource("443", bundle: .module), text: $port)
                         .keyboardType(.numberPad)
                         .multilineTextAlignment(.trailing)
-                        .accessibilityLabel("Port")
+                        .accessibilityLabel(LocalizedStringResource("Port", bundle: .module))
                 }
             } footer: {
-                Text("This is not ping: iOS apps can't send ICMP packets. Penknife times \(TCPLatency.sampleCount) TCP connections to the port instead, which includes the network round trip and the server's answer.")
+                Text("This is not ping: iOS apps can't send ICMP packets. Penknife times \(TCPLatency.sampleCount) TCP connections to the port instead, which includes the network round trip and the server's answer.", bundle: .module)
             }
-            RunControls(run: run, title: "Run", isEnabled: !host.trimmingCharacters(in: .whitespaces).isEmpty, action: start)
+            RunControls(run: run, title: LocalizedStringResource("Run", bundle: .module), isEnabled: !host.trimmingCharacters(in: .whitespaces).isEmpty, action: start)
             if let result = run.value {
-                Section("Samples") {
+                Section(LocalizedStringResource("Samples", bundle: .module)) {
                     ForEach(Array(result.samples.enumerated()), id: \.offset) { index, sample in
-                        LabeledContent("\(index + 1)") {
-                            Text(sample.map(TCPLatencyResult.milliseconds) ?? String(localized: "Failed"))
+                        LabeledContent(LocalizedStringResource("\(index + 1)", bundle: .module)) {
+                            Text(sample.map(TCPLatencyResult.milliseconds) ?? String(localized: "Failed", bundle: .module))
                                 .monospacedDigit()
                         }
                     }
                 }
                 if let minimum = result.minimum, let average = result.average, let maximum = result.maximum {
-                    Section("Summary") {
-                        LabeledContent("Address", value: result.address.description)
-                        LabeledContent("Minimum", value: TCPLatencyResult.milliseconds(minimum))
-                        LabeledContent("Average", value: TCPLatencyResult.milliseconds(average))
-                        LabeledContent("Maximum", value: TCPLatencyResult.milliseconds(maximum))
+                    Section(LocalizedStringResource("Summary", bundle: .module)) {
+                        LabeledContent(LocalizedStringResource("Address", bundle: .module), value: result.address.description)
+                        LabeledContent(LocalizedStringResource("Minimum", bundle: .module), value: TCPLatencyResult.milliseconds(minimum))
+                        LabeledContent(LocalizedStringResource("Average", bundle: .module), value: TCPLatencyResult.milliseconds(average))
+                        LabeledContent(LocalizedStringResource("Maximum", bundle: .module), value: TCPLatencyResult.milliseconds(maximum))
                     }
                 }
                 ReportActions(report: result.report)
             }
         }
-        .navigationTitle("TCP Latency")
+        .navigationTitle(LocalizedStringResource("TCP Latency", bundle: .module))
     }
 
     private func start() {
@@ -365,23 +365,23 @@ struct NetworkStatusScreen: View {
 
     var body: some View {
         Form {
-            RunControls(run: run, title: "Check Now", isEnabled: true) {
+            RunControls(run: run, title: LocalizedStringResource("Check Now", bundle: .module), isEnabled: true) {
                 run.start { await NetworkStatusSnapshot.current() }
             }
             if let status = run.value {
-                Section("Connection") {
-                    LabeledContent("Status", value: status.statusTitle)
-                    LabeledContent("Interfaces", value: status.interfaces.isEmpty ? String(localized: "None") : status.interfaces.map(\.title).joined(separator: ", "))
-                    LabeledContent("IPv4", value: status.supportsIPv4 ? String(localized: "Yes") : String(localized: "No"))
-                    LabeledContent("IPv6", value: status.supportsIPv6 ? String(localized: "Yes") : String(localized: "No"))
-                    LabeledContent("DNS", value: status.supportsDNS ? String(localized: "Yes") : String(localized: "No"))
-                    LabeledContent("Expensive", value: status.isExpensive ? String(localized: "Yes") : String(localized: "No"))
-                    LabeledContent("Low Data Mode", value: status.isConstrained ? String(localized: "On") : String(localized: "Off"))
+                Section(LocalizedStringResource("Connection", bundle: .module)) {
+                    LabeledContent(LocalizedStringResource("Status", bundle: .module), value: status.statusTitle)
+                    LabeledContent(LocalizedStringResource("Interfaces", bundle: .module), value: status.interfaces.isEmpty ? String(localized: "None", bundle: .module) : status.interfaces.map(\.title).joined(separator: ", "))
+                    LabeledContent(LocalizedStringResource("IPv4", bundle: .module), value: status.supportsIPv4 ? String(localized: "Yes", bundle: .module) : String(localized: "No", bundle: .module))
+                    LabeledContent(LocalizedStringResource("IPv6", bundle: .module), value: status.supportsIPv6 ? String(localized: "Yes", bundle: .module) : String(localized: "No", bundle: .module))
+                    LabeledContent(LocalizedStringResource("DNS", bundle: .module), value: status.supportsDNS ? String(localized: "Yes", bundle: .module) : String(localized: "No", bundle: .module))
+                    LabeledContent(LocalizedStringResource("Expensive", bundle: .module), value: status.isExpensive ? String(localized: "Yes", bundle: .module) : String(localized: "No", bundle: .module))
+                    LabeledContent(LocalizedStringResource("Low Data Mode", bundle: .module), value: status.isConstrained ? String(localized: "On", bundle: .module) : String(localized: "Off", bundle: .module))
                 }
                 ReportActions(report: status.report)
             }
         }
-        .navigationTitle("Network Status")
+        .navigationTitle(LocalizedStringResource("Network Status", bundle: .module))
     }
 }
 
@@ -408,13 +408,13 @@ public struct NetworkToolsShareView: View {
             case .text(let text):
                 DNSLookupScreen(host: text.trimmingCharacters(in: .whitespacesAndNewlines))
             default:
-                ContentUnavailableView("Nothing to Check", systemImage: "network", description: Text("Network Tools works with a link or a host name."))
+                ContentUnavailableView(LocalizedStringResource("Nothing to Check", bundle: .module), systemImage: "network", description: Text("Network Tools works with a link or a host name.", bundle: .module))
             }
         }
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
-                Button("Done", action: onDone)
+                Button(LocalizedStringResource("Done", bundle: .module), action: onDone)
             }
         }
     }

@@ -1,0 +1,117 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Can't Clean These Items" : {
+
+    },
+    "Choose Photos" : {
+
+    },
+    "Choose from Files" : {
+
+    },
+    "Cleaning" : {
+
+    },
+    "Clear All" : {
+
+    },
+    "Copied without re-encoding; the image itself is unchanged." : {
+
+    },
+    "Done" : {
+
+    },
+    "Found: %@" : {
+
+    },
+    "Kept: %@" : {
+
+    },
+    "Location means GPS position and place names, such as city and country." : {
+
+    },
+    "Makes copies of photos without their location, checked after saving. The originals are not changed." : {
+
+    },
+    "Mode" : {
+
+    },
+    "No personal details found" : {
+
+    },
+    "Not kept: %@" : {
+
+    },
+    "Not saved to Photos: %@" : {
+
+    },
+    "Nothing to remove" : {
+
+    },
+    "Only %lld images can be cleaned at a time, so some were left out." : {
+
+    },
+    "Open Settings" : {
+
+    },
+    "Penknife shares or saves new, cleaned copies. Saving only adds photos; Penknife can't see the rest of your photo library. Your original photos are not changed or deleted." : {
+
+    },
+    "Photo Privacy" : {
+
+    },
+    "Photo Privacy works with up to %lld images." : {
+
+    },
+    "Photos" : {
+
+    },
+    "Re-encoded at maximum quality, because the details could not be removed from this file without decoding the image." : {
+
+    },
+    "Remove All Metadata" : {
+
+    },
+    "Remove Location Only" : {
+
+    },
+    "Remove Photo Location" : {
+
+    },
+    "Remove location and camera details from photos." : {
+
+    },
+    "Removed: %@" : {
+
+    },
+    "Removes GPS position and place names, such as city and country. Camera and date details are kept." : {
+
+    },
+    "Removes location (GPS position and place names), camera, lens, date, software and other details. Orientation and colors are kept." : {
+
+    },
+    "Save to Photos" : {
+
+    },
+    "Saved to Photos" : {
+
+    },
+    "Saving to Photos" : {
+
+    },
+    "Share Clean Copies" : {
+
+    },
+    "Share cleaned copies of the photos" : {
+
+    },
+    "Shares new, cleaned copies. The originals are not changed." : {
+
+    },
+    "Up to %lld images. Live Photos are cleaned as still photos. Everything happens on this device." : {
+
+    }
+  },
+  "version" : "1.0"
+}

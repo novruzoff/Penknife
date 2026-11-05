@@ -246,8 +246,8 @@ private final class Pipeline: @unchecked Sendable {
     }
 
     func run() async throws {
-        guard reader.startReading() else { throw reader.error ?? VideoCompressorError.failed(String(localized: "The video could not be read.")) }
-        guard writer.startWriting() else { throw writer.error ?? VideoCompressorError.failed(String(localized: "The compressed video could not be started.")) }
+        guard reader.startReading() else { throw reader.error ?? VideoCompressorError.failed(String(localized: "The video could not be read.", bundle: .module)) }
+        guard writer.startWriting() else { throw writer.error ?? VideoCompressorError.failed(String(localized: "The compressed video could not be started.", bundle: .module)) }
         writer.startSession(atSourceTime: .zero)
 
         async let videoDone = copy(.video)
@@ -262,11 +262,11 @@ private final class Pipeline: @unchecked Sendable {
         guard succeeded.0, succeeded.1, reader.status == .completed else {
             let error = writer.error ?? reader.error
             writer.cancelWriting()
-            throw error ?? VideoCompressorError.failed(String(localized: "The video could not be compressed."))
+            throw error ?? VideoCompressorError.failed(String(localized: "The video could not be compressed.", bundle: .module))
         }
         await writer.finishWriting()
         guard writer.status == .completed else {
-            throw writer.error ?? VideoCompressorError.failed(String(localized: "The compressed video could not be finished."))
+            throw writer.error ?? VideoCompressorError.failed(String(localized: "The compressed video could not be finished.", bundle: .module))
         }
     }
 

@@ -24,11 +24,11 @@ public enum MetadataCategory: String, Sendable, Codable, CaseIterable, Comparabl
     /// The name shown in summaries, e.g. "Location".
     public var title: String {
         switch self {
-        case .location: String(localized: "Location")
-        case .camera: String(localized: "Camera")
-        case .date: String(localized: "Date")
-        case .software: String(localized: "Software")
-        case .other: String(localized: "Other Details")
+        case .location: String(localized: "Location", bundle: .module)
+        case .camera: String(localized: "Camera", bundle: .module)
+        case .date: String(localized: "Date", bundle: .module)
+        case .software: String(localized: "Software", bundle: .module)
+        case .other: String(localized: "Other Details", bundle: .module)
         }
     }
 }

@@ -25,37 +25,37 @@ struct ColorValuesSection: View {
             }
             .accessibilityElement(children: .combine)
 
-            valueRow("HEX", description.hex)
-            valueRow("RGB", description.rgb)
-            valueRow("HSL", description.hsl)
-            valueRow("HSB", description.hsb)
-            valueRow("OKLCH", description.oklch)
+            valueRow(LocalizedStringResource("HEX", bundle: .module), description.hex)
+            valueRow(LocalizedStringResource("RGB", bundle: .module), description.rgb)
+            valueRow(LocalizedStringResource("HSL", bundle: .module), description.hsl)
+            valueRow(LocalizedStringResource("HSB", bundle: .module), description.hsb)
+            valueRow(LocalizedStringResource("OKLCH", bundle: .module), description.oklch)
             if description.color.space == .displayP3 || description.isOutsideSRGB {
-                valueRow("Display P3", description.displayP3)
+                valueRow(LocalizedStringResource("Display P3", bundle: .module), description.displayP3)
             }
         } header: {
-            Text("Values")
+            Text("Values", bundle: .module)
         } footer: {
             if description.isOutsideSRGB {
-                Text("This Display P3 color is outside sRGB. HEX, RGB, HSL and HSB show the nearest sRGB color, \(description.hex); OKLCH and Display P3 show the exact color.")
+                Text("This Display P3 color is outside sRGB. HEX, RGB, HSL and HSB show the nearest sRGB color, \(description.hex); OKLCH and Display P3 show the exact color.", bundle: .module)
             }
         }
 
         Section {
             if description.isOutsideSRGB {
-                LabeledContent("Fits in sRGB", value: String(localized: "No"))
-                LabeledContent("Nearest sRGB", value: description.hex)
+                LabeledContent(LocalizedStringResource("Fits in sRGB", bundle: .module), value: String(localized: "No", bundle: .module))
+                LabeledContent(LocalizedStringResource("Nearest sRGB", bundle: .module), value: description.hex)
             } else {
-                LabeledContent("Fits in sRGB", value: String(localized: "Yes"))
+                LabeledContent(LocalizedStringResource("Fits in sRGB", bundle: .module), value: String(localized: "Yes", bundle: .module))
             }
-            snippetRow("SwiftUI", description.swiftUISnippet)
-            snippetRow("UIKit", description.uiColorSnippet)
+            snippetRow(LocalizedStringResource("SwiftUI", bundle: .module), description.swiftUISnippet)
+            snippetRow(LocalizedStringResource("UIKit", bundle: .module), description.uiColorSnippet)
         } header: {
-            Text("Code")
+            Text("Code", bundle: .module)
         }
     }
 
-    private func valueRow(_ title: LocalizedStringKey, _ value: String) -> some View {
+    private func valueRow(_ title: LocalizedStringResource, _ value: String) -> some View {
         ViewThatFits(in: .horizontal) {
             HStack {
                 LabeledContent(title) {
@@ -63,7 +63,7 @@ struct ColorValuesSection: View {
                         .monospaced()
                         .textSelection(.enabled)
                 }
-                CopyButton(text: value, accessibilityLabel: "Copy \(Text(title))")
+                CopyButton(text: value, accessibilityLabel: LocalizedStringResource("Copy \(String(localized: title))", bundle: .module))
                     .labelStyle(.iconOnly)
                     .buttonStyle(.borderless)
             }
@@ -74,13 +74,13 @@ struct ColorValuesSection: View {
                     .monospaced()
                     .textSelection(.enabled)
                     .foregroundStyle(.secondary)
-                CopyButton(text: value, accessibilityLabel: "Copy \(Text(title))")
+                CopyButton(text: value, accessibilityLabel: LocalizedStringResource("Copy \(String(localized: title))", bundle: .module))
                     .buttonStyle(.borderless)
             }
         }
     }
 
-    private func snippetRow(_ title: LocalizedStringKey, _ code: String) -> some View {
+    private func snippetRow(_ title: LocalizedStringResource, _ code: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title)
                 .font(.subheadline)
@@ -89,7 +89,7 @@ struct ColorValuesSection: View {
                 .font(.footnote.monospaced())
                 .textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)
-            CopyButton(text: code, accessibilityLabel: "Copy \(Text(title)) code")
+            CopyButton(text: code, accessibilityLabel: LocalizedStringResource("Copy \(String(localized: title)) code", bundle: .module))
                 .buttonStyle(.borderless)
         }
     }

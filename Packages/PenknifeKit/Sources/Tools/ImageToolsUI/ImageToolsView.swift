@@ -51,9 +51,9 @@ public struct ImageToolsView: View {
                         ImageToolsTotalsRow(original: totals.original, output: totals.output)
                     }
                 } header: {
-                    Text("Images")
+                    Text("Images", bundle: .module)
                 } footer: {
-                    Text("Every copy is a new, re-encoded file. Copies are standard range and never include maker notes, depth data or HDR gain maps.")
+                    Text("Every copy is a new, re-encoded file. Copies are standard range and never include maker notes, depth data or HDR gain maps.", bundle: .module)
                 }
 
                 actionsSection
@@ -63,7 +63,7 @@ public struct ImageToolsView: View {
         .toolbar {
             if !model.items.isEmpty {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Clear All", role: .destructive) {
+                    Button(LocalizedStringResource("Clear All", bundle: .module), role: .destructive) {
                         model.tearDown()
                     }
                 }
@@ -79,10 +79,10 @@ public struct ImageToolsView: View {
                 switch result {
                 case .success(let urls):
                     exportMessage = urls.count == 1
-                        ? String(localized: "Saved 1 file.")
-                        : String(localized: "Saved \(urls.count) files.")
+                        ? String(localized: "Saved 1 file.", bundle: .module)
+                        : String(localized: "Saved \(urls.count) files.", bundle: .module)
                 case .failure(let error):
-                    exportMessage = String(localized: "The files could not be saved: \(error.localizedDescription)")
+                    exportMessage = String(localized: "The files could not be saved: \(error.localizedDescription)", bundle: .module)
                 }
             }
         )
@@ -121,27 +121,27 @@ public struct ImageToolsView: View {
                 matching: .images,
                 preferredItemEncoding: .current
             ) {
-                Label("Choose Photos", systemImage: "photo.on.rectangle")
+                Label(LocalizedStringResource("Choose Photos", bundle: .module), systemImage: "photo.on.rectangle")
             }
             .disabled(model.remainingCapacity == 0 || model.isImporting)
 
             Button {
                 isShowingFileImporter = true
             } label: {
-                Label("Choose from Files", systemImage: "folder")
+                Label(LocalizedStringResource("Choose from Files", bundle: .module), systemImage: "folder")
             }
             .disabled(model.remainingCapacity == 0 || model.isImporting)
 
             if model.isImporting {
                 ProgressView()
                     .frame(maxWidth: .infinity)
-                    .accessibilityLabel("Importing")
+                    .accessibilityLabel(LocalizedStringResource("Importing", bundle: .module))
             }
             if let message = model.generalMessage {
                 Label(message, systemImage: "exclamationmark.triangle")
             }
         } footer: {
-            Text("Up to \(ImageToolsEngine.maxImages) images. Everything happens on this device.")
+            Text("Up to \(ImageToolsEngine.maxImages) images. Everything happens on this device.", bundle: .module)
         }
     }
 
@@ -170,35 +170,35 @@ public struct ImageToolsView: View {
     private var actionsSection: some View {
         Section {
             ShareLink(items: model.outputFiles) {
-                Label("Share", systemImage: "square.and.arrow.up")
+                Label(LocalizedStringResource("Share", bundle: .module), systemImage: "square.and.arrow.up")
             }
             .disabled(!model.allProcessed)
 
             Button {
                 Task { await saver.save(model.outputFiles) }
             } label: {
-                Label("Save to Photos", systemImage: "square.and.arrow.down")
+                Label(LocalizedStringResource("Save to Photos", bundle: .module), systemImage: "square.and.arrow.down")
             }
             .disabled(!model.allProcessed || saver.isSaving)
 
             Button {
                 isShowingExporter = true
             } label: {
-                Label("Save to Files", systemImage: "folder.badge.plus")
+                Label(LocalizedStringResource("Save to Files", bundle: .module), systemImage: "folder.badge.plus")
             }
             .disabled(!model.allProcessed)
 
             if saver.isSaving {
                 ProgressView()
                     .frame(maxWidth: .infinity)
-                    .accessibilityLabel("Saving to Photos")
+                    .accessibilityLabel(LocalizedStringResource("Saving to Photos", bundle: .module))
             }
             if let summary = saver.summary {
                 Label(summary.message, systemImage: summary.failed == 0 ? "checkmark.circle" : "exclamationmark.triangle")
             }
             if let problem = saver.accessProblem {
                 Label(problem.message, systemImage: "lock")
-                Button("Open Settings") {
+                Button(LocalizedStringResource("Open Settings", bundle: .module)) {
                     if let url = URL(string: UIApplication.openSettingsURLString) {
                         openURL(url)
                     }
@@ -208,7 +208,7 @@ public struct ImageToolsView: View {
                 Label(exportMessage, systemImage: "folder")
             }
         } footer: {
-            Text("Available once every image is converted. Saving to Photos only adds photos; Penknife can't see the rest of your photo library. Your originals are not changed.")
+            Text("Available once every image is converted. Saving to Photos only adds photos; Penknife can't see the rest of your photo library. Your originals are not changed.", bundle: .module)
         }
     }
 }

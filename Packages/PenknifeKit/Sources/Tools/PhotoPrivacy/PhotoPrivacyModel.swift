@@ -153,7 +153,7 @@ final class PhotoPrivacyModel {
     func importFiles(_ files: [URL], securityScoped: Bool = false, removeSourceFolder: Bool = false) async {
         let accepted = Array(files.prefix(remainingCapacity))
         if accepted.count < files.count {
-            generalMessage = String(localized: "Only \(PhotoPrivacyEngine.maxImages) images can be cleaned at a time, so some were left out.")
+            generalMessage = String(localized: "Only \(PhotoPrivacyEngine.maxImages) images can be cleaned at a time, so some were left out.", bundle: .module)
         } else {
             generalMessage = nil
         }

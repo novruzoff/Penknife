@@ -34,19 +34,19 @@ public enum PhotoPrivacyError: Error, Equatable, LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .unreadableFile(let name):
-            String(localized: "\"\(name)\" could not be opened.")
+            String(localized: "\"\(name)\" could not be opened.", bundle: .module)
         case .notAnImage(let name):
-            String(localized: "\"\(name)\" is not an image Penknife can read.")
+            String(localized: "\"\(name)\" is not an image Penknife can read.", bundle: .module)
         case .rawImage(let name):
-            String(localized: "\"\(name)\" is a RAW photo. Photo Privacy works with JPEG, HEIC, PNG and other standard images; export the photo in one of those formats first.")
+            String(localized: "\"\(name)\" is a RAW photo. Photo Privacy works with JPEG, HEIC, PNG and other standard images; export the photo in one of those formats first.", bundle: .module)
         case .couldNotWrite(let name):
-            String(localized: "The cleaned copy of \"\(name)\" could not be saved.")
+            String(localized: "The cleaned copy of \"\(name)\" could not be saved.", bundle: .module)
         case .metadataRemains(let name):
-            String(localized: "Penknife could not remove all of the selected details from \"\(name)\", so no copy was made.")
+            String(localized: "Penknife could not remove all of the selected details from \"\(name)\", so no copy was made.", bundle: .module)
         case .wrongInputCount(let count):
-            String(localized: "Photo Privacy needs between 1 and \(Self.maxImages) images, but received \(count).")
+            String(localized: "Photo Privacy needs between 1 and \(Self.maxImages) images, but received \(count).", bundle: .module)
         case .unsupportedInput(let kind):
-            String(localized: "Photo Privacy only accepts images, but received \(kind.rawValue).")
+            String(localized: "Photo Privacy only accepts images, but received \(kind.rawValue).", bundle: .module)
         }
     }
 }

@@ -1,0 +1,103 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Adding photos is restricted on this iPhone, for example by Screen Time or device management." : {
+
+    },
+    "Copy" : {
+
+    },
+    "Copy Image" : {
+
+    },
+    "Copy QR code image" : {
+
+    },
+    "Copy greeting" : {
+
+    },
+    "Copy link" : {
+
+    },
+    "Copy password" : {
+
+    },
+    "None of the %lld items could be saved." : {
+
+    },
+    "None of the %lld photos could be saved." : {
+
+    },
+    "None of the %lld videos could be saved." : {
+
+    },
+    "Penknife can't add photos with the current Photos permission. You can check it in Settings under Penknife > Photos." : {
+
+    },
+    "Penknife isn't allowed to add photos. You can allow it in Settings under Penknife > Photos." : {
+
+    },
+    "Saved %lld items to Photos." : {
+
+    },
+    "Saved %lld of %lld items. %lld could not be saved." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Saved %1$lld of %2$lld items. %3$lld could not be saved."
+          }
+        }
+      }
+    },
+    "Saved %lld of %lld photos. %lld could not be saved." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Saved %1$lld of %2$lld photos. %3$lld could not be saved."
+          }
+        }
+      }
+    },
+    "Saved %lld of %lld photos. 1 could not be saved." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Saved %1$lld of %2$lld photos. 1 could not be saved."
+          }
+        }
+      }
+    },
+    "Saved %lld of %lld videos. %lld could not be saved." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Saved %1$lld of %2$lld videos. %3$lld could not be saved."
+          }
+        }
+      }
+    },
+    "Saved %lld photos to Photos." : {
+
+    },
+    "Saved %lld videos to Photos." : {
+
+    },
+    "Saved 1 photo to Photos." : {
+
+    },
+    "Saved 1 video to Photos." : {
+
+    },
+    "The photo could not be saved." : {
+
+    },
+    "The video could not be saved." : {
+
+    }
+  },
+  "version" : "1.0"
+}

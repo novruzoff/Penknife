@@ -43,11 +43,11 @@ public enum JobStoreError: Error, Equatable, LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .notFound:
-            String(localized: "This job no longer exists.")
+            String(localized: "This job no longer exists.", bundle: .module)
         case .unsupportedSchema:
-            String(localized: "This job was made by a newer version of Penknife.")
+            String(localized: "This job was made by a newer version of Penknife.", bundle: .module)
         case .noInputs:
-            String(localized: "There was nothing to hand off.")
+            String(localized: "There was nothing to hand off.", bundle: .module)
         }
     }
 }
@@ -301,11 +301,11 @@ public actor FileJobStore {
                 let reason: String
                 do {
                     _ = try Self.read(entry.appending(path: Self.jobFileName))
-                    reason = String(localized: "The job's details could not be read.")
+                    reason = String(localized: "The job's details could not be read.", bundle: .module)
                 } catch JobStoreError.unsupportedSchema {
-                    reason = String(localized: "This job was made by a newer version of Penknife.")
+                    reason = String(localized: "This job was made by a newer version of Penknife.", bundle: .module)
                 } catch {
-                    reason = String(localized: "The job's details are missing or damaged.")
+                    reason = String(localized: "The job's details are missing or damaged.", bundle: .module)
                 }
                 return UnreadableJob(id: entry.lastPathComponent, reason: reason)
             }

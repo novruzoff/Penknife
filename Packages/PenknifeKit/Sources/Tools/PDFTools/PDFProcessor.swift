@@ -509,7 +509,7 @@ public enum PDFProcessor {
 
     static func baseName(_ url: URL) -> String {
         let base = url.deletingPathExtension().lastPathComponent
-        return base.isEmpty ? String(localized: "Document") : base
+        return base.isEmpty ? String(localized: "Document", bundle: .module) : base
     }
 
     static func fileSize(_ url: URL) -> Int {

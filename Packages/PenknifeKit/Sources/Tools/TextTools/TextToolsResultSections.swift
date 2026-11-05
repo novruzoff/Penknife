@@ -6,7 +6,7 @@ struct TextOperationPicker: View {
     @Binding var selection: TextOperation
 
     var body: some View {
-        Picker("Operation", selection: $selection) {
+        Picker(LocalizedStringResource("Operation", bundle: .module), selection: $selection) {
             ForEach(TextOperationGroup.allCases, id: \.self) { group in
                 Section {
                     ForEach(group.operations, id: \.self) { operation in
@@ -49,29 +49,29 @@ struct TextToolsResultSections: View {
     var body: some View {
         switch result {
         case .statistics(let statistics):
-            Section("Statistics") {
-                LabeledContent("Characters", value: statistics.characters, format: .number)
-                LabeledContent("Characters (No Spaces)", value: statistics.charactersExcludingWhitespace, format: .number)
-                LabeledContent("Words", value: statistics.words, format: .number)
-                LabeledContent("Lines", value: statistics.lines, format: .number)
-                LabeledContent("Paragraphs", value: statistics.paragraphs, format: .number)
-                LabeledContent("Reading Time") {
-                    Text("\(statistics.readingTimeMinutes) min")
+            Section(LocalizedStringResource("Statistics", bundle: .module)) {
+                LabeledContent(LocalizedStringResource("Characters", bundle: .module), value: statistics.characters, format: .number)
+                LabeledContent(LocalizedStringResource("Characters (No Spaces)", bundle: .module), value: statistics.charactersExcludingWhitespace, format: .number)
+                LabeledContent(LocalizedStringResource("Words", bundle: .module), value: statistics.words, format: .number)
+                LabeledContent(LocalizedStringResource("Lines", bundle: .module), value: statistics.lines, format: .number)
+                LabeledContent(LocalizedStringResource("Paragraphs", bundle: .module), value: statistics.paragraphs, format: .number)
+                LabeledContent(LocalizedStringResource("Reading Time", bundle: .module)) {
+                    Text("\(statistics.readingTimeMinutes) min", bundle: .module)
                 }
             }
 
         case .text(let text):
-            Section("Result") {
+            Section(LocalizedStringResource("Result", bundle: .module)) {
                 if text.isEmpty {
-                    Text("Empty result")
+                    Text("Empty result", bundle: .module)
                         .foregroundStyle(.secondary)
                 } else {
                     MonospacedText(text)
-                    CopyButton(text: text, accessibilityLabel: "Copy result")
+                    CopyButton(text: text, accessibilityLabel: LocalizedStringResource("Copy result", bundle: .module))
                     ShareLink(item: text) {
-                        Label("Share", systemImage: "square.and.arrow.up")
+                        Label(LocalizedStringResource("Share", bundle: .module), systemImage: "square.and.arrow.up")
                     }
-                    .accessibilityLabel("Share result")
+                    .accessibilityLabel(LocalizedStringResource("Share result", bundle: .module))
                 }
             }
 
@@ -81,17 +81,17 @@ struct TextToolsResultSections: View {
         case .hash(let digest, let algorithm):
             Section {
                 MonospacedText(digest)
-                CopyButton(text: digest, accessibilityLabel: "Copy hash")
+                CopyButton(text: digest, accessibilityLabel: LocalizedStringResource("Copy hash", bundle: .module))
             } header: {
                 Text(algorithm.title)
             } footer: {
                 if algorithm.isCryptographicallyBroken {
-                    Text("MD5 and SHA-1 are not secure for passwords or signatures. Use them only for checksums.")
+                    Text("MD5 and SHA-1 are not secure for passwords or signatures. Use them only for checksums.", bundle: .module)
                 }
             }
 
         case .failure(let message):
-            Section("Error") {
+            Section(LocalizedStringResource("Error", bundle: .module)) {
                 Label {
                     Text(verbatim: message)
                 } icon: {
@@ -109,41 +109,41 @@ private struct JWTSections: View {
     let token: DecodedJWT
 
     var body: some View {
-        Section("Header") {
+        Section(LocalizedStringResource("Header", bundle: .module)) {
             MonospacedText(token.headerJSON)
         }
 
-        Section("Payload") {
+        Section(LocalizedStringResource("Payload", bundle: .module)) {
             MonospacedText(token.payloadJSON)
-            CopyButton(text: token.payloadJSON, accessibilityLabel: "Copy payload")
+            CopyButton(text: token.payloadJSON, accessibilityLabel: LocalizedStringResource("Copy payload", bundle: .module))
         }
 
         Section {
-            LabeledContent("Algorithm", value: token.algorithm ?? String(localized: "Not specified"))
+            LabeledContent(LocalizedStringResource("Algorithm", bundle: .module), value: token.algorithm ?? String(localized: "Not specified", bundle: .module))
             if let issuedAt = token.issuedAt {
-                LabeledContent("Issued") { Text(issuedAt, format: .dateTime) }
+                LabeledContent(LocalizedStringResource("Issued", bundle: .module)) { Text(issuedAt, format: .dateTime) }
             }
             if let notBefore = token.notBefore {
-                LabeledContent("Not Before") { Text(notBefore, format: .dateTime) }
+                LabeledContent(LocalizedStringResource("Not Before", bundle: .module)) { Text(notBefore, format: .dateTime) }
             }
             if let expiresAt = token.expiresAt {
-                LabeledContent("Expires") { Text(expiresAt, format: .dateTime) }
+                LabeledContent(LocalizedStringResource("Expires", bundle: .module)) { Text(expiresAt, format: .dateTime) }
             }
             if let isExpired = token.isExpired(at: .now) {
-                LabeledContent("Status") {
+                LabeledContent(LocalizedStringResource("Status", bundle: .module)) {
                     if isExpired {
-                        Label("Expired", systemImage: "xmark.circle")
+                        Label(LocalizedStringResource("Expired", bundle: .module), systemImage: "xmark.circle")
                             .foregroundStyle(.red)
                     } else {
-                        Label("Not Expired", systemImage: "checkmark.circle")
+                        Label(LocalizedStringResource("Not Expired", bundle: .module), systemImage: "checkmark.circle")
                             .foregroundStyle(.green)
                     }
                 }
             }
         } header: {
-            Text("Claims")
+            Text("Claims", bundle: .module)
         } footer: {
-            Text("Signature not verified.")
+            Text("Signature not verified.", bundle: .module)
         }
     }
 }

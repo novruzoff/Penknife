@@ -24,8 +24,8 @@ public enum IntentInputError: Error, LocalizedError {
 
     public var errorDescription: String? {
         switch self {
-        case .noFiles: String(localized: "Give at least one file.")
-        case .unreadableFile(let name): String(localized: "\"\(name)\" could not be read.")
+        case .noFiles: String(localized: "Give at least one file.", bundle: .module)
+        case .unreadableFile(let name): String(localized: "\"\(name)\" could not be read.", bundle: .module)
         }
     }
 }

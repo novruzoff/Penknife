@@ -1,0 +1,210 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Allow camera access for Penknife in Settings to scan with the camera." : {
+
+    },
+    "Camera Access Needed" : {
+
+    },
+    "Camera Scanning Unavailable" : {
+
+    },
+    "Can't Make a QR Code" : {
+
+    },
+    "Cancel" : {
+
+    },
+    "Choose Photo" : {
+
+    },
+    "Choose a photo to scan" : {
+
+    },
+    "Contact" : {
+
+    },
+    "Copy Image and Done" : {
+
+    },
+    "Copy QR code image" : {
+
+    },
+    "Copy QR code image and close" : {
+
+    },
+    "Copy Wi-Fi password" : {
+
+    },
+    "Copy contact card" : {
+
+    },
+    "Copy link" : {
+
+    },
+    "Copy text" : {
+
+    },
+    "Create" : {
+
+    },
+    "Create QR Code" : {
+
+    },
+    "Create and scan QR codes." : {
+
+    },
+    "Done" : {
+
+    },
+    "Email" : {
+
+    },
+    "Encoded Text" : {
+
+    },
+    "Enter a full web link starting with http:// or https://." : {
+
+    },
+    "Error Correction" : {
+
+    },
+    "Hidden" : {
+
+    },
+    "Hidden Network" : {
+
+    },
+    "High (30%)" : {
+
+    },
+    "Higher error correction keeps the code readable when it is damaged, but makes it denser." : {
+
+    },
+    "Link" : {
+
+    },
+    "Low (7%)" : {
+
+    },
+    "Makes a PNG image of a QR code for text or a link." : {
+
+    },
+    "Medium (15%)" : {
+
+    },
+    "Mode" : {
+
+    },
+    "Name" : {
+
+    },
+    "Network" : {
+
+    },
+    "Network Name (SSID)" : {
+
+    },
+    "No QR code found in this photo." : {
+
+    },
+    "None" : {
+
+    },
+    "Open Link" : {
+
+    },
+    "Open Link?" : {
+
+    },
+    "Open link" : {
+
+    },
+    "Organization" : {
+
+    },
+    "Password" : {
+
+    },
+    "Phone" : {
+
+    },
+    "Photos are read on this device and never uploaded." : {
+
+    },
+    "QR Code" : {
+
+    },
+    "QR Studio" : {
+
+    },
+    "QR Studio can make codes for links and text." : {
+
+    },
+    "QR code for a Wi-Fi network" : {
+
+    },
+    "QR code for a contact" : {
+
+    },
+    "QR code for a link" : {
+
+    },
+    "QR code for text" : {
+
+    },
+    "Quartile (25%)" : {
+
+    },
+    "Scan" : {
+
+    },
+    "Scan QR Code" : {
+
+    },
+    "Scan with Camera" : {
+
+    },
+    "Security" : {
+
+    },
+    "Share" : {
+
+    },
+    "Share QR code image" : {
+
+    },
+    "Text" : {
+
+    },
+    "Text or Link" : {
+
+    },
+    "This device can't scan QR codes with the camera. Choose a photo instead." : {
+
+    },
+    "Type" : {
+
+    },
+    "WEP" : {
+
+    },
+    "WPA/WPA2/WPA3" : {
+
+    },
+    "Wi-Fi" : {
+
+    },
+    "Wi-Fi Network" : {
+
+    },
+    "Yes" : {
+
+    },
+    "https://example.com" : {
+
+    }
+  },
+  "version" : "1.0"
+}

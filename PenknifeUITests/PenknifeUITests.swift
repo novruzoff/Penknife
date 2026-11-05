@@ -9,6 +9,31 @@ import XCTest
 
 final class PenknifeUITests: XCTestCase {
 
+    /// A tab's button, wherever the system draws the tab bar: a bottom tab
+    /// bar on iPhone, or a vertical side bar (exposed as a toolbar) on
+    /// iPhone Duo's outer display.
+    @MainActor
+    private func tab(_ title: String, in app: XCUIApplication) -> XCUIElement {
+        let bottom = app.tabBars.buttons[title]
+        if bottom.exists { return bottom }
+        let side = app.toolbars.buttons[title]
+        if side.waitForExistence(timeout: 2) { return side }
+        return bottom
+    }
+
+    /// Goes back from the screen titled `title`: the navigation bar's back
+    /// button on iPhone, or the system back button in the side bar on
+    /// iPhone Duo's outer display.
+    @MainActor
+    private func goBack(from title: String, in app: XCUIApplication) {
+        let inBar = app.navigationBars[title].buttons.firstMatch
+        if inBar.exists {
+            inBar.tap()
+        } else {
+            app.toolbars.buttons["BackButton"].firstMatch.tap()
+        }
+    }
+
     /// Launches the app and closes the first-launch guide if it shows.
     @MainActor
     private func launch() -> XCUIApplication {
@@ -31,17 +56,16 @@ final class PenknifeUITests: XCTestCase {
         let app = launch()
 
         // The main tabs are present in the tab bar.
-        let tabBar = app.tabBars.firstMatch
-        XCTAssertTrue(tabBar.buttons["Tools"].waitForExistence(timeout: 5))
-        XCTAssertTrue(tabBar.buttons["Jobs"].exists)
-        XCTAssertTrue(tabBar.buttons["Settings"].exists)
+        XCTAssertTrue(tab("Tools", in: app).waitForExistence(timeout: 5))
+        XCTAssertTrue(tab("Jobs", in: app).exists)
+        XCTAssertTrue(tab("Settings", in: app).exists)
 
         // The Jobs tab opens; with nothing handed off it explains itself.
-        tabBar.buttons["Jobs"].tap()
+        tab("Jobs", in: app).tap()
         XCTAssertTrue(app.navigationBars["Jobs"].waitForExistence(timeout: 5))
 
         // Selecting Settings shows its navigation bar.
-        tabBar.buttons["Settings"].tap()
+        tab("Settings", in: app).tap()
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
     }
 
@@ -51,9 +75,8 @@ final class PenknifeUITests: XCTestCase {
     func testEachToolOpensItsScreen() throws {
         let app = launch()
 
-        let tabBar = app.tabBars.firstMatch
-        XCTAssertTrue(tabBar.buttons["Tools"].waitForExistence(timeout: 5))
-        tabBar.buttons["Tools"].tap()
+        XCTAssertTrue(tab("Tools", in: app).waitForExistence(timeout: 5))
+        tab("Tools", in: app).tap()
         XCTAssertTrue(app.navigationBars["Penknife"].waitForExistence(timeout: 5))
 
         for title in ["Link Cleaner", "Photo Privacy", "Text Tools", "Password Generator", "QR Studio", "Image Tools", "Color Picker", "PDF Tools", "Network Tools", "Video Compressor"] {
@@ -70,7 +93,7 @@ final class PenknifeUITests: XCTestCase {
             XCTAssertFalse(app.staticTexts["Tool Unavailable"].exists, "\(title) has no screen")
 
             // Back to the tool list.
-            app.navigationBars[title].buttons.firstMatch.tap()
+            goBack(from: title, in: app)
             XCTAssertTrue(app.navigationBars["Penknife"].waitForExistence(timeout: 5))
         }
     }
@@ -84,9 +107,8 @@ final class PenknifeUITests: XCTestCase {
     func testPhotoPrivacyKeepsStateAcrossTabSwitch() throws {
         let app = launch()
 
-        let tabBar = app.tabBars.firstMatch
-        XCTAssertTrue(tabBar.buttons["Tools"].waitForExistence(timeout: 5))
-        tabBar.buttons["Tools"].tap()
+        XCTAssertTrue(tab("Tools", in: app).waitForExistence(timeout: 5))
+        tab("Tools", in: app).tap()
 
         let row = app.staticTexts["Photo Privacy"].firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 5))
@@ -104,9 +126,9 @@ final class PenknifeUITests: XCTestCase {
         XCTAssertTrue(picker.label.contains("Remove All Metadata"), "Mode did not change: \(picker.label)")
 
         // Away to Settings and back to Tools.
-        tabBar.buttons["Settings"].tap()
+        tab("Settings", in: app).tap()
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
-        tabBar.buttons["Tools"].tap()
+        tab("Tools", in: app).tap()
 
         // Still on Photo Privacy, with the chosen mode.
         XCTAssertTrue(app.navigationBars["Photo Privacy"].waitForExistence(timeout: 5))
@@ -118,9 +140,8 @@ final class PenknifeUITests: XCTestCase {
     @MainActor
     func testSettingsShowsTheGuide() throws {
         let app = launch()
-        let tabBar = app.tabBars.firstMatch
-        XCTAssertTrue(tabBar.buttons["Settings"].waitForExistence(timeout: 5))
-        tabBar.buttons["Settings"].tap()
+        XCTAssertTrue(tab("Settings", in: app).waitForExistence(timeout: 5))
+        tab("Settings", in: app).tap()
         let row = app.buttons["How Penknife Works"].firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         row.tap()

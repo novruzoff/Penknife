@@ -103,7 +103,7 @@ final class PDFWorkModel {
     func importFiles(_ files: [URL], securityScoped: Bool = false, removeSourceFolder: Bool = false) async {
         let accepted = Array(files.prefix(remainingCapacity))
         message = accepted.count < files.count
-            ? String(localized: "Only \(capacity) files can be used at a time, so some were left out.")
+            ? String(localized: "Only \(capacity) files can be used at a time, so some were left out.", bundle: .module)
             : nil
         guard !accepted.isEmpty else { return }
         do {

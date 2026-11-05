@@ -1,0 +1,332 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "\"%@\" is password-protected. The password is only used while this screen is open and is never saved." : {
+
+    },
+    "%@ → %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ → %2$@"
+          }
+        }
+      }
+    },
+    "%@: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@: %2$@"
+          }
+        }
+      }
+    },
+    "%lld" : {
+
+    },
+    "%lld dpi" : {
+
+    },
+    "A4" : {
+
+    },
+    "Add at least two PDFs." : {
+
+    },
+    "Cancel" : {
+
+    },
+    "Choose Photos" : {
+
+    },
+    "Choose from Files" : {
+
+    },
+    "Combine PDFs into one, in the order you choose." : {
+
+    },
+    "Compress" : {
+
+    },
+    "Compress PDF" : {
+
+    },
+    "Compress in Jobs" : {
+
+    },
+    "Compressing in the Jobs tab." : {
+
+    },
+    "Convert to Images" : {
+
+    },
+    "Create PDF" : {
+
+    },
+    "Delete Selected Pages" : {
+
+    },
+    "Done" : {
+
+    },
+    "Drag to change the order." : {
+
+    },
+    "Drag to change the order. The merged PDF has every page of each, in this order." : {
+
+    },
+    "Each page becomes a 150 dpi image. Files of scans get smaller, but text can no longer be selected, searched or read aloud." : {
+
+    },
+    "Each page is the size of its image. Photos are turned upright." : {
+
+    },
+    "Edit Pages" : {
+
+    },
+    "Enter Password" : {
+
+    },
+    "Extract Selected as New PDF" : {
+
+    },
+    "Extract, delete, reorder and turn pages." : {
+
+    },
+    "Fit Image" : {
+
+    },
+    "Flatten Pages to Images" : {
+
+    },
+    "Format" : {
+
+    },
+    "Images in the PDF are saved as JPEG at a resolution for screens. Text, drawings and links stay as they are; the bookmarks list is not kept." : {
+
+    },
+    "Images to PDF" : {
+
+    },
+    "JPEG" : {
+
+    },
+    "Landscape images get landscape pages. Photos are turned upright and fitted inside the margins." : {
+
+    },
+    "Large" : {
+
+    },
+    "Left out %@: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Left out %1$@: %2$@"
+          }
+        }
+      }
+    },
+    "Make PDFs with large images smaller." : {
+
+    },
+    "Make a PDF with one image per page." : {
+
+    },
+    "Margins" : {
+
+    },
+    "Medium" : {
+
+    },
+    "Merge PDFs" : {
+
+    },
+    "None" : {
+
+    },
+    "Nothing to Use" : {
+
+    },
+    "OK" : {
+
+    },
+    "Only %lld files can be used at a time, so some were left out." : {
+
+    },
+    "Open" : {
+
+    },
+    "Open Penknife to finish. The job waits in the Jobs tab." : {
+
+    },
+    "PDF" : {
+
+    },
+    "PDF Tools works with PDFs and images." : {
+
+    },
+    "PDF to Images" : {
+
+    },
+    "PDFs" : {
+
+    },
+    "PDFs in Order" : {
+
+    },
+    "PDFs stay on this iPhone. Originals are never changed; every result is a new file." : {
+
+    },
+    "PNG" : {
+
+    },
+    "PNG keeps text sharp; JPEG files are smaller. 150 dpi suits screens, 300 dpi printing. Very large pages are limited to 16 megapixels." : {
+
+    },
+    "Page %lld" : {
+
+    },
+    "Page Size" : {
+
+    },
+    "Pages" : {
+
+    },
+    "Pages in Order" : {
+
+    },
+    "Pages were flattened to images: text can't be selected or searched." : {
+
+    },
+    "Password" : {
+
+    },
+    "Ready to finish in Penknife. Tap the notification, or open Penknife; the result will be in the Jobs tab." : {
+
+    },
+    "Reorder Pages" : {
+
+    },
+    "Resolution" : {
+
+    },
+    "Result" : {
+
+    },
+    "Save as New PDF" : {
+
+    },
+    "Save each page as a PNG or JPEG." : {
+
+    },
+    "Save to Files" : {
+
+    },
+    "Saved %lld files." : {
+
+    },
+    "Saved 1 file." : {
+
+    },
+    "Select All" : {
+
+    },
+    "Select None" : {
+
+    },
+    "Share" : {
+
+    },
+    "Shared Files" : {
+
+    },
+    "Size" : {
+
+    },
+    "Small" : {
+
+    },
+    "Tap pages to select them." : {
+
+    },
+    "That password doesn't open the PDF." : {
+
+    },
+    "The files could not be saved: %@" : {
+
+    },
+    "The new file is not password-protected." : {
+
+    },
+    "The original PDF is never changed; a new one is made." : {
+
+    },
+    "These PDFs are large (%lld MB or %lld pages and up), so they are compressed as a job. The result appears in the Jobs tab." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "These PDFs are large (%1$lld MB or %2$lld pages and up), so they are compressed as a job. The result appears in the Jobs tab."
+          }
+        }
+      }
+    },
+    "This PDF was already compact: the new copy isn't smaller, so keep the original." : {
+
+    },
+    "Total" : {
+
+    },
+    "Turn Left" : {
+
+    },
+    "Turn Right" : {
+
+    },
+    "US Letter" : {
+
+    },
+    "Undo All Changes" : {
+
+    },
+    "Up to %lld PDFs. They stay on this iPhone." : {
+
+    },
+    "Up to %lld images, one per page." : {
+
+    },
+    "Working…" : {
+
+    },
+    "Wrong Password" : {
+
+    },
+    "^[%lld page](inflect: true)" : {
+
+    },
+    "^[%lld page](inflect: true), %lld selected" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "^[%1$lld page](inflect: true), %2$lld selected"
+          }
+        }
+      }
+    },
+    "originally page %lld" : {
+
+    },
+    "turned %lld degrees" : {
+
+    },
+    "was %lld" : {
+
+    }
+  },
+  "version" : "1.0"
+}

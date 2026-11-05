@@ -39,7 +39,7 @@ struct ImageToolsItemRow: View {
                 } else if isProcessing, item.errorMessage == nil {
                     ProgressView()
                         .controlSize(.small)
-                        .accessibilityLabel("Converting")
+                        .accessibilityLabel(LocalizedStringResource("Converting", bundle: .module))
                 }
 
                 if let message = item.errorMessage {
@@ -49,10 +49,10 @@ struct ImageToolsItemRow: View {
 
                 switch saveOutcome {
                 case .saved:
-                    Label("Saved to Photos", systemImage: "photo.badge.checkmark")
+                    Label(LocalizedStringResource("Saved to Photos", bundle: .module), systemImage: "photo.badge.checkmark")
                         .font(.subheadline)
                 case .failed(let message):
-                    Label("Not saved to Photos: \(message)", systemImage: "exclamationmark.triangle")
+                    Label(LocalizedStringResource("Not saved to Photos: \(message)", bundle: .module), systemImage: "exclamationmark.triangle")
                         .font(.subheadline)
                 case nil:
                     EmptyView()
@@ -84,14 +84,14 @@ struct ImageToolsItemRow: View {
     /// E.g. "1024 × 768 pixels, JPEG".
     private func sizeLine(_ result: ImageToolsResult) -> String {
         let format = result.format.localizedDescription ?? result.format.preferredFilenameExtension?.uppercased() ?? ""
-        return String(localized: "\(result.pixelWidth) × \(result.pixelHeight) pixels, \(format)")
+        return String(localized: "\(result.pixelWidth) × \(result.pixelHeight) pixels, \(format)", bundle: .module)
     }
 
     /// E.g. "2.4 MB to 380 KB".
     private func bytesLine(_ result: ImageToolsResult) -> String {
         let before = Int64(result.originalByteSize).formatted(.byteCount(style: .file))
         let after = Int64(result.byteSize).formatted(.byteCount(style: .file))
-        return String(localized: "\(before) to \(after)")
+        return String(localized: "\(before) to \(after)", bundle: .module)
     }
 
     /// One short, true sentence per flag that matters to the user. The
@@ -101,30 +101,30 @@ struct ImageToolsItemRow: View {
         var lines: [String] = []
         let flags = result.flags
         if flags.contains(.notEnlarged) {
-            lines.append(String(localized: "Not enlarged: the image is smaller than the chosen size."))
+            lines.append(String(localized: "Not enlarged: the image is smaller than the chosen size.", bundle: .module))
         }
         // The quality used: chosen, or found by a target-size search.
         if let quality = result.quality {
-            lines.append(String(localized: "Quality \(quality.formatted(.percent.precision(.fractionLength(0))))"))
+            lines.append(String(localized: "Quality \(quality.formatted(.percent.precision(.fractionLength(0))))", bundle: .module))
         }
         if flags.contains(.targetSizeNotReached) {
             lines.append(flags.contains(.qualityIgnored)
-                ? String(localized: "Target size not reached: this format is lossless and can't be compressed further.")
-                : String(localized: "Target size not reached: this is the smallest file, at the lowest quality."))
+                ? String(localized: "Target size not reached: this format is lossless and can't be compressed further.", bundle: .module)
+                : String(localized: "Target size not reached: this is the smallest file, at the lowest quality.", bundle: .module))
         } else if flags.contains(.qualityIgnored) {
-            lines.append(String(localized: "Lossless format: quality settings don't apply."))
+            lines.append(String(localized: "Lossless format: quality settings don't apply.", bundle: .module))
         }
         if flags.contains(.alphaFlattened) {
-            lines.append(String(localized: "Transparent areas, if any, were filled with white."))
+            lines.append(String(localized: "Transparent areas, if any, were filled with white.", bundle: .module))
         }
         if flags.contains(.hdrNotKept) {
-            lines.append(String(localized: "HDR not kept: the copy is standard range."))
+            lines.append(String(localized: "HDR not kept: the copy is standard range.", bundle: .module))
         }
         if flags.contains(.depthNotKept) {
-            lines.append(String(localized: "Depth and Portrait data not kept."))
+            lines.append(String(localized: "Depth and Portrait data not kept.", bundle: .module))
         }
         if flags.contains(.locationRemoved) {
-            lines.append(String(localized: "Location removed."))
+            lines.append(String(localized: "Location removed.", bundle: .module))
         }
         return lines
     }
@@ -141,7 +141,7 @@ struct ImageToolsTotalsRow: View {
                 .multilineTextAlignment(.trailing)
                 .fixedSize(horizontal: false, vertical: true)
         } label: {
-            Text("Total")
+            Text("Total", bundle: .module)
         }
         .accessibilityElement(children: .combine)
     }
@@ -150,12 +150,12 @@ struct ImageToolsTotalsRow: View {
     private var summary: String {
         let before = Int64(original).formatted(.byteCount(style: .file))
         let after = Int64(output).formatted(.byteCount(style: .file))
-        guard original > 0 else { return String(localized: "\(before) to \(after)") }
+        guard original > 0 else { return String(localized: "\(before) to \(after)", bundle: .module) }
         let change = Double(output - original) / Double(original)
         if change < 0 {
-            return String(localized: "\(before) to \(after), \((-change).formatted(.percent.precision(.fractionLength(0)))) smaller")
+            return String(localized: "\(before) to \(after), \((-change).formatted(.percent.precision(.fractionLength(0)))) smaller", bundle: .module)
         }
-        return String(localized: "\(before) to \(after), \(change.formatted(.percent.precision(.fractionLength(0)))) larger")
+        return String(localized: "\(before) to \(after), \(change.formatted(.percent.precision(.fractionLength(0)))) larger", bundle: .module)
     }
 }
 

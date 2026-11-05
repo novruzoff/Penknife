@@ -101,8 +101,8 @@ public struct SystemJobNotifier: JobNotifying {
 
     public func postReady(jobID: UUID, toolTitle: String) async throws {
         let content = UNMutableNotificationContent()
-        content.title = String(localized: "Ready to finish in Penknife")
-        content.body = String(localized: "Tap to finish \(toolTitle) in the Penknife app.")
+        content.title = String(localized: "Ready to finish in Penknife", bundle: .module)
+        content.body = String(localized: "Tap to finish \(toolTitle) in the Penknife app.", bundle: .module)
         content.sound = .default
         content.userInfo = [JobHandoff.linkUserInfoKey: JobLink.url(for: jobID).absoluteString]
         // No trigger: delivered right away.

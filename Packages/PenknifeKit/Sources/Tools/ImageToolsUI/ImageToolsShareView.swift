@@ -68,15 +68,15 @@ public struct ImageToolsShareView: View {
                         Label(exportMessage, systemImage: "folder")
                     }
                 } header: {
-                    Text("Images")
+                    Text("Images", bundle: .module)
                 } footer: {
-                    Text("Every copy is a new, re-encoded file without maker notes, depth data or HDR gain maps. The originals are not changed.")
+                    Text("Every copy is a new, re-encoded file without maker notes, depth data or HDR gain maps. The originals are not changed.", bundle: .module)
                 }
             } else {
                 ContentUnavailableView(
-                    "Can't Convert These Items",
+                    LocalizedStringResource("Can't Convert These Items", bundle: .module),
                     systemImage: "photo.badge.exclamationmark",
-                    description: Text("Image Tools works with up to \(ImageToolsEngine.maxImages) images.")
+                    description: Text("Image Tools works with up to \(ImageToolsEngine.maxImages) images.", bundle: .module)
                 )
             }
         }
@@ -84,7 +84,7 @@ public struct ImageToolsShareView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
-                Button("Done") {
+                Button(LocalizedStringResource("Done", bundle: .module)) {
                     model.tearDown()
                     onDone()
                 }
@@ -94,17 +94,17 @@ public struct ImageToolsShareView: View {
                 // scrolling form.
                 ToolbarItem(placement: .bottomBar) {
                     ShareLink(items: model.outputFiles) {
-                        Label("Share", systemImage: "square.and.arrow.up")
+                        Label(LocalizedStringResource("Share", bundle: .module), systemImage: "square.and.arrow.up")
                     }
                     .buttonStyle(.glassProminent)
                     .disabled(!model.allProcessed)
-                    .accessibilityLabel("Share the converted copies")
+                    .accessibilityLabel(LocalizedStringResource("Share the converted copies", bundle: .module))
                 }
                 ToolbarItem(placement: .bottomBar) {
                     Button {
                         isShowingExporter = true
                     } label: {
-                        Label("Save to Files", systemImage: "folder.badge.plus")
+                        Label(LocalizedStringResource("Save to Files", bundle: .module), systemImage: "folder.badge.plus")
                     }
                     .disabled(!model.allProcessed)
                 }
@@ -117,10 +117,10 @@ public struct ImageToolsShareView: View {
                 switch result {
                 case .success(let urls):
                     exportMessage = urls.count == 1
-                        ? String(localized: "Saved 1 file.")
-                        : String(localized: "Saved \(urls.count) files.")
+                        ? String(localized: "Saved 1 file.", bundle: .module)
+                        : String(localized: "Saved \(urls.count) files.", bundle: .module)
                 case .failure(let error):
-                    exportMessage = String(localized: "The files could not be saved: \(error.localizedDescription)")
+                    exportMessage = String(localized: "The files could not be saved: \(error.localizedDescription)", bundle: .module)
                 }
             }
         )

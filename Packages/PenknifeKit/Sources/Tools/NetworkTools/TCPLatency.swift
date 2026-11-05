@@ -37,7 +37,7 @@ public struct TCPLatencyResult: Sendable, Equatable {
     public var report: String {
         var lines = ["\(String(localized: "TCP latency to")) \(host) (\(address)) \(String(localized: "port")) \(port)"]
         for (index, sample) in samples.enumerated() {
-            lines.append("\(index + 1): " + (sample.map(Self.milliseconds) ?? String(localized: "failed")))
+            lines.append("\(index + 1): " + (sample.map(Self.milliseconds) ?? String(localized: "failed", bundle: .module)))
         }
         if let minimum, let average, let maximum {
             lines.append("min \(Self.milliseconds(minimum)), avg \(Self.milliseconds(average)), max \(Self.milliseconds(maximum))")
@@ -73,7 +73,7 @@ public struct TCPLatency: Sendable {
         var times: [Duration?] = []
         var firstError: NetworkToolsError?
         for _ in 0..<max(1, samples) {
-            if Task.isCancelled { throw .failed(String(localized: "Cancelled.")) }
+            if Task.isCancelled { throw .failed(String(localized: "Cancelled.", bundle: .module)) }
             do {
                 times.append(try await connector.connectTime(to: address, port: UInt16(port), timeout: Self.timeout))
             } catch {
@@ -103,7 +103,7 @@ public struct NetworkTCPConnector: TCPConnecting {
         let result = await withTaskCancellationHandler {
             await attempt.run(timeout: timeout)
         } onCancel: {
-            attempt.stop(.failure(.failed(String(localized: "Cancelled."))))
+            attempt.stop(.failure(.failed(String(localized: "Cancelled.", bundle: .module))))
         }
         return try result.get()
     }

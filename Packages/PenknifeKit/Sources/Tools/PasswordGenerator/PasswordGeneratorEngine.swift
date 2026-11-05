@@ -20,8 +20,8 @@ import PenknifeCore
 public struct PasswordGeneratorEngine: ToolEngine {
     public static let descriptor = ToolDescriptor(
         id: "passwordGenerator",
-        title: "Password Generator",
-        summary: "Generate strong passwords and passphrases.",
+        title: LocalizedStringResource("Password Generator", bundle: .module),
+        summary: LocalizedStringResource("Generate strong passwords and passphrases.", bundle: .module),
         systemImage: "key",
         category: .privacy,
         tier: .free,

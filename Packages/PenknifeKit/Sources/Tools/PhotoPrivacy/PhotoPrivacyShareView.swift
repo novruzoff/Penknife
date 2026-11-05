@@ -39,20 +39,20 @@ public struct PhotoPrivacyShareView: View {
                 } footer: {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(model.mode.summary)
-                        Text("Shares new, cleaned copies. The originals are not changed.")
+                        Text("Shares new, cleaned copies. The originals are not changed.", bundle: .module)
                     }
                 }
 
-                Section("Photos") {
+                Section(LocalizedStringResource("Photos", bundle: .module)) {
                     ForEach(model.items) { item in
                         PhotoPrivacyItemRow(item: item, isCleaning: model.isCleaning)
                     }
                 }
             } else {
                 ContentUnavailableView(
-                    "Can't Clean These Items",
+                    LocalizedStringResource("Can't Clean These Items", bundle: .module),
                     systemImage: "photo.badge.exclamationmark",
-                    description: Text("Photo Privacy works with up to \(PhotoPrivacyEngine.maxImages) images.")
+                    description: Text("Photo Privacy works with up to \(PhotoPrivacyEngine.maxImages) images.", bundle: .module)
                 )
             }
         }
@@ -60,7 +60,7 @@ public struct PhotoPrivacyShareView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
-                Button("Done") {
+                Button(LocalizedStringResource("Done", bundle: .module)) {
                     model.tearDown()
                     onDone()
                 }
@@ -70,11 +70,11 @@ public struct PhotoPrivacyShareView: View {
             // scrolling form, so it is always reachable.
             ToolbarItem(placement: .bottomBar) {
                 ShareLink(items: model.cleanedFiles) {
-                    Label("Share Clean Copies", systemImage: "square.and.arrow.up")
+                    Label(LocalizedStringResource("Share Clean Copies", bundle: .module), systemImage: "square.and.arrow.up")
                 }
                 .buttonStyle(.glassProminent)
                 .disabled(!model.allCleaned)
-                .accessibilityLabel("Share cleaned copies of the photos")
+                .accessibilityLabel(LocalizedStringResource("Share cleaned copies of the photos", bundle: .module))
             }
         }
         // Clean again whenever the mode changes.

@@ -124,7 +124,7 @@ struct EditPagesScreen: View {
                 }
             }
             if let item {
-                PDFItemsSection(model: model, title: "PDF", allowsReorder: false)
+                PDFItemsSection(model: model, title: LocalizedStringResource("PDF", bundle: .module), allowsReorder: false)
                 if item.isReady, item.info != nil {
                     pagesSection
                     actionsSection(item)
@@ -132,7 +132,7 @@ struct EditPagesScreen: View {
             }
             PDFResultsSection(model: model, operation: .editPages)
         }
-        .navigationTitle("Edit Pages")
+        .navigationTitle(LocalizedStringResource("Edit Pages", bundle: .module))
         .task(id: item.map { "\($0.id)-\($0.isReady)-\($0.info?.pageCount ?? 0)" }) {
             guard let item, item.isReady, let info = item.info else { return }
             await editor.load(item.source, pageCount: info.pageCount)
@@ -161,7 +161,7 @@ struct EditPagesScreen: View {
             .padding(.vertical, 4)
         } header: {
             HStack {
-                Text("^[\(editor.pages.count) page](inflect: true), \(editor.selection.count) selected")
+                Text("^[\(editor.pages.count) page](inflect: true), \(editor.selection.count) selected", bundle: .module)
                 Spacer()
                 Button(editor.selection.count == editor.pages.count ? "Select None" : "Select All") {
                     if editor.selection.count == editor.pages.count { editor.selection = [] } else { editor.selectAll() }
@@ -169,33 +169,33 @@ struct EditPagesScreen: View {
                 .font(.subheadline)
             }
         } footer: {
-            Text("Tap pages to select them.")
+            Text("Tap pages to select them.", bundle: .module)
         }
     }
 
     private func actionsSection(_ item: PDFWorkModel.Item) -> some View {
         Section {
-            Button("Turn Left", systemImage: "rotate.left") { editor.rotateSelected(by: -90) }
+            Button(LocalizedStringResource("Turn Left", bundle: .module), systemImage: "rotate.left") { editor.rotateSelected(by: -90) }
                 .disabled(editor.selection.isEmpty)
-            Button("Turn Right", systemImage: "rotate.right") { editor.rotateSelected(by: 90) }
+            Button(LocalizedStringResource("Turn Right", bundle: .module), systemImage: "rotate.right") { editor.rotateSelected(by: 90) }
                 .disabled(editor.selection.isEmpty)
-            Button("Delete Selected Pages", systemImage: "trash", role: .destructive) { editor.deleteSelected() }
+            Button(LocalizedStringResource("Delete Selected Pages", bundle: .module), systemImage: "trash", role: .destructive) { editor.deleteSelected() }
                 .disabled(editor.selection.isEmpty || editor.selection.count == editor.pages.count)
-            Button("Reorder Pages", systemImage: "arrow.up.arrow.down") { isReordering = true }
+            Button(LocalizedStringResource("Reorder Pages", bundle: .module), systemImage: "arrow.up.arrow.down") { isReordering = true }
                 .disabled(editor.pages.count < 2)
-            Button("Undo All Changes", systemImage: "arrow.uturn.backward") { editor.reset() }
+            Button(LocalizedStringResource("Undo All Changes", bundle: .module), systemImage: "arrow.uturn.backward") { editor.reset() }
                 .disabled(!editor.hasChanges)
 
-            Button("Extract Selected as New PDF", systemImage: "doc.on.doc") {
+            Button(LocalizedStringResource("Extract Selected as New PDF", bundle: .module), systemImage: "doc.on.doc") {
                 save(item, pages: editor.selectedPages, suffix: "-extracted")
             }
             .disabled(editor.selection.isEmpty || model.isWorking)
-            Button("Save as New PDF", systemImage: "square.and.arrow.down") {
+            Button(LocalizedStringResource("Save as New PDF", bundle: .module), systemImage: "square.and.arrow.down") {
                 save(item, pages: editor.pages, suffix: "-edited")
             }
             .disabled(!editor.hasChanges || editor.pages.isEmpty || model.isWorking)
         } footer: {
-            Text("The original PDF is never changed; a new one is made.")
+            Text("The original PDF is never changed; a new one is made.", bundle: .module)
         }
     }
 
@@ -243,20 +243,20 @@ private struct PageCell: View {
                 }
                 .padding(4)
                 .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(isSelected ? Color.accentColor : .clear, lineWidth: 2))
-                Text("\(number)")
+                Text("\(number)", bundle: .module)
                     .font(.caption)
             }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(Text("Page \(number)"))
+        .accessibilityLabel(Text("Page \(number)", bundle: .module))
         .accessibilityValue(Text(accessibilityValue))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     private var accessibilityValue: String {
         var parts: [String] = []
-        if originalNumber != number { parts.append(String(localized: "originally page \(originalNumber)")) }
-        if rotation != 0 { parts.append(String(localized: "turned \(rotation) degrees")) }
+        if originalNumber != number { parts.append(String(localized: "originally page \(originalNumber)", bundle: .module)) }
+        if rotation != 0 { parts.append(String(localized: "turned \(rotation) degrees", bundle: .module)) }
         return parts.joined(separator: ", ")
     }
 }
@@ -278,9 +278,9 @@ private struct ReorderPagesSheet: View {
                                 .frame(width: 40, height: 54)
                                 .rotationEffect(.degrees(Double(page.rotation)))
                         }
-                        Text("Page \(position + 1)")
+                        Text("Page \(position + 1)", bundle: .module)
                         if page.sourceIndex != position {
-                            Text("was \(page.sourceIndex + 1)")
+                            Text("was \(page.sourceIndex + 1)", bundle: .module)
                                 .foregroundStyle(.secondary)
                         }
                     }
@@ -288,11 +288,11 @@ private struct ReorderPagesSheet: View {
                 .onMove { editor.move(from: $0, to: $1) }
             }
             .environment(\.editMode, .constant(.active))
-            .navigationTitle("Reorder Pages")
+            .navigationTitle(LocalizedStringResource("Reorder Pages", bundle: .module))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
+                    Button(LocalizedStringResource("Done", bundle: .module)) { dismiss() }
                 }
             }
         }

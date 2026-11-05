@@ -57,9 +57,9 @@ struct PixelSamplerView: View {
             }
             .clipShape(.rect(cornerRadius: 8))
             .accessibilityElement()
-            .accessibilityLabel("Photo")
+            .accessibilityLabel(LocalizedStringResource("Photo", bundle: .module))
             .accessibilityValue(colorName)
-            .accessibilityHint("Swipe up or down to move the picked point left or right.")
+            .accessibilityHint(LocalizedStringResource("Swipe up or down to move the picked point left or right.", bundle: .module))
             .accessibilityAdjustableAction { direction in
                 switch direction {
                 case .increment: onNudge(Self.step, 0)

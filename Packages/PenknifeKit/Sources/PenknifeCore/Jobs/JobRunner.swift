@@ -98,7 +98,7 @@ public actor JobRunner {
     private func run(_ job: Job) async {
         let id = job.id
         guard let engine = engineLookup(job.toolID) else {
-            await finish(id, state: .failed, error: String(localized: "This tool is not available in this version of Penknife."))
+            await finish(id, state: .failed, error: String(localized: "This tool is not available in this version of Penknife.", bundle: .module))
             return
         }
 
@@ -278,11 +278,11 @@ public actor JobRunner {
         case .files(let urls):
             return urls
         case .text(let text):
-            let url = folder.appending(path: String(localized: "Result") + ".txt")
+            let url = folder.appending(path: String(localized: "Result", bundle: .module) + ".txt")
             try text.write(to: url, atomically: true, encoding: .utf8)
             return [url]
         case .url(let link):
-            let url = folder.appending(path: String(localized: "Link") + ".txt")
+            let url = folder.appending(path: String(localized: "Link", bundle: .module) + ".txt")
             try link.absoluteString.write(to: url, atomically: true, encoding: .utf8)
             return [url]
         }

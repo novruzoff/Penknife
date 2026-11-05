@@ -46,7 +46,7 @@ public struct QRStudioShareView: View {
     public var body: some View {
         Form {
             if let string, let payload {
-                Section("QR Code") {
+                Section(LocalizedStringResource("QR Code", bundle: .module)) {
                     switch rendered {
                     case .success(let code)?:
                         QRCodeImageView(image: code.preview, accessibilityLabel: payload.imageAccessibilityLabel)
@@ -56,11 +56,11 @@ public struct QRStudioShareView: View {
                             item: QRCodePNG(string: string, correction: Self.correction),
                             preview: SharePreview("QR Code", image: Image(uiImage: code.copyImage))
                         ) {
-                            Label("Share", systemImage: "square.and.arrow.up")
+                            Label(LocalizedStringResource("Share", bundle: .module), systemImage: "square.and.arrow.up")
                         }
-                        .accessibilityLabel("Share QR code image")
+                        .accessibilityLabel(LocalizedStringResource("Share QR code image", bundle: .module))
 
-                        CopyButton(image: code.copyImage, accessibilityLabel: "Copy QR code image")
+                        CopyButton(image: code.copyImage, accessibilityLabel: LocalizedStringResource("Copy QR code image", bundle: .module))
                     case .failure(let error)?:
                         Label(error.localizedDescription, systemImage: "exclamationmark.triangle")
                     case nil:
@@ -69,16 +69,16 @@ public struct QRStudioShareView: View {
                 }
 
                 // The exact text stored in the code.
-                Section("Encoded Text") {
+                Section(LocalizedStringResource("Encoded Text", bundle: .module)) {
                     Text(verbatim: string)
                         .lineLimit(8)
                         .textSelection(.enabled)
                 }
             } else {
                 ContentUnavailableView(
-                    "Can't Make a QR Code",
+                    LocalizedStringResource("Can't Make a QR Code", bundle: .module),
                     systemImage: "qrcode",
-                    description: Text("QR Studio can make codes for links and text.")
+                    description: Text("QR Studio can make codes for links and text.", bundle: .module)
                 )
             }
         }
@@ -86,7 +86,7 @@ public struct QRStudioShareView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
-                Button("Done", action: onDone)
+                Button(LocalizedStringResource("Done", bundle: .module), action: onDone)
             }
 
             // The primary action stays pinned at the bottom, outside the
@@ -98,11 +98,11 @@ public struct QRStudioShareView: View {
                     }
                     onDone()
                 } label: {
-                    Label("Copy Image and Done", systemImage: "checkmark")
+                    Label(LocalizedStringResource("Copy Image and Done", bundle: .module), systemImage: "checkmark")
                 }
                 .buttonStyle(.glassProminent)
                 .disabled(code == nil)
-                .accessibilityLabel("Copy QR code image and close")
+                .accessibilityLabel(LocalizedStringResource("Copy QR code image and close", bundle: .module))
             }
         }
     }

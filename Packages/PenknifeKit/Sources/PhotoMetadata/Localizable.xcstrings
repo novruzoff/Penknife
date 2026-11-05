@@ -1,0 +1,58 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "\"%@\" could not be opened." : {
+
+    },
+    "\"%@\" is a RAW photo. Photo Privacy works with JPEG, HEIC, PNG and other standard images; export the photo in one of those formats first." : {
+
+    },
+    "\"%@\" is not an image Penknife can read." : {
+
+    },
+    "Camera" : {
+
+    },
+    "Date" : {
+
+    },
+    "Depth data" : {
+
+    },
+    "HDR gain map" : {
+
+    },
+    "Location" : {
+
+    },
+    "Other Details" : {
+
+    },
+    "Penknife could not remove all of the selected details from \"%@\", so no copy was made." : {
+
+    },
+    "Photo Privacy needs between 1 and %lld images, but received %lld." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Photo Privacy needs between 1 and %1$lld images, but received %2$lld."
+          }
+        }
+      }
+    },
+    "Photo Privacy only accepts images, but received %@." : {
+
+    },
+    "Portrait matte" : {
+
+    },
+    "Software" : {
+
+    },
+    "The cleaned copy of \"%@\" could not be saved." : {
+
+    }
+  },
+  "version" : "1.0"
+}

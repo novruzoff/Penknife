@@ -12,8 +12,8 @@ import PenknifeCore
 public struct ColorPickerEngine: ToolEngine {
     public static let descriptor = ToolDescriptor(
         id: "colorPicker",
-        title: "Color Picker",
-        summary: "Pick colors from photos, convert them and check contrast.",
+        title: LocalizedStringResource("Color Picker", bundle: .module),
+        summary: LocalizedStringResource("Pick colors from photos, convert them and check contrast.", bundle: .module),
         systemImage: "eyedropper",
         category: .media,
         tier: .free,
@@ -70,9 +70,9 @@ public enum ColorPickerError: Error, Equatable, LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .wrongInputCount(let count):
-            String(localized: "Color Picker needs one image or color, but received \(count).")
+            String(localized: "Color Picker needs one image or color, but received \(count).", bundle: .module)
         case .unsupportedInput(let kind):
-            String(localized: "Color Picker accepts an image or a typed color, but received \(kind.rawValue).")
+            String(localized: "Color Picker accepts an image or a typed color, but received \(kind.rawValue).", bundle: .module)
         }
     }
 }

@@ -1,0 +1,199 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "\"%@\" has no %@ records." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "\"%1$@\" has no %2$@ records."
+          }
+        }
+      }
+    },
+    "\"%@\" is on your local network or this iPhone. Network Tools only checks internet hosts, so it never needs access to your local network." : {
+
+    },
+    "\"%@\" isn't a valid host name." : {
+
+    },
+    "\"%@\" wasn't found. Check the spelling; the domain may not exist." : {
+
+    },
+    "A" : {
+
+    },
+    "AAAA" : {
+
+    },
+    "CNAME" : {
+
+    },
+    "Cancelled." : {
+
+    },
+    "Cellular" : {
+
+    },
+    "Certificate" : {
+
+    },
+    "Connected" : {
+
+    },
+    "Connects when needed" : {
+
+    },
+    "DNS records for %@" : {
+
+    },
+    "Enter a host name, such as example.com." : {
+
+    },
+    "Ethernet" : {
+
+    },
+    "Expensive" : {
+
+    },
+    "For example example.com." : {
+
+    },
+    "HTTP inspection of" : {
+
+    },
+    "Headers" : {
+
+    },
+    "Host" : {
+
+    },
+    "Inspect HTTPS sites, look up DNS and check connections." : {
+
+    },
+    "Interfaces" : {
+
+    },
+    "Issuer" : {
+
+    },
+    "Look Up DNS" : {
+
+    },
+    "Looks up DNS records for a host name. Only that name is queried; local network names are refused." : {
+
+    },
+    "Loopback" : {
+
+    },
+    "Low Data Mode" : {
+
+    },
+    "MX" : {
+
+    },
+    "NS" : {
+
+    },
+    "Network" : {
+
+    },
+    "Network Tools" : {
+
+    },
+    "Network Tools accepts a link or a host name." : {
+
+    },
+    "Network Tools needs one link or host name." : {
+
+    },
+    "No" : {
+
+    },
+    "Not connected" : {
+
+    },
+    "Other (such as VPN)" : {
+
+    },
+    "Plain http:// isn't allowed. iOS App Transport Security blocks unencrypted connections, so Penknife only inspects https:// addresses." : {
+
+    },
+    "Record Type" : {
+
+    },
+    "Status" : {
+
+    },
+    "Subject" : {
+
+    },
+    "TCP latency to" : {
+
+    },
+    "TXT" : {
+
+    },
+    "The DNS lookup failed (error %d)." : {
+
+    },
+    "The address of \"%@\" could not be found." : {
+
+    },
+    "The address redirected too many times." : {
+
+    },
+    "The host answered but refused the connection on that port." : {
+
+    },
+    "The port must be a number from 1 to 65535." : {
+
+    },
+    "The server's answer wasn't HTTP." : {
+
+    },
+    "The site redirected to an unencrypted address (%@), which App Transport Security blocks." : {
+
+    },
+    "The site's certificate isn't trusted: %@" : {
+
+    },
+    "There was no answer in time. The host may be down, or the network slow or blocked." : {
+
+    },
+    "This iPhone isn't connected to the internet." : {
+
+    },
+    "Timing" : {
+
+    },
+    "Valid" : {
+
+    },
+    "Wi-Fi" : {
+
+    },
+    "Yes" : {
+
+    },
+    "connect" : {
+
+    },
+    "failed" : {
+
+    },
+    "first byte" : {
+
+    },
+    "none" : {
+
+    },
+    "port" : {
+
+    },
+    "total" : {
+
+    }
+  },
+  "version" : "1.0"
+}

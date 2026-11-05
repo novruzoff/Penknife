@@ -30,16 +30,16 @@ public struct ColorPickerShareView: View {
         Form {
             if file == nil {
                 ContentUnavailableView(
-                    "No Image",
+                    LocalizedStringResource("No Image", bundle: .module),
                     systemImage: "photo",
-                    description: Text("Color Picker can use one shared image.")
+                    description: Text("Color Picker can use one shared image.", bundle: .module)
                 )
             } else {
                 Section {
                     if model.isLoading {
                         ProgressView()
                             .frame(maxWidth: .infinity)
-                            .accessibilityLabel("Loading photo")
+                            .accessibilityLabel(LocalizedStringResource("Loading photo", bundle: .module))
                     }
                     if let message = model.message {
                         Label(message, systemImage: "exclamationmark.triangle")
@@ -48,16 +48,16 @@ public struct ColorPickerShareView: View {
                         ColorSamplerArea(model: model, sampler: sampler)
                     }
                 } footer: {
-                    Text("Tap or drag on the photo.")
+                    Text("Tap or drag on the photo.", bundle: .module)
                 }
 
                 ColorValuesSection(description: model.description)
 
                 if let store {
                     Section {
-                        Button("Save to Palette", systemImage: "plus.circle") {
+                        Button(LocalizedStringResource("Save to Palette", bundle: .module), systemImage: "plus.circle") {
                             store.set(Palette.adding(model.color, to: store.value(for: ColorPickerSettings.paletteKey)), for: ColorPickerSettings.paletteKey)
-                            savedMessage = String(localized: "Saved. The palette is in Color Picker in the Penknife app.")
+                            savedMessage = String(localized: "Saved. The palette is in Color Picker in the Penknife app.", bundle: .module)
                         }
                         if let savedMessage {
                             Label(savedMessage, systemImage: "checkmark.circle")
@@ -70,7 +70,7 @@ public struct ColorPickerShareView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
-                Button("Done", action: onDone)
+                Button(LocalizedStringResource("Done", bundle: .module), action: onDone)
             }
         }
         .task {

@@ -102,16 +102,16 @@ public struct ShareSheetSizeLimit: Sendable, Equatable {
             let scale = Double(output.targetLongEdge(for: first)) / Double(first.longEdge)
             let width = String(Int((Double(first.width) * scale).rounded()))
             let height = String(Int((Double(first.height) * scale).rounded()))
-            return String(localized: "Using \(width) × \(height) px here to stay within the share sheet's \(megapixels) MP limit. Full size is available in the app.")
+            return String(localized: "Using \(width) × \(height) px here to stay within the share sheet's \(megapixels) MP limit. Full size is available in the app.", bundle: .module)
         }
         if reduced.allSatisfy({ fallbackDivisor(for: $0) == 2 }) {
-            return String(localized: "Large images use half their width and height here to stay within the share sheet's \(megapixels) MP limit. Full size is available in the app.")
+            return String(localized: "Large images use half their width and height here to stay within the share sheet's \(megapixels) MP limit. Full size is available in the app.", bundle: .module)
         }
-        return String(localized: "Large images use half their width and height or less here to stay within the share sheet's \(megapixels) MP limit. Full size is available in the app.")
+        return String(localized: "Large images use half their width and height or less here to stay within the share sheet's \(megapixels) MP limit. Full size is available in the app.", bundle: .module)
     }
 
     /// Explains the sizes marked "App Only".
     public var appOnlyNotice: String {
-        String(localized: "Sizes marked App Only go over the share sheet's \(megapixels) MP limit for these images. Full size is available in the app.")
+        String(localized: "Sizes marked App Only go over the share sheet's \(megapixels) MP limit for these images. Full size is available in the app.", bundle: .module)
     }
 }

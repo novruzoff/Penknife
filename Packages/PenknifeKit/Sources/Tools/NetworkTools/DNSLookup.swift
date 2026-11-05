@@ -64,7 +64,7 @@ public struct DNSLookup: Sendable {
     public func lookUp(_ host: HostInput, types: [DNSRecordType]) async throws(NetworkToolsError) -> [(DNSRecordType, [DNSRecord])] {
         var results: [(DNSRecordType, [DNSRecord])] = []
         for type in types {
-            if Task.isCancelled { throw .failed(String(localized: "Cancelled.")) }
+            if Task.isCancelled { throw .failed(String(localized: "Cancelled.", bundle: .module)) }
             let answers: [RawDNSAnswer]
             do {
                 answers = try await querier.query(host.host, type: type, timeout: Self.timeout)
@@ -81,10 +81,10 @@ public struct DNSLookup: Sendable {
 
     /// The results as copyable text.
     public static func report(host: String, results: [(DNSRecordType, [DNSRecord])]) -> String {
-        var lines = [String(localized: "DNS records for \(host)")]
+        var lines = [String(localized: "DNS records for \(host)", bundle: .module)]
         for (type, records) in results {
             if records.isEmpty {
-                lines.append("\(type.rawValue): " + String(localized: "none"))
+                lines.append("\(type.rawValue): " + String(localized: "none", bundle: .module))
             }
             for record in records {
                 lines.append("\(type.rawValue) \(record.value) (TTL \(record.ttl))")
@@ -189,7 +189,7 @@ private final class DNSQuery: @unchecked Sendable {
     }
 
     func cancel() {
-        queue.async { self.finish(.failure(.failed(String(localized: "Cancelled.")))) }
+        queue.async { self.finish(.failure(.failed(String(localized: "Cancelled.", bundle: .module)))) }
     }
 
     private func start(name: String, type: UInt16) {
@@ -247,7 +247,7 @@ private final class DNSQuery: @unchecked Sendable {
         case kDNSServiceErr_NoSuchName: .nameNotFound("")
         case kDNSServiceErr_Timeout: .timedOut
         case kDNSServiceErr_Refused, kDNSServiceErr_ServiceNotRunning: .offline
-        default: .failed(String(localized: "The DNS lookup failed (error \(error))."))
+        default: .failed(String(localized: "The DNS lookup failed (error \(error)).", bundle: .module))
         }
     }
 }

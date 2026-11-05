@@ -10,8 +10,8 @@ import UniformTypeIdentifiers
 public struct VideoCompressorEngine: ToolEngine {
     public static let descriptor = ToolDescriptor(
         id: "videoCompressor",
-        title: "Video Compressor",
-        summary: "Make videos smaller, without location data.",
+        title: LocalizedStringResource("Video Compressor", bundle: .module),
+        summary: LocalizedStringResource("Make videos smaller, without location data.", bundle: .module),
         systemImage: "film.stack",
         category: .media,
         tier: .free,

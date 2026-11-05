@@ -21,7 +21,7 @@ struct ImageToolsOptionsSections: View {
 
     private var formatSection: some View {
         Section {
-            Picker("Format", selection: $options.format) {
+            Picker(LocalizedStringResource("Format", bundle: .module), selection: $options.format) {
                 ForEach(ImageToolsOptions.Format.allCases, id: \.self) { format in
                     Text(format.title).tag(format)
                 }
@@ -31,16 +31,16 @@ struct ImageToolsOptionsSections: View {
         }
     }
 
-    private var formatFooter: LocalizedStringKey {
+    private var formatFooter: LocalizedStringResource {
         switch options.format {
         case .original:
-            "Keeps each image's format when Penknife can write it, otherwise saves JPEG."
+            LocalizedStringResource("Keeps each image's format when Penknife can write it, otherwise saves JPEG.", bundle: .module)
         case .jpeg:
-            "JPEG has no transparency, so transparent areas become white."
+            LocalizedStringResource("JPEG has no transparency, so transparent areas become white.", bundle: .module)
         case .heic:
-            "HEIC files are usually smaller than JPEG at the same quality."
+            LocalizedStringResource("HEIC files are usually smaller than JPEG at the same quality.", bundle: .module)
         case .png:
-            "PNG is lossless: quality and target size don't apply, and files can be large."
+            LocalizedStringResource("PNG is lossless: quality and target size don't apply, and files can be large.", bundle: .module)
         }
     }
 
@@ -50,22 +50,22 @@ struct ImageToolsOptionsSections: View {
     private enum ResizeKind: Hashable, CaseIterable {
         case none, longEdge, percent, fit
 
-        var title: LocalizedStringKey {
+        var title: LocalizedStringResource {
             switch self {
-            case .none: "Original Size"
-            case .longEdge: "Long Edge"
-            case .percent: "Percentage"
-            case .fit: "Fit in Box"
+            case .none: LocalizedStringResource("Original Size", bundle: .module)
+            case .longEdge: LocalizedStringResource("Long Edge", bundle: .module)
+            case .percent: LocalizedStringResource("Percentage", bundle: .module)
+            case .fit: LocalizedStringResource("Fit in Box", bundle: .module)
             }
         }
 
         /// The title for a size that is over the share sheet's limit.
-        var appOnlyTitle: LocalizedStringKey {
+        var appOnlyTitle: LocalizedStringResource {
             switch self {
-            case .none: "Original Size (App Only)"
-            case .longEdge: "Long Edge (App Only)"
-            case .percent: "Percentage (App Only)"
-            case .fit: "Fit in Box (App Only)"
+            case .none: LocalizedStringResource("Original Size (App Only)", bundle: .module)
+            case .longEdge: LocalizedStringResource("Long Edge (App Only)", bundle: .module)
+            case .percent: LocalizedStringResource("Percentage (App Only)", bundle: .module)
+            case .fit: LocalizedStringResource("Fit in Box (App Only)", bundle: .module)
             }
         }
 
@@ -114,7 +114,7 @@ struct ImageToolsOptionsSections: View {
 
     private var sizeSection: some View {
         Section {
-            Picker("Resize", selection: resizeKind) {
+            Picker(LocalizedStringResource("Resize", bundle: .module), selection: resizeKind) {
                 ForEach(ResizeKind.allCases, id: \.self) { kind in
                     Text(isOverLimit(kind) ? kind.appOnlyTitle : kind.title).tag(kind)
                 }
@@ -129,13 +129,13 @@ struct ImageToolsOptionsSections: View {
             case .none:
                 EmptyView()
             case .longEdge(let edge):
-                PixelField(title: "Long Edge", value: Binding {
+                PixelField(title: LocalizedStringResource("Long Edge", bundle: .module), value: Binding {
                     edge
                 } set: {
                     options.resize = .longEdge($0)
                 })
             case .percent(let percent):
-                LabeledContent("Scale") {
+                LabeledContent(LocalizedStringResource("Scale", bundle: .module)) {
                     Text(Double(percent) / 100, format: .percent)
                 }
                 Slider(
@@ -147,24 +147,24 @@ struct ImageToolsOptionsSections: View {
                     in: 1...100,
                     step: 1
                 )
-                .accessibilityLabel("Scale")
+                .accessibilityLabel(LocalizedStringResource("Scale", bundle: .module))
                 .accessibilityValue(Text(Double(percent) / 100, format: .percent))
             case .fit(let width, let height):
-                PixelField(title: "Width", value: Binding {
+                PixelField(title: LocalizedStringResource("Width", bundle: .module), value: Binding {
                     width
                 } set: {
                     options.resize = .fit(width: $0, height: height)
                 })
-                PixelField(title: "Height", value: Binding {
+                PixelField(title: LocalizedStringResource("Height", bundle: .module), value: Binding {
                     height
                 } set: {
                     options.resize = .fit(width: width, height: $0)
                 })
             }
         } header: {
-            Text("Size")
+            Text("Size", bundle: .module)
         } footer: {
-            Text("Images are never enlarged. Orientation is applied to the pixels, so every copy is upright.")
+            Text("Images are never enlarged. Orientation is applied to the pixels, so every copy is upright.", bundle: .module)
         }
     }
 
@@ -173,10 +173,10 @@ struct ImageToolsOptionsSections: View {
     private enum CompressionKind: Hashable, CaseIterable {
         case quality, targetSize
 
-        var title: LocalizedStringKey {
+        var title: LocalizedStringResource {
             switch self {
-            case .quality: "Quality"
-            case .targetSize: "Target Size"
+            case .quality: LocalizedStringResource("Quality", bundle: .module)
+            case .targetSize: LocalizedStringResource("Target Size", bundle: .module)
             }
         }
     }
@@ -194,7 +194,7 @@ struct ImageToolsOptionsSections: View {
 
     private var compressionSection: some View {
         Section {
-            Picker("Compression", selection: compressionKind) {
+            Picker(LocalizedStringResource("Compression", bundle: .module), selection: compressionKind) {
                 ForEach(CompressionKind.allCases, id: \.self) { kind in
                     Text(kind.title).tag(kind)
                 }
@@ -202,7 +202,7 @@ struct ImageToolsOptionsSections: View {
 
             switch options.compression {
             case .quality(let quality):
-                LabeledContent("Quality") {
+                LabeledContent(LocalizedStringResource("Quality", bundle: .module)) {
                     Text(quality, format: .percent.precision(.fractionLength(0)))
                 }
                 Slider(
@@ -213,33 +213,33 @@ struct ImageToolsOptionsSections: View {
                     },
                     in: 0...1
                 )
-                .accessibilityLabel("Quality")
+                .accessibilityLabel(LocalizedStringResource("Quality", bundle: .module))
                 .accessibilityValue(Text(quality, format: .percent.precision(.fractionLength(0))))
             case .targetSize(let bytes):
-                LabeledContent("Target Size") {
+                LabeledContent(LocalizedStringResource("Target Size", bundle: .module)) {
                     HStack(spacing: 4) {
-                        TextField("Kilobytes", value: Binding {
+                        TextField(LocalizedStringResource("Kilobytes", bundle: .module), value: Binding {
                             max(1, bytes / 1000)
                         } set: {
                             options.compression = .targetSize(bytes: max(1, $0) * 1000)
                         }, format: .number)
                         .keyboardType(.numberPad)
                         .multilineTextAlignment(.trailing)
-                        .accessibilityLabel("Target size in kilobytes")
-                        Text("KB")
+                        .accessibilityLabel(LocalizedStringResource("Target size in kilobytes", bundle: .module))
+                        Text("KB", bundle: .module)
                             .accessibilityHidden(true)
                     }
                 }
             }
         } header: {
-            Text("Compression")
+            Text("Compression", bundle: .module)
         } footer: {
             Text(compressionFooter)
         }
         .disabled(options.format == .png)
     }
 
-    private var compressionFooter: LocalizedStringKey {
+    private var compressionFooter: LocalizedStringResource {
         if options.format == .png {
             return "PNG is lossless, so compression settings have no effect."
         }
@@ -255,18 +255,18 @@ struct ImageToolsOptionsSections: View {
 
     private var locationSection: some View {
         Section {
-            Toggle("Remove Location", isOn: $options.removeLocation)
+            Toggle(LocalizedStringResource("Remove Location", bundle: .module), isOn: $options.removeLocation)
         } footer: {
             Text(options.removeLocation
-                ? LocalizedStringKey("Leaves out GPS and place names, and checks each copy after writing it. Camera and date details are kept.")
-                : LocalizedStringKey("Copies keep GPS and place names. Camera and date details are kept too."))
+                ? LocalizedStringResource("Leaves out GPS and place names, and checks each copy after writing it. Camera and date details are kept.", bundle: .module)
+                : LocalizedStringResource("Copies keep GPS and place names. Camera and date details are kept too.", bundle: .module))
         }
     }
 }
 
 /// A labelled number field for a pixel count.
 private struct PixelField: View {
-    let title: LocalizedStringKey
+    let title: LocalizedStringResource
     @Binding var value: Int
 
     var body: some View {
@@ -276,8 +276,8 @@ private struct PixelField: View {
                     .keyboardType(.numberPad)
                     .multilineTextAlignment(.trailing)
                     .accessibilityLabel(Text(title))
-                    .accessibilityHint("In pixels")
-                Text("px")
+                    .accessibilityHint(LocalizedStringResource("In pixels", bundle: .module))
+                Text("px", bundle: .module)
                     .accessibilityHidden(true)
             }
         }
@@ -286,12 +286,12 @@ private struct PixelField: View {
 
 extension ImageToolsOptions.Format {
     /// The name shown in the format picker.
-    var title: LocalizedStringKey {
+    var title: LocalizedStringResource {
         switch self {
-        case .original: "Original"
-        case .jpeg: "JPEG"
-        case .heic: "HEIC"
-        case .png: "PNG"
+        case .original: LocalizedStringResource("Original", bundle: .module)
+        case .jpeg: LocalizedStringResource("JPEG", bundle: .module)
+        case .heic: LocalizedStringResource("HEIC", bundle: .module)
+        case .png: LocalizedStringResource("PNG", bundle: .module)
         }
     }
 }

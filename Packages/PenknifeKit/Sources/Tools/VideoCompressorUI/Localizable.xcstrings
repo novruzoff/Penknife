@@ -1,0 +1,138 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "1080p" : {
+
+    },
+    "480p" : {
+
+    },
+    "720p" : {
+
+    },
+    "An estimate: busy, detailed scenes can come out larger. The real size is shown in the Jobs tab when it is done. Videos are never made larger than their original resolution." : {
+
+    },
+    "Balanced" : {
+
+    },
+    "Choose Video" : {
+
+    },
+    "Choose from Files" : {
+
+    },
+    "Compress in Jobs" : {
+
+    },
+    "Compress in Penknife" : {
+
+    },
+    "Compressing a video takes too long for the share sheet, so Penknife finishes it in the app." : {
+
+    },
+    "Compressing in the Jobs tab." : {
+
+    },
+    "Compressing takes a while, so it runs as a job. You can leave this screen; the result is in the Jobs tab, ready to save to Photos or Files." : {
+
+    },
+    "Copying Video…" : {
+
+    },
+    "Done" : {
+
+    },
+    "Estimated Size" : {
+
+    },
+    "Format" : {
+
+    },
+    "H.264 (Compatible)" : {
+
+    },
+    "H.264 plays almost everywhere but makes larger files." : {
+
+    },
+    "H.264 plays almost everywhere but makes larger files. HDR not kept: H.264 has no HDR, so the video is converted to standard range." : {
+
+    },
+    "HEVC" : {
+
+    },
+    "HEVC makes smaller files and plays on Apple devices and most recent phones and computers." : {
+
+    },
+    "HEVC makes smaller files and plays on Apple devices and most recent phones and computers. HDR is kept." : {
+
+    },
+    "High" : {
+
+    },
+    "Keep Sound" : {
+
+    },
+    "Length" : {
+
+    },
+    "New Resolution" : {
+
+    },
+    "Notifications are off for Penknife, so open the app yourself. The job waits in the Jobs tab." : {
+
+    },
+    "Open Penknife to finish" : {
+
+    },
+    "Options" : {
+
+    },
+    "Original" : {
+
+    },
+    "Quality" : {
+
+    },
+    "Range" : {
+
+    },
+    "Reading video" : {
+
+    },
+    "Ready to finish in Penknife" : {
+
+    },
+    "Remove Location and Personal Details" : {
+
+    },
+    "Resolution" : {
+
+    },
+    "Show Job" : {
+
+    },
+    "Size" : {
+
+    },
+    "Small" : {
+
+    },
+    "Tap the notification, or open Penknife, to compress it. The result appears in the Jobs tab." : {
+
+    },
+    "The video keeps all its metadata, including where it was filmed." : {
+
+    },
+    "The video stays on this iPhone." : {
+
+    },
+    "Video" : {
+
+    },
+    "Where it was filmed and other personal details are left out, using the system's filter for sharing." : {
+
+    }
+  },
+  "version" : "1.0"
+}

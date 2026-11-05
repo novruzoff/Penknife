@@ -9,8 +9,8 @@ import UniformTypeIdentifiers
 public struct ImageToolsEngine: ToolEngine {
     public static let descriptor = ToolDescriptor(
         id: "imageTools",
-        title: "Image Tools",
-        summary: "Convert, resize and compress photos.",
+        title: LocalizedStringResource("Image Tools", bundle: .module),
+        summary: LocalizedStringResource("Convert, resize and compress photos.", bundle: .module),
         systemImage: "photo.on.rectangle.angled",
         category: .media,
         tier: .free,

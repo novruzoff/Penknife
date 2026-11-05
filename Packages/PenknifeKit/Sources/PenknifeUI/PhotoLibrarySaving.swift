@@ -74,11 +74,11 @@ public final class PhotoLibrarySaver {
         public var message: String {
             switch self {
             case .denied:
-                String(localized: "Penknife isn't allowed to add photos. You can allow it in Settings under Penknife > Photos.")
+                String(localized: "Penknife isn't allowed to add photos. You can allow it in Settings under Penknife > Photos.", bundle: .module)
             case .restricted:
-                String(localized: "Adding photos is restricted on this iPhone, for example by Screen Time or device management.")
+                String(localized: "Adding photos is restricted on this iPhone, for example by Screen Time or device management.", bundle: .module)
             case .unknown:
-                String(localized: "Penknife can't add photos with the current Photos permission. You can check it in Settings under Penknife > Photos.")
+                String(localized: "Penknife can't add photos with the current Photos permission. You can check it in Settings under Penknife > Photos.", bundle: .module)
             }
         }
     }
@@ -116,44 +116,44 @@ public final class PhotoLibrarySaver {
         private var videoMessage: String {
             if failed == 0 {
                 return saved == 1
-                    ? String(localized: "Saved 1 video to Photos.")
-                    : String(localized: "Saved \(saved) videos to Photos.")
+                    ? String(localized: "Saved 1 video to Photos.", bundle: .module)
+                    : String(localized: "Saved \(saved) videos to Photos.", bundle: .module)
             }
             if saved == 0 {
                 return failed == 1
-                    ? String(localized: "The video could not be saved.")
-                    : String(localized: "None of the \(failed) videos could be saved.")
+                    ? String(localized: "The video could not be saved.", bundle: .module)
+                    : String(localized: "None of the \(failed) videos could be saved.", bundle: .module)
             }
             let total = saved + failed
-            return String(localized: "Saved \(saved) of \(total) videos. \(failed) could not be saved.")
+            return String(localized: "Saved \(saved) of \(total) videos. \(failed) could not be saved.", bundle: .module)
         }
 
         private var itemMessage: String {
             if failed == 0 {
-                return String(localized: "Saved \(saved) items to Photos.")
+                return String(localized: "Saved \(saved) items to Photos.", bundle: .module)
             }
             if saved == 0 {
-                return String(localized: "None of the \(failed) items could be saved.")
+                return String(localized: "None of the \(failed) items could be saved.", bundle: .module)
             }
             let total = saved + failed
-            return String(localized: "Saved \(saved) of \(total) items. \(failed) could not be saved.")
+            return String(localized: "Saved \(saved) of \(total) items. \(failed) could not be saved.", bundle: .module)
         }
 
         private var photoMessage: String {
             if failed == 0 {
                 return saved == 1
-                    ? String(localized: "Saved 1 photo to Photos.")
-                    : String(localized: "Saved \(saved) photos to Photos.")
+                    ? String(localized: "Saved 1 photo to Photos.", bundle: .module)
+                    : String(localized: "Saved \(saved) photos to Photos.", bundle: .module)
             }
             if saved == 0 {
                 return failed == 1
-                    ? String(localized: "The photo could not be saved.")
-                    : String(localized: "None of the \(failed) photos could be saved.")
+                    ? String(localized: "The photo could not be saved.", bundle: .module)
+                    : String(localized: "None of the \(failed) photos could be saved.", bundle: .module)
             }
             let total = saved + failed
             return failed == 1
-                ? String(localized: "Saved \(saved) of \(total) photos. 1 could not be saved.")
-                : String(localized: "Saved \(saved) of \(total) photos. \(failed) could not be saved.")
+                ? String(localized: "Saved \(saved) of \(total) photos. 1 could not be saved.", bundle: .module)
+                : String(localized: "Saved \(saved) of \(total) photos. \(failed) could not be saved.", bundle: .module)
         }
     }
 

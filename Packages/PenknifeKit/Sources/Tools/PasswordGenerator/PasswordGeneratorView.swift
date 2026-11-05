@@ -36,9 +36,9 @@ public struct PasswordGeneratorView: View {
     public var body: some View {
         Form {
             Section {
-                Picker("Mode", selection: $mode) {
-                    Text("Password").tag(Mode.password)
-                    Text("Passphrase").tag(Mode.passphrase)
+                Picker(LocalizedStringResource("Mode", bundle: .module), selection: $mode) {
+                    Text("Password", bundle: .module).tag(Mode.password)
+                    Text("Passphrase", bundle: .module).tag(Mode.passphrase)
                 }
                 .pickerStyle(.segmented)
             }
@@ -75,14 +75,14 @@ public struct PasswordGeneratorView: View {
                     .accessibilityLabel(mode == .password ? "Generated password" : "Generated passphrase")
                     .accessibilityValue(Text(verbatim: value))
 
-                LabeledContent("Strength") {
+                LabeledContent(LocalizedStringResource("Strength", bundle: .module)) {
                     Text(strengthDescription)
                 }
 
                 Button {
                     regenerate()
                 } label: {
-                    Label("Regenerate", systemImage: "arrow.clockwise")
+                    Label(LocalizedStringResource("Regenerate", bundle: .module), systemImage: "arrow.clockwise")
                 }
                 .accessibilityLabel(mode == .password ? "Generate a new password" : "Generate a new passphrase")
 
@@ -102,7 +102,7 @@ public struct PasswordGeneratorView: View {
                 if (error as? PasswordGeneratorError) == .noCharacterSetSelected {
                     // Not a failure: the options simply leave nothing to
                     // generate from.
-                    Label("Select at least one character set to generate a password.", systemImage: "character.textbox")
+                    Label(LocalizedStringResource("Select at least one character set to generate a password.", bundle: .module), systemImage: "character.textbox")
                         .foregroundStyle(.secondary)
                 } else {
                     Label {
@@ -131,9 +131,9 @@ public struct PasswordGeneratorView: View {
             .formatted(.units(allowed: [.hours, .minutes, .seconds], width: .wide).locale(locale))
         switch mode {
         case .password:
-            return String(localized: "Copied passwords stay on this iPhone, are not shared through Universal Clipboard, and are removed from the clipboard after \(duration).", locale: locale)
+            return String(localized: "Copied passwords stay on this iPhone, are not shared through Universal Clipboard, and are removed from the clipboard after \(duration).", bundle: .module, locale: locale)
         case .passphrase:
-            return String(localized: "Copied passphrases stay on this iPhone, are not shared through Universal Clipboard, and are removed from the clipboard after \(duration).", locale: locale)
+            return String(localized: "Copied passphrases stay on this iPhone, are not shared through Universal Clipboard, and are removed from the clipboard after \(duration).", bundle: .module, locale: locale)
         }
     }
 
@@ -144,16 +144,16 @@ public struct PasswordGeneratorView: View {
         case .passphrase: PasswordGenerator.entropyBits(for: passphraseOptions.wrappedValue)
         }
         let strength = String(localized: PasswordStrength(bits: bits).title)
-        return String(localized: "\(strength), \(Int(bits.rounded(.down))) bits")
+        return String(localized: "\(strength), \(Int(bits.rounded(.down))) bits", bundle: .module)
     }
 
     // MARK: - Options
 
     private var passwordOptionsSection: some View {
         let options = passwordOptions
-        return Section("Options") {
+        return Section(LocalizedStringResource("Options", bundle: .module)) {
             Stepper(value: options.length, in: PasswordOptions.lengthRange) {
-                LabeledContent("Length", value: options.wrappedValue.length, format: .number)
+                LabeledContent(LocalizedStringResource("Length", bundle: .module), value: options.wrappedValue.length, format: .number)
             }
             Slider(
                 value: Binding(
@@ -163,31 +163,31 @@ public struct PasswordGeneratorView: View {
                 in: Double(PasswordOptions.lengthRange.lowerBound)...Double(PasswordOptions.lengthRange.upperBound),
                 step: 1
             )
-            .accessibilityLabel("Length")
+            .accessibilityLabel(LocalizedStringResource("Length", bundle: .module))
             .accessibilityValue(Text(options.wrappedValue.length, format: .number))
 
-            Toggle("Uppercase (A-Z)", isOn: options.includeUppercase)
-            Toggle("Lowercase (a-z)", isOn: options.includeLowercase)
-            Toggle("Digits (0-9)", isOn: options.includeDigits)
-            Toggle("Symbols (!#$%)", isOn: options.includeSymbols)
-            Toggle("Exclude Ambiguous (I l 1 O 0)", isOn: options.excludeAmbiguous)
-            Toggle("Require Each Selected Set", isOn: options.requireEachSelectedSet)
+            Toggle(LocalizedStringResource("Uppercase (A-Z)", bundle: .module), isOn: options.includeUppercase)
+            Toggle(LocalizedStringResource("Lowercase (a-z)", bundle: .module), isOn: options.includeLowercase)
+            Toggle(LocalizedStringResource("Digits (0-9)", bundle: .module), isOn: options.includeDigits)
+            Toggle(LocalizedStringResource("Symbols (!#$%)", bundle: .module), isOn: options.includeSymbols)
+            Toggle(LocalizedStringResource("Exclude Ambiguous (I l 1 O 0)", bundle: .module), isOn: options.excludeAmbiguous)
+            Toggle(LocalizedStringResource("Require Each Selected Set", bundle: .module), isOn: options.requireEachSelectedSet)
         }
     }
 
     private var passphraseOptionsSection: some View {
         let options = passphraseOptions
-        return Section("Options") {
+        return Section(LocalizedStringResource("Options", bundle: .module)) {
             Stepper(value: options.wordCount, in: PassphraseOptions.wordCountRange) {
-                LabeledContent("Words", value: options.wrappedValue.wordCount, format: .number)
+                LabeledContent(LocalizedStringResource("Words", bundle: .module), value: options.wrappedValue.wordCount, format: .number)
             }
-            Picker("Separator", selection: options.separator) {
+            Picker(LocalizedStringResource("Separator", bundle: .module), selection: options.separator) {
                 ForEach(PassphraseSeparator.allCases, id: \.self) { separator in
                     Text(separator.title).tag(separator)
                 }
             }
-            Toggle("Capitalize Words", isOn: options.capitalize)
-            Toggle("Include a Number", isOn: options.includeNumber)
+            Toggle(LocalizedStringResource("Capitalize Words", bundle: .module), isOn: options.capitalize)
+            Toggle(LocalizedStringResource("Include a Number", bundle: .module), isOn: options.includeNumber)
         }
     }
 
@@ -233,10 +233,10 @@ extension PasswordStrength {
     /// The rating's display name.
     var title: LocalizedStringResource {
         switch self {
-        case .weak: "Weak"
-        case .fair: "Fair"
-        case .strong: "Strong"
-        case .veryStrong: "Very Strong"
+        case .weak: LocalizedStringResource("Weak", bundle: .module)
+        case .fair: LocalizedStringResource("Fair", bundle: .module)
+        case .strong: LocalizedStringResource("Strong", bundle: .module)
+        case .veryStrong: LocalizedStringResource("Very Strong", bundle: .module)
         }
     }
 }
@@ -245,10 +245,10 @@ extension PassphraseSeparator {
     /// The separator's name in the picker.
     var title: LocalizedStringResource {
         switch self {
-        case .hyphen: "Hyphen (-)"
-        case .space: "Space"
-        case .period: "Period (.)"
-        case .underscore: "Underscore (_)"
+        case .hyphen: LocalizedStringResource("Hyphen (-)", bundle: .module)
+        case .space: LocalizedStringResource("Space", bundle: .module)
+        case .period: LocalizedStringResource("Period (.)", bundle: .module)
+        case .underscore: LocalizedStringResource("Underscore (_)", bundle: .module)
         }
     }
 }

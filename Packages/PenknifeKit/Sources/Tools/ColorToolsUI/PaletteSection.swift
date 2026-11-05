@@ -10,7 +10,7 @@ struct PaletteSection: View {
     var body: some View {
         Section {
             if palette.isEmpty {
-                Text("Saved colors appear here.")
+                Text("Saved colors appear here.", bundle: .module)
                     .foregroundStyle(.secondary)
             }
             ForEach(palette) { saved in
@@ -27,14 +27,14 @@ struct PaletteSection: View {
                         Text(description.hex)
                             .monospaced()
                         if saved.color.space == .displayP3 {
-                            Text("P3")
+                            Text("P3", bundle: .module)
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
                     }
                 }
                 .foregroundStyle(.primary)
-                .accessibilityLabel("Use \(description.hex)\(saved.color.space == .displayP3 ? ", Display P3" : "")")
+                .accessibilityLabel(LocalizedStringResource("Use \(description.hex)\(saved.color.space == .displayP3 ? ", Display P3" : "")", bundle: .module))
             }
             .onDelete { offsets in
                 palette = Palette.removing(at: offsets, from: palette)
@@ -44,14 +44,14 @@ struct PaletteSection: View {
             }
         } header: {
             HStack {
-                Text("Palette")
+                Text("Palette", bundle: .module)
                 Spacer()
                 if !palette.isEmpty {
                     EditButton()
                 }
             }
         } footer: {
-            Text("Up to \(ColorPickerSettings.maxPaletteColors) colors, kept on this iPhone.")
+            Text("Up to \(ColorPickerSettings.maxPaletteColors) colors, kept on this iPhone.", bundle: .module)
         }
     }
 }

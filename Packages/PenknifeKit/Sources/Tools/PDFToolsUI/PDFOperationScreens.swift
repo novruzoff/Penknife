@@ -33,15 +33,15 @@ struct MergePDFsScreen: View {
                 Section {
                     PDFAddButtons(model: model, contentTypes: [.pdf])
                 } footer: {
-                    Text("Up to \(PDFToolsEngine.maxItems) PDFs. They stay on this iPhone.")
+                    Text("Up to \(PDFToolsEngine.maxItems) PDFs. They stay on this iPhone.", bundle: .module)
                 }
             }
-            PDFItemsSection(model: model, title: "PDFs in Order", footer: "Drag to change the order. The merged PDF has every page of each, in this order.")
+            PDFItemsSection(model: model, title: LocalizedStringResource("PDFs in Order", bundle: .module), footer: LocalizedStringResource("Drag to change the order. The merged PDF has every page of each, in this order.", bundle: .module))
             Section {
-                LabeledContent("Total") {
-                    Text("^[\(model.totals.pages) page](inflect: true)")
+                LabeledContent(LocalizedStringResource("Total", bundle: .module)) {
+                    Text("^[\(model.totals.pages) page](inflect: true)", bundle: .module)
                 }
-                Button("Merge PDFs", systemImage: "doc.on.doc") {
+                Button(LocalizedStringResource("Merge PDFs", bundle: .module), systemImage: "doc.on.doc") {
                     let sources = model.pdfItems.map(\.source)
                     model.run(.merge) { folder, progress in
                         let result = try PDFProcessor.merge(sources, into: folder, progress: progress)
@@ -50,11 +50,11 @@ struct MergePDFsScreen: View {
                 }
                 .disabled(model.pdfItems.count < 2 || !model.allReady || model.isWorking)
             } footer: {
-                if model.pdfItems.count < 2 { Text("Add at least two PDFs.") }
+                if model.pdfItems.count < 2 { Text("Add at least two PDFs.", bundle: .module) }
             }
             PDFResultsSection(model: model, operation: .merge)
         }
-        .navigationTitle("Merge PDFs")
+        .navigationTitle(LocalizedStringResource("Merge PDFs", bundle: .module))
         .onChange(of: model.items.map(\.id)) { model.invalidateOutputs() }
     }
 }
@@ -87,9 +87,9 @@ struct CompressPDFScreen: View {
                     PDFAddButtons(model: model, contentTypes: [.pdf])
                 }
             }
-            PDFItemsSection(model: model, title: "PDFs", allowsReorder: false)
+            PDFItemsSection(model: model, title: LocalizedStringResource("PDFs", bundle: .module), allowsReorder: false)
             Section {
-                Toggle("Flatten Pages to Images", isOn: $rasterize)
+                Toggle(LocalizedStringResource("Flatten Pages to Images", bundle: .module), isOn: $rasterize)
             } footer: {
                 Text(rasterize
                     ? "Each page becomes a 150 dpi image. Files of scans get smaller, but text can no longer be selected, searched or read aloud."
@@ -97,12 +97,12 @@ struct CompressPDFScreen: View {
             }
             Section {
                 if runsAsJob {
-                    Button("Compress in Jobs", systemImage: "tray.and.arrow.down") {
+                    Button(LocalizedStringResource("Compress in Jobs", bundle: .module), systemImage: "tray.and.arrow.down") {
                         Task { await sendToJobs() }
                     }
                     .disabled(!model.allReady || jobOutcome != nil)
                 } else {
-                    Button("Compress", systemImage: "arrow.down.right.and.arrow.up.left") {
+                    Button(LocalizedStringResource("Compress", bundle: .module), systemImage: "arrow.down.right.and.arrow.up.left") {
                         let sources = model.pdfItems.map(\.source)
                         let flatten = rasterize
                         model.run(.compress) { folder, progress in
@@ -133,12 +133,12 @@ struct CompressPDFScreen: View {
                 }
             } footer: {
                 if runsAsJob {
-                    Text("These PDFs are large (\(PDFProcessor.jobThresholdBytes / 1_000_000) MB or \(PDFProcessor.jobThresholdPages) pages and up), so they are compressed as a job. The result appears in the Jobs tab.")
+                    Text("These PDFs are large (\(PDFProcessor.jobThresholdBytes / 1_000_000) MB or \(PDFProcessor.jobThresholdPages) pages and up), so they are compressed as a job. The result appears in the Jobs tab.", bundle: .module)
                 }
             }
             PDFResultsSection(model: model, operation: .compress)
         }
-        .navigationTitle("Compress PDF")
+        .navigationTitle(LocalizedStringResource("Compress PDF", bundle: .module))
         .onChange(of: rasterize) { model.invalidateOutputs() }
         .onChange(of: model.items.map(\.id)) {
             model.invalidateOutputs()
@@ -158,11 +158,11 @@ struct CompressPDFScreen: View {
     private func jobMessage(_ outcome: PDFJobs.Outcome) -> String {
         switch outcome {
         case .queued:
-            String(localized: "Compressing in the Jobs tab.")
+            String(localized: "Compressing in the Jobs tab.", bundle: .module)
         case .handedOff(.notificationPosted):
-            String(localized: "Ready to finish in Penknife. Tap the notification, or open Penknife; the result will be in the Jobs tab.")
+            String(localized: "Ready to finish in Penknife. Tap the notification, or open Penknife; the result will be in the Jobs tab.", bundle: .module)
         case .handedOff(.openAppToFinish):
-            String(localized: "Open Penknife to finish. The job waits in the Jobs tab.")
+            String(localized: "Open Penknife to finish. The job waits in the Jobs tab.", bundle: .module)
         }
     }
 }
@@ -183,22 +183,22 @@ struct PDFToImagesScreen: View {
                     PDFAddButtons(model: model, contentTypes: [.pdf])
                 }
             }
-            PDFItemsSection(model: model, title: "PDFs", allowsReorder: false)
+            PDFItemsSection(model: model, title: LocalizedStringResource("PDFs", bundle: .module), allowsReorder: false)
             Section {
-                Picker("Format", selection: $options.format) {
-                    Text("PNG").tag(PDFToImagesOptions.Format.png)
-                    Text("JPEG").tag(PDFToImagesOptions.Format.jpeg)
+                Picker(LocalizedStringResource("Format", bundle: .module), selection: $options.format) {
+                    Text("PNG", bundle: .module).tag(PDFToImagesOptions.Format.png)
+                    Text("JPEG", bundle: .module).tag(PDFToImagesOptions.Format.jpeg)
                 }
-                Picker("Resolution", selection: $options.dpi) {
+                Picker(LocalizedStringResource("Resolution", bundle: .module), selection: $options.dpi) {
                     ForEach(PDFToImagesOptions.resolutions, id: \.self) { dpi in
-                        Text("\(dpi) dpi").tag(dpi)
+                        Text("\(dpi) dpi", bundle: .module).tag(dpi)
                     }
                 }
             } footer: {
-                Text("PNG keeps text sharp; JPEG files are smaller. 150 dpi suits screens, 300 dpi printing. Very large pages are limited to 16 megapixels.")
+                Text("PNG keeps text sharp; JPEG files are smaller. 150 dpi suits screens, 300 dpi printing. Very large pages are limited to 16 megapixels.", bundle: .module)
             }
             Section {
-                Button("Convert to Images", systemImage: "photo.on.rectangle") {
+                Button(LocalizedStringResource("Convert to Images", bundle: .module), systemImage: "photo.on.rectangle") {
                     let sources = model.pdfItems.map(\.source)
                     let settings = options
                     model.run(.toImages) { folder, progress in
@@ -221,7 +221,7 @@ struct PDFToImagesScreen: View {
             }
             PDFResultsSection(model: model, operation: .toImages)
         }
-        .navigationTitle("PDF to Images")
+        .navigationTitle(LocalizedStringResource("PDF to Images", bundle: .module))
         .onChange(of: options) {
             PDFToolsStore.set(options, PDFToolsSettings.toImagesKey)
             model.invalidateOutputs()
@@ -245,26 +245,26 @@ struct ImagesToPDFScreen: View {
             if !isShareSheet {
                 Section {
                     PhotosPicker(selection: $pickerItems, maxSelectionCount: max(1, model.remainingCapacity), matching: .images, preferredItemEncoding: .current) {
-                        Label("Choose Photos", systemImage: "photo.on.rectangle")
+                        Label(LocalizedStringResource("Choose Photos", bundle: .module), systemImage: "photo.on.rectangle")
                     }
                     .disabled(model.remainingCapacity == 0)
                     PDFAddButtons(model: model, contentTypes: [.image])
                 } footer: {
-                    Text("Up to \(PDFToolsEngine.maxItems) images, one per page.")
+                    Text("Up to \(PDFToolsEngine.maxItems) images, one per page.", bundle: .module)
                 }
             }
-            PDFItemsSection(model: model, title: "Pages in Order", footer: "Drag to change the order.")
+            PDFItemsSection(model: model, title: LocalizedStringResource("Pages in Order", bundle: .module), footer: LocalizedStringResource("Drag to change the order.", bundle: .module))
             Section {
-                Picker("Page Size", selection: $options.pageSize) {
-                    Text("Fit Image").tag(ImagesToPDFOptions.PageSize.fitImage)
-                    Text("A4").tag(ImagesToPDFOptions.PageSize.a4)
-                    Text("US Letter").tag(ImagesToPDFOptions.PageSize.usLetter)
+                Picker(LocalizedStringResource("Page Size", bundle: .module), selection: $options.pageSize) {
+                    Text("Fit Image", bundle: .module).tag(ImagesToPDFOptions.PageSize.fitImage)
+                    Text("A4", bundle: .module).tag(ImagesToPDFOptions.PageSize.a4)
+                    Text("US Letter", bundle: .module).tag(ImagesToPDFOptions.PageSize.usLetter)
                 }
-                Picker("Margins", selection: $options.margin) {
-                    Text("None").tag(ImagesToPDFOptions.Margin.none)
-                    Text("Small").tag(ImagesToPDFOptions.Margin.small)
-                    Text("Medium").tag(ImagesToPDFOptions.Margin.medium)
-                    Text("Large").tag(ImagesToPDFOptions.Margin.large)
+                Picker(LocalizedStringResource("Margins", bundle: .module), selection: $options.margin) {
+                    Text("None", bundle: .module).tag(ImagesToPDFOptions.Margin.none)
+                    Text("Small", bundle: .module).tag(ImagesToPDFOptions.Margin.small)
+                    Text("Medium", bundle: .module).tag(ImagesToPDFOptions.Margin.medium)
+                    Text("Large", bundle: .module).tag(ImagesToPDFOptions.Margin.large)
                 }
             } footer: {
                 Text(options.pageSize == .fitImage
@@ -272,7 +272,7 @@ struct ImagesToPDFScreen: View {
                     : "Landscape images get landscape pages. Photos are turned upright and fitted inside the margins.")
             }
             Section {
-                Button("Create PDF", systemImage: "doc.badge.plus") {
+                Button(LocalizedStringResource("Create PDF", bundle: .module), systemImage: "doc.badge.plus") {
                     let images = model.imageItems.map(\.file)
                     let settings = options
                     model.run(.imagesToPDF) { folder, progress in
@@ -284,7 +284,7 @@ struct ImagesToPDFScreen: View {
             }
             PDFResultsSection(model: model, operation: .imagesToPDF)
         }
-        .navigationTitle("Images to PDF")
+        .navigationTitle(LocalizedStringResource("Images to PDF", bundle: .module))
         .onChange(of: options) {
             PDFToolsStore.set(options, PDFToolsSettings.imagesToPDFKey)
             model.invalidateOutputs()

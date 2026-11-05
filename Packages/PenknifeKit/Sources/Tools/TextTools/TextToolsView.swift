@@ -29,12 +29,12 @@ public struct TextToolsView: View {
 
     public var body: some View {
         Form {
-            Section("Text") {
+            Section(LocalizedStringResource("Text", bundle: .module)) {
                 TextEditor(text: $input)
                     .frame(minHeight: 120)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                    .accessibilityLabel("Text")
+                    .accessibilityLabel(LocalizedStringResource("Text", bundle: .module))
 
                 // The system paste button does not trigger the paste
                 // permission prompt.
@@ -43,15 +43,15 @@ public struct TextToolsView: View {
                         input = first
                     }
                 }
-                .accessibilityLabel("Paste text")
+                .accessibilityLabel(LocalizedStringResource("Paste text", bundle: .module))
 
                 Button(role: .destructive) {
                     input = ""
                 } label: {
-                    Label("Clear", systemImage: "xmark.circle")
+                    Label(LocalizedStringResource("Clear", bundle: .module), systemImage: "xmark.circle")
                 }
                 .disabled(input.isEmpty)
-                .accessibilityLabel("Clear text")
+                .accessibilityLabel(LocalizedStringResource("Clear text", bundle: .module))
             }
 
             Section {

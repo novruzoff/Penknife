@@ -71,7 +71,7 @@ public struct CompressVideoIntent: ProgressReportingIntent {
             }
             let done = try await store.job(job.id)
             guard done.state == .done, let url = store.outputURLs(of: done).first else {
-                throw VideoCompressorError.failed(done.errorSummary ?? String(localized: "The video was not compressed."))
+                throw VideoCompressorError.failed(done.errorSummary ?? String(localized: "The video was not compressed.", bundle: .module))
             }
             return IntentFiles.file(url, type: .quickTimeMovie)
         }

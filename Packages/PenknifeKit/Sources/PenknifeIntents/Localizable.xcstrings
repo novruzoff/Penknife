@@ -1,0 +1,12 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "\"%@\" could not be read." : {
+
+    },
+    "Give at least one file." : {
+
+    }
+  },
+  "version" : "1.0"
+}

@@ -9,8 +9,8 @@ import UniformTypeIdentifiers
 /// password prompt for locked PDFs. Rows can be reordered and deleted.
 struct PDFItemsSection: View {
     @Bindable var model: PDFWorkModel
-    let title: LocalizedStringKey
-    var footer: LocalizedStringKey?
+    let title: LocalizedStringResource
+    var footer: LocalizedStringResource?
     var allowsReorder = true
 
     @State private var unlocking: PDFWorkModel.Item?
@@ -35,10 +35,10 @@ struct PDFItemsSection: View {
         } footer: {
             if let footer { Text(footer) }
         }
-        .alert("Enter Password", isPresented: Binding { unlocking != nil } set: { if !$0 { unlocking = nil } }) {
-            SecureField("Password", text: $password)
-            Button("Cancel", role: .cancel) { password = "" }
-            Button("Open") {
+        .alert(LocalizedStringResource("Enter Password", bundle: .module), isPresented: Binding { unlocking != nil } set: { if !$0 { unlocking = nil } }) {
+            SecureField(LocalizedStringResource("Password", bundle: .module), text: $password)
+            Button(LocalizedStringResource("Cancel", bundle: .module), role: .cancel) { password = "" }
+            Button(LocalizedStringResource("Open", bundle: .module)) {
                 guard let item = unlocking else { return }
                 let attempt = password
                 password = ""
@@ -47,12 +47,12 @@ struct PDFItemsSection: View {
                 }
             }
         } message: {
-            Text("\"\(unlocking?.name ?? "")\" is password-protected. The password is only used while this screen is open and is never saved.")
+            Text("\"\(unlocking?.name ?? "")\" is password-protected. The password is only used while this screen is open and is never saved.", bundle: .module)
         }
-        .alert("Wrong Password", isPresented: $wrongPassword) {
-            Button("OK", role: .cancel) {}
+        .alert(LocalizedStringResource("Wrong Password", bundle: .module), isPresented: $wrongPassword) {
+            Button(LocalizedStringResource("OK", bundle: .module), role: .cancel) {}
         } message: {
-            Text("That password doesn't open the PDF.")
+            Text("That password doesn't open the PDF.", bundle: .module)
         }
     }
 
@@ -67,7 +67,7 @@ struct PDFItemsSection: View {
             }
             HStack {
                 if let info = item.info {
-                    Text("^[\(info.pageCount) page](inflect: true)")
+                    Text("^[\(info.pageCount) page](inflect: true)", bundle: .module)
                 }
                 Spacer()
                 Text(Int64(item.byteSize), format: .byteCount(style: .file))
@@ -80,7 +80,7 @@ struct PDFItemsSection: View {
                     .foregroundStyle(.red)
             }
             if item.needsPassword {
-                Button("Enter Password", systemImage: "lock") {
+                Button(LocalizedStringResource("Enter Password", bundle: .module), systemImage: "lock") {
                     unlocking = item
                 }
                 .buttonStyle(.borderless)
@@ -104,10 +104,10 @@ struct PDFResultsSection: View {
         if model.isWorking {
             Section {
                 ProgressView(value: model.progress) {
-                    Text("Working…")
+                    Text("Working…", bundle: .module)
                 }
                 .accessibilityValue(Text(model.progress, format: .percent.precision(.fractionLength(0))))
-                Button("Cancel", role: .cancel) { model.cancel() }
+                Button(LocalizedStringResource("Cancel", bundle: .module), role: .cancel) { model.cancel() }
             }
         }
         if !outputs.isEmpty {
@@ -116,25 +116,25 @@ struct PDFResultsSection: View {
                     outputRow(output)
                 }
                 ForEach(model.failures.keys.sorted(), id: \.self) { name in
-                    Label("\(name): \(model.failures[name] ?? "")", systemImage: "exclamationmark.triangle")
+                    Label(LocalizedStringResource("\(name): \(model.failures[name] ?? "")", bundle: .module), systemImage: "exclamationmark.triangle")
                         .foregroundStyle(.red)
                 }
             } header: {
-                Text("Result")
+                Text("Result", bundle: .module)
             } footer: {
                 if outputs.contains(where: { $0.result?.flags.contains(.passwordRemoved) == true }) {
-                    Text("The new file is not password-protected.")
+                    Text("The new file is not password-protected.", bundle: .module)
                 }
             }
             Section {
                 ShareLink(items: outputs.map(\.url)) {
-                    Label("Share", systemImage: "square.and.arrow.up")
+                    Label(LocalizedStringResource("Share", bundle: .module), systemImage: "square.and.arrow.up")
                 }
                 .buttonStyle(.glassProminent)
                 Button {
                     isShowingExporter = true
                 } label: {
-                    Label("Save to Files", systemImage: "folder.badge.plus")
+                    Label(LocalizedStringResource("Save to Files", bundle: .module), systemImage: "folder.badge.plus")
                 }
                 if let exportMessage {
                     Label(exportMessage, systemImage: "folder")
@@ -143,9 +143,9 @@ struct PDFResultsSection: View {
             .fileExporter(isPresented: $isShowingExporter, items: outputs.map { ExportedFile(url: $0.url) }) { result in
                 switch result {
                 case .success(let urls):
-                    exportMessage = urls.count == 1 ? String(localized: "Saved 1 file.") : String(localized: "Saved \(urls.count) files.")
+                    exportMessage = urls.count == 1 ? String(localized: "Saved 1 file.", bundle: .module) : String(localized: "Saved \(urls.count) files.", bundle: .module)
                 case .failure(let error):
-                    exportMessage = String(localized: "The files could not be saved: \(error.localizedDescription)")
+                    exportMessage = String(localized: "The files could not be saved: \(error.localizedDescription)", bundle: .module)
                 }
             }
         }
@@ -157,28 +157,28 @@ struct PDFResultsSection: View {
                 .lineLimit(2)
                 .truncationMode(.middle)
             if let result = output.result {
-                LabeledContent("Pages") {
+                LabeledContent(LocalizedStringResource("Pages", bundle: .module)) {
                     Text(verbatim: result.originalPageCount == result.pageCount
                         ? "\(result.pageCount)"
                         : "\(result.originalPageCount) → \(result.pageCount)")
                 }
-                LabeledContent("Size") {
-                    Text("\(Text(Int64(result.originalByteSize), format: .byteCount(style: .file))) → \(Text(Int64(result.byteSize), format: .byteCount(style: .file)))")
+                LabeledContent(LocalizedStringResource("Size", bundle: .module)) {
+                    Text("\(Text(Int64(result.originalByteSize), format: .byteCount(style: .file))) → \(Text(Int64(result.byteSize), format: .byteCount(style: .file)))", bundle: .module)
                 }
                 if result.flags.contains(.notSmaller) {
-                    Label("This PDF was already compact: the new copy isn't smaller, so keep the original.", systemImage: "info.circle")
+                    Label(LocalizedStringResource("This PDF was already compact: the new copy isn't smaller, so keep the original.", bundle: .module), systemImage: "info.circle")
                         .font(.footnote)
                 }
                 if result.flags.contains(.rasterized) {
-                    Label("Pages were flattened to images: text can't be selected or searched.", systemImage: "info.circle")
+                    Label(LocalizedStringResource("Pages were flattened to images: text can't be selected or searched.", bundle: .module), systemImage: "info.circle")
                         .font(.footnote)
                 }
                 ForEach(result.skipped.keys.sorted(), id: \.self) { name in
-                    Label("Left out \(name): \(result.skipped[name] ?? "")", systemImage: "exclamationmark.triangle")
+                    Label(LocalizedStringResource("Left out \(name): \(result.skipped[name] ?? "")", bundle: .module), systemImage: "exclamationmark.triangle")
                         .font(.footnote)
                 }
             } else {
-                LabeledContent("Size") {
+                LabeledContent(LocalizedStringResource("Size", bundle: .module)) {
                     Text(Int64(output.byteSize), format: .byteCount(style: .file))
                 }
             }
@@ -200,7 +200,7 @@ struct PDFAddButtons: View {
         Button {
             isShowingImporter = true
         } label: {
-            Label("Choose from Files", systemImage: "folder")
+            Label(LocalizedStringResource("Choose from Files", bundle: .module), systemImage: "folder")
         }
         .disabled(model.remainingCapacity == 0)
         .fileImporter(isPresented: $isShowingImporter, allowedContentTypes: contentTypes, allowsMultipleSelection: allowsMultiple) { result in

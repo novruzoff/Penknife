@@ -19,7 +19,7 @@ public struct PDFToolsView: View {
                     }
                 }
             } footer: {
-                Text("PDFs stay on this iPhone. Originals are never changed; every result is a new file.")
+                Text("PDFs stay on this iPhone. Originals are never changed; every result is a new file.", bundle: .module)
             }
         }
         .navigationTitle(Text(PDFToolsEngine.descriptor.title))
@@ -60,23 +60,23 @@ struct PDFOperationLabel: View {
         }
     }
 
-    private var title: LocalizedStringKey {
+    private var title: LocalizedStringResource {
         switch operation {
-        case .merge: "Merge PDFs"
-        case .editPages: "Edit Pages"
-        case .imagesToPDF: "Images to PDF"
-        case .toImages: "PDF to Images"
-        case .compress: "Compress PDF"
+        case .merge: LocalizedStringResource("Merge PDFs", bundle: .module)
+        case .editPages: LocalizedStringResource("Edit Pages", bundle: .module)
+        case .imagesToPDF: LocalizedStringResource("Images to PDF", bundle: .module)
+        case .toImages: LocalizedStringResource("PDF to Images", bundle: .module)
+        case .compress: LocalizedStringResource("Compress PDF", bundle: .module)
         }
     }
 
-    private var summary: LocalizedStringKey {
+    private var summary: LocalizedStringResource {
         switch operation {
-        case .merge: "Combine PDFs into one, in the order you choose."
-        case .editPages: "Extract, delete, reorder and turn pages."
-        case .imagesToPDF: "Make a PDF with one image per page."
-        case .toImages: "Save each page as a PNG or JPEG."
-        case .compress: "Make PDFs with large images smaller."
+        case .merge: LocalizedStringResource("Combine PDFs into one, in the order you choose.", bundle: .module)
+        case .editPages: LocalizedStringResource("Extract, delete, reorder and turn pages.", bundle: .module)
+        case .imagesToPDF: LocalizedStringResource("Make a PDF with one image per page.", bundle: .module)
+        case .toImages: LocalizedStringResource("Save each page as a PNG or JPEG.", bundle: .module)
+        case .compress: LocalizedStringResource("Make PDFs with large images smaller.", bundle: .module)
         }
     }
 
@@ -126,10 +126,10 @@ public struct PDFToolsShareView: View {
             if operations == [.imagesToPDF] {
                 ImagesToPDFScreen(model: model, isShareSheet: true)
             } else if operations.isEmpty {
-                ContentUnavailableView("Nothing to Use", systemImage: "doc", description: Text("PDF Tools works with PDFs and images."))
+                ContentUnavailableView(LocalizedStringResource("Nothing to Use", bundle: .module), systemImage: "doc", description: Text("PDF Tools works with PDFs and images.", bundle: .module))
             } else {
                 Form {
-                    PDFItemsSection(model: model, title: "Shared Files", allowsReorder: false)
+                    PDFItemsSection(model: model, title: LocalizedStringResource("Shared Files", bundle: .module), allowsReorder: false)
                     Section {
                         ForEach(operations) { operation in
                             NavigationLink {
@@ -146,7 +146,7 @@ public struct PDFToolsShareView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
-                Button("Done", action: onDone)
+                Button(LocalizedStringResource("Done", bundle: .module), action: onDone)
             }
         }
         .task { await model.loadInfo() }

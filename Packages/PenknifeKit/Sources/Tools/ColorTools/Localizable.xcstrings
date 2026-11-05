@@ -1,0 +1,72 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "\"%@\" could not be opened." : {
+
+    },
+    "\"%@\" is not an image Penknife can read." : {
+
+    },
+    "Across (0 to 1)" : {
+
+    },
+    "CMYK" : {
+
+    },
+    "Color" : {
+
+    },
+    "Color Picker" : {
+
+    },
+    "Color Picker accepts an image or a typed color, but received %@." : {
+
+    },
+    "Color Picker needs one image or color, but received %lld." : {
+
+    },
+    "Convert Color" : {
+
+    },
+    "Down (0 to 1)" : {
+
+    },
+    "For example #FF8800 or rgb(255, 136, 0)." : {
+
+    },
+    "Grayscale" : {
+
+    },
+    "Image" : {
+
+    },
+    "Outside sRGB; HEX, RGB, HSL and HSB show the nearest sRGB color." : {
+
+    },
+    "Pick Color from Image" : {
+
+    },
+    "Pick colors from photos, convert them and check contrast." : {
+
+    },
+    "Reads a HEX, RGB or HSL color and gives it in every format." : {
+
+    },
+    "Reads the color at a point of an image and gives it as HEX, RGB, HSL, HSB and OKLCH." : {
+
+    },
+    "That isn't a color Penknife can read. Use HEX (#RGB, #RRGGBB, #RRGGBBAA), RGB (0 to 255) or HSL." : {
+
+    },
+    "Type a color, e.g. #FF8800, rgb(255, 136, 0) or hsl(32, 100%, 50%)." : {
+
+    },
+    "an embedded color profile" : {
+
+    },
+    "an unknown color space" : {
+
+    }
+  },
+  "version" : "1.0"
+}

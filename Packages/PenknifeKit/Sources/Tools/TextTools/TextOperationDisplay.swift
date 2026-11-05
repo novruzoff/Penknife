@@ -12,12 +12,12 @@ public enum TextOperationGroup: String, Sendable, CaseIterable {
     /// The group's heading in the picker.
     public var title: LocalizedStringResource {
         switch self {
-        case .statistics: "Statistics"
-        case .textCase: "Case"
-        case .json: "JSON"
-        case .encoding: "Encode and Decode"
-        case .jwt: "JWT"
-        case .hash: "Hash"
+        case .statistics: LocalizedStringResource("Statistics", bundle: .module)
+        case .textCase: LocalizedStringResource("Case", bundle: .module)
+        case .json: LocalizedStringResource("JSON", bundle: .module)
+        case .encoding: LocalizedStringResource("Encode and Decode", bundle: .module)
+        case .jwt: LocalizedStringResource("JWT", bundle: .module)
+        case .hash: LocalizedStringResource("Hash", bundle: .module)
         }
     }
 
@@ -46,28 +46,28 @@ extension TextOperation {
     /// The operation's name in the picker.
     public var title: LocalizedStringResource {
         switch self {
-        case .statistics: "Statistics"
-        case .upperCase: "UPPERCASE"
-        case .lowerCase: "lowercase"
-        case .titleCase: "Title Case"
-        case .sentenceCase: "Sentence case"
-        case .camelCase: "camelCase"
-        case .pascalCase: "PascalCase"
-        case .snakeCase: "snake_case"
-        case .kebabCase: "kebab-case"
-        case .constantCase: "CONSTANT_CASE"
-        case .jsonPretty: "Pretty Print"
-        case .jsonMinify: "Minify"
-        case .base64Encode: "Base64 Encode"
-        case .base64Decode: "Base64 Decode"
-        case .urlEncode: "URL Encode"
-        case .urlDecode: "URL Decode"
-        case .jwtDecode: "Decode JWT"
-        case .md5: "MD5"
-        case .sha1: "SHA-1"
-        case .sha256: "SHA-256"
-        case .sha384: "SHA-384"
-        case .sha512: "SHA-512"
+        case .statistics: LocalizedStringResource("Statistics", bundle: .module)
+        case .upperCase: LocalizedStringResource("UPPERCASE", bundle: .module)
+        case .lowerCase: LocalizedStringResource("lowercase", bundle: .module)
+        case .titleCase: LocalizedStringResource("Title Case", bundle: .module)
+        case .sentenceCase: LocalizedStringResource("Sentence case", bundle: .module)
+        case .camelCase: LocalizedStringResource("camelCase", bundle: .module)
+        case .pascalCase: LocalizedStringResource("PascalCase", bundle: .module)
+        case .snakeCase: LocalizedStringResource("snake_case", bundle: .module)
+        case .kebabCase: LocalizedStringResource("kebab-case", bundle: .module)
+        case .constantCase: LocalizedStringResource("CONSTANT_CASE", bundle: .module)
+        case .jsonPretty: LocalizedStringResource("Pretty Print", bundle: .module)
+        case .jsonMinify: LocalizedStringResource("Minify", bundle: .module)
+        case .base64Encode: LocalizedStringResource("Base64 Encode", bundle: .module)
+        case .base64Decode: LocalizedStringResource("Base64 Decode", bundle: .module)
+        case .urlEncode: LocalizedStringResource("URL Encode", bundle: .module)
+        case .urlDecode: LocalizedStringResource("URL Decode", bundle: .module)
+        case .jwtDecode: LocalizedStringResource("Decode JWT", bundle: .module)
+        case .md5: LocalizedStringResource("MD5", bundle: .module)
+        case .sha1: LocalizedStringResource("SHA-1", bundle: .module)
+        case .sha256: LocalizedStringResource("SHA-256", bundle: .module)
+        case .sha384: LocalizedStringResource("SHA-384", bundle: .module)
+        case .sha512: LocalizedStringResource("SHA-512", bundle: .module)
         }
     }
 
@@ -89,11 +89,11 @@ extension HashAlgorithm {
     /// The algorithm's display name, e.g. "SHA-256".
     public var title: LocalizedStringResource {
         switch self {
-        case .md5: "MD5"
-        case .sha1: "SHA-1"
-        case .sha256: "SHA-256"
-        case .sha384: "SHA-384"
-        case .sha512: "SHA-512"
+        case .md5: LocalizedStringResource("MD5", bundle: .module)
+        case .sha1: LocalizedStringResource("SHA-1", bundle: .module)
+        case .sha256: LocalizedStringResource("SHA-256", bundle: .module)
+        case .sha384: LocalizedStringResource("SHA-384", bundle: .module)
+        case .sha512: LocalizedStringResource("SHA-512", bundle: .module)
         }
     }
 }

@@ -9,8 +9,8 @@ import PenknifeCore
 public struct NetworkToolsEngine: ToolEngine {
     public static let descriptor = ToolDescriptor(
         id: "networkTools",
-        title: "Network Tools",
-        summary: "Inspect HTTPS sites, look up DNS and check connections.",
+        title: LocalizedStringResource("Network Tools", bundle: .module),
+        summary: LocalizedStringResource("Inspect HTTPS sites, look up DNS and check connections.", bundle: .module),
         systemImage: "network",
         category: .network,
         tier: .free,
@@ -35,7 +35,7 @@ public struct NetworkToolsEngine: ToolEngine {
     /// its DNS records are looked up. The report is returned as text.
     @concurrent
     public func run(_ inputs: [ToolInput], options: ToolOptions, context: ToolContext) async throws -> ToolOutput {
-        guard inputs.count == 1, let input = inputs.first else { throw NetworkToolsError.failed(String(localized: "Network Tools needs one link or host name.")) }
+        guard inputs.count == 1, let input = inputs.first else { throw NetworkToolsError.failed(String(localized: "Network Tools needs one link or host name.", bundle: .module)) }
         switch input {
         case .url(let url):
             return .text(try await inspector.inspect(url.absoluteString).report)
@@ -44,7 +44,7 @@ public struct NetworkToolsEngine: ToolEngine {
             let results = try await lookup.lookUp(host, types: DNSRecordType.allCases)
             return .text(DNSLookup.report(host: host.host, results: results))
         default:
-            throw NetworkToolsError.failed(String(localized: "Network Tools accepts a link or a host name."))
+            throw NetworkToolsError.failed(String(localized: "Network Tools accepts a link or a host name.", bundle: .module))
         }
     }
 }

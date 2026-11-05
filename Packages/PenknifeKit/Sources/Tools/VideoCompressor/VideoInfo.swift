@@ -12,11 +12,11 @@ public enum VideoCompressorError: Error, Equatable, LocalizedError {
 
     public var errorDescription: String? {
         switch self {
-        case .unreadableFile(let name): String(localized: "\"\(name)\" could not be opened.")
-        case .notAVideo(let name): String(localized: "\"\(name)\" is not a video Penknife can read.")
-        case .couldNotWrite(let name): String(localized: "The compressed copy of \"\(name)\" could not be saved.")
+        case .unreadableFile(let name): String(localized: "\"\(name)\" could not be opened.", bundle: .module)
+        case .notAVideo(let name): String(localized: "\"\(name)\" is not a video Penknife can read.", bundle: .module)
+        case .couldNotWrite(let name): String(localized: "The compressed copy of \"\(name)\" could not be saved.", bundle: .module)
         case .failed(let detail): detail
-        case .wrongInputs: String(localized: "Video Compressor needs one video.")
+        case .wrongInputs: String(localized: "Video Compressor needs one video.", bundle: .module)
         }
     }
 }

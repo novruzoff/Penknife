@@ -10,6 +10,9 @@ let swiftSettings: [SwiftSetting] = [
 
 let package = Package(
     name: "PenknifeKit",
+    // Each target with user-facing text owns a Localizable.xcstrings and
+    // looks its strings up in its own bundle (bundle: .module).
+    defaultLocalization: "en",
     platforms: [.iOS(.v26)],
     products: [
         .library(name: "PenknifeCore", targets: ["PenknifeCore"]),
@@ -19,6 +22,7 @@ let package = Package(
         .target(
             name: "PenknifeCore",
             path: "Sources/PenknifeCore",
+            resources: [.process("Localizable.xcstrings")],
             swiftSettings: swiftSettings
         ),
         // Shared support for App Intents: test-replaceable settings, work
@@ -27,12 +31,14 @@ let package = Package(
             name: "PenknifeIntents",
             dependencies: ["PenknifeCore"],
             path: "Sources/PenknifeIntents",
+            resources: [.process("Localizable.xcstrings")],
             swiftSettings: swiftSettings
         ),
         .target(
             name: "PenknifeUI",
             dependencies: ["PenknifeCore"],
             path: "Sources/PenknifeUI",
+            resources: [.process("Localizable.xcstrings")],
             swiftSettings: swiftSettings
         ),
         // Reading, stripping and verifying photo metadata, without UI, so
@@ -41,18 +47,21 @@ let package = Package(
             name: "PhotoMetadata",
             dependencies: ["PenknifeCore"],
             path: "Sources/PhotoMetadata",
+            resources: [.process("Localizable.xcstrings")],
             swiftSettings: swiftSettings
         ),
         .target(
             name: "LinkCleaner",
             dependencies: ["PenknifeCore", "PenknifeUI", "PenknifeIntents"],
             path: "Sources/Tools/LinkCleaner",
+            resources: [.process("Localizable.xcstrings")],
             swiftSettings: swiftSettings
         ),
         .target(
             name: "TextTools",
             dependencies: ["PenknifeCore", "PenknifeUI", "PenknifeIntents"],
             path: "Sources/Tools/TextTools",
+            resources: [.process("Localizable.xcstrings")],
             swiftSettings: swiftSettings
         ),
         .target(
@@ -60,19 +69,21 @@ let package = Package(
             dependencies: ["PenknifeCore", "PenknifeUI", "PenknifeIntents"],
             path: "Sources/Tools/PasswordGenerator",
             exclude: ["Resources/WORDLIST_SOURCE.md"],
-            resources: [.copy("Resources/eff_large_wordlist.txt")],
+            resources: [.copy("Resources/eff_large_wordlist.txt"), .process("Localizable.xcstrings")],
             swiftSettings: swiftSettings
         ),
         .target(
             name: "QRStudio",
             dependencies: ["PenknifeCore", "PenknifeUI", "PenknifeIntents"],
             path: "Sources/Tools/QRStudio",
+            resources: [.process("Localizable.xcstrings")],
             swiftSettings: swiftSettings
         ),
         .target(
             name: "PhotoPrivacy",
             dependencies: ["PenknifeCore", "PenknifeUI", "PhotoMetadata", "PenknifeIntents"],
             path: "Sources/Tools/PhotoPrivacy",
+            resources: [.process("Localizable.xcstrings")],
             swiftSettings: swiftSettings
         ),
         // The Image Tools engine: Foundation, ImageIO, Core Graphics and
@@ -81,6 +92,7 @@ let package = Package(
             name: "ImageTools",
             dependencies: ["PenknifeCore", "PhotoMetadata", "PenknifeIntents"],
             path: "Sources/Tools/ImageTools",
+            resources: [.process("Localizable.xcstrings")],
             swiftSettings: swiftSettings
         ),
         // Image Tools' app and share-sheet screens.
@@ -88,6 +100,7 @@ let package = Package(
             name: "ImageToolsUI",
             dependencies: ["PenknifeCore", "PenknifeUI", "ImageTools"],
             path: "Sources/Tools/ImageToolsUI",
+            resources: [.process("Localizable.xcstrings")],
             swiftSettings: swiftSettings
         ),
         // The Color Picker engine: color math, parsing, contrast and pixel
@@ -97,12 +110,14 @@ let package = Package(
             name: "ColorTools",
             dependencies: ["PenknifeCore", "PenknifeIntents"],
             path: "Sources/Tools/ColorTools",
+            resources: [.process("Localizable.xcstrings")],
             swiftSettings: swiftSettings
         ),
         .target(
             name: "ColorToolsUI",
             dependencies: ["PenknifeCore", "PenknifeUI", "ColorTools"],
             path: "Sources/Tools/ColorToolsUI",
+            resources: [.process("Localizable.xcstrings")],
             swiftSettings: swiftSettings
         ),
         // The PDF Tools engine: PDFKit, Core Graphics and ImageIO, no
@@ -111,12 +126,14 @@ let package = Package(
             name: "PDFTools",
             dependencies: ["PenknifeCore", "PenknifeIntents"],
             path: "Sources/Tools/PDFTools",
+            resources: [.process("Localizable.xcstrings")],
             swiftSettings: swiftSettings
         ),
         .target(
             name: "PDFToolsUI",
             dependencies: ["PenknifeCore", "PenknifeUI", "PDFTools"],
             path: "Sources/Tools/PDFToolsUI",
+            resources: [.process("Localizable.xcstrings")],
             swiftSettings: swiftSettings
         ),
         // The Network Tools engine: URLSession, Security, Network and
@@ -125,12 +142,14 @@ let package = Package(
             name: "NetworkTools",
             dependencies: ["PenknifeCore", "PenknifeIntents"],
             path: "Sources/Tools/NetworkTools",
+            resources: [.process("Localizable.xcstrings")],
             swiftSettings: swiftSettings
         ),
         .target(
             name: "NetworkToolsUI",
             dependencies: ["PenknifeCore", "PenknifeUI", "NetworkTools"],
             path: "Sources/Tools/NetworkToolsUI",
+            resources: [.process("Localizable.xcstrings")],
             swiftSettings: swiftSettings
         ),
         // The Video Compressor engine: AVFoundation and VideoToolbox, no
@@ -140,12 +159,14 @@ let package = Package(
             name: "VideoCompressor",
             dependencies: ["PenknifeCore", "PenknifeIntents"],
             path: "Sources/Tools/VideoCompressor",
+            resources: [.process("Localizable.xcstrings")],
             swiftSettings: swiftSettings
         ),
         .target(
             name: "VideoCompressorUI",
             dependencies: ["PenknifeCore", "PenknifeUI", "VideoCompressor"],
             path: "Sources/Tools/VideoCompressorUI",
+            resources: [.process("Localizable.xcstrings")],
             swiftSettings: swiftSettings
         ),
         .target(

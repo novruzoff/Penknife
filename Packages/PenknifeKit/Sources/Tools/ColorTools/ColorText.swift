@@ -8,9 +8,9 @@ public enum ColorParseError: Error, Equatable, LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .empty:
-            String(localized: "Type a color, e.g. #FF8800, rgb(255, 136, 0) or hsl(32, 100%, 50%).")
+            String(localized: "Type a color, e.g. #FF8800, rgb(255, 136, 0) or hsl(32, 100%, 50%).", bundle: .module)
         case .unrecognized:
-            String(localized: "That isn't a color Penknife can read. Use HEX (#RGB, #RRGGBB, #RRGGBBAA), RGB (0 to 255) or HSL.")
+            String(localized: "That isn't a color Penknife can read. Use HEX (#RGB, #RRGGBB, #RRGGBBAA), RGB (0 to 255) or HSL.", bundle: .module)
         }
     }
 }
@@ -201,7 +201,7 @@ public struct ColorDescription: Sendable, Equatable {
         ]
         if isOutsideSRGB || color.space == .displayP3 { lines.append("Display P3 \(displayP3)") }
         if isOutsideSRGB {
-            lines.append(String(localized: "Outside sRGB; HEX, RGB, HSL and HSB show the nearest sRGB color."))
+            lines.append(String(localized: "Outside sRGB; HEX, RGB, HSL and HSB show the nearest sRGB color.", bundle: .module))
         }
         return lines.joined(separator: "\n")
     }

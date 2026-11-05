@@ -23,31 +23,31 @@ public enum NetworkToolsError: Error, Equatable, LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .emptyHost:
-            String(localized: "Enter a host name, such as example.com.")
+            String(localized: "Enter a host name, such as example.com.", bundle: .module)
         case .invalidHost(let host):
-            String(localized: "\"\(host)\" isn't a valid host name.")
+            String(localized: "\"\(host)\" isn't a valid host name.", bundle: .module)
         case .insecureHTTP:
-            String(localized: "Plain http:// isn't allowed. iOS App Transport Security blocks unencrypted connections, so Penknife only inspects https:// addresses.")
+            String(localized: "Plain http:// isn't allowed. iOS App Transport Security blocks unencrypted connections, so Penknife only inspects https:// addresses.", bundle: .module)
         case .localHost(let host):
-            String(localized: "\"\(host)\" is on your local network or this iPhone. Network Tools only checks internet hosts, so it never needs access to your local network.")
+            String(localized: "\"\(host)\" is on your local network or this iPhone. Network Tools only checks internet hosts, so it never needs access to your local network.", bundle: .module)
         case .invalidPort:
-            String(localized: "The port must be a number from 1 to 65535.")
+            String(localized: "The port must be a number from 1 to 65535.", bundle: .module)
         case .nameNotFound(let host):
-            String(localized: "\"\(host)\" wasn't found. Check the spelling; the domain may not exist.")
+            String(localized: "\"\(host)\" wasn't found. Check the spelling; the domain may not exist.", bundle: .module)
         case .noRecords(let type, let host):
-            String(localized: "\"\(host)\" has no \(type) records.")
+            String(localized: "\"\(host)\" has no \(type) records.", bundle: .module)
         case .timedOut:
-            String(localized: "There was no answer in time. The host may be down, or the network slow or blocked.")
+            String(localized: "There was no answer in time. The host may be down, or the network slow or blocked.", bundle: .module)
         case .offline:
-            String(localized: "This iPhone isn't connected to the internet.")
+            String(localized: "This iPhone isn't connected to the internet.", bundle: .module)
         case .connectionRefused:
-            String(localized: "The host answered but refused the connection on that port.")
+            String(localized: "The host answered but refused the connection on that port.", bundle: .module)
         case .untrustedCertificate(let detail):
-            String(localized: "The site's certificate isn't trusted: \(detail)")
+            String(localized: "The site's certificate isn't trusted: \(detail)", bundle: .module)
         case .tooManyRedirects:
-            String(localized: "The address redirected too many times.")
+            String(localized: "The address redirected too many times.", bundle: .module)
         case .redirectToHTTP(let location):
-            String(localized: "The site redirected to an unencrypted address (\(location)), which App Transport Security blocks.")
+            String(localized: "The site redirected to an unencrypted address (\(location)), which App Transport Security blocks.", bundle: .module)
         case .failed(let detail):
             detail
         }

@@ -10,8 +10,8 @@ public enum PixelSamplerError: Error, Equatable, LocalizedError {
 
     public var errorDescription: String? {
         switch self {
-        case .unreadableFile(let name): String(localized: "\"\(name)\" could not be opened.")
-        case .notAnImage(let name): String(localized: "\"\(name)\" is not an image Penknife can read.")
+        case .unreadableFile(let name): String(localized: "\"\(name)\" could not be opened.", bundle: .module)
+        case .notAnImage(let name): String(localized: "\"\(name)\" is not an image Penknife can read.", bundle: .module)
         }
     }
 }
@@ -139,12 +139,12 @@ public final class PixelSampler: Sendable {
     }
 
     private static func displayName(of space: CGColorSpace?) -> String {
-        guard let space else { return String(localized: "an unknown color space") }
+        guard let space else { return String(localized: "an unknown color space", bundle: .module) }
         if let name = space.name { return String(name).replacingOccurrences(of: "kCGColorSpace", with: "") }
         switch space.model {
-        case .monochrome: return String(localized: "Grayscale")
-        case .cmyk: return String(localized: "CMYK")
-        default: return String(localized: "an embedded color profile")
+        case .monochrome: return String(localized: "Grayscale", bundle: .module)
+        case .cmyk: return String(localized: "CMYK", bundle: .module)
+        default: return String(localized: "an embedded color profile", bundle: .module)
         }
     }
 

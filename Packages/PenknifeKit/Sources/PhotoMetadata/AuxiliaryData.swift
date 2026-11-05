@@ -18,9 +18,9 @@ public enum AuxiliaryKind: String, Sendable, CaseIterable, Comparable {
     /// The name shown in results, e.g. "Depth data".
     public var title: String {
         switch self {
-        case .depth: String(localized: "Depth data")
-        case .matte: String(localized: "Portrait matte")
-        case .hdrGainMap: String(localized: "HDR gain map")
+        case .depth: String(localized: "Depth data", bundle: .module)
+        case .matte: String(localized: "Portrait matte", bundle: .module)
+        case .hdrGainMap: String(localized: "HDR gain map", bundle: .module)
         }
     }
 }

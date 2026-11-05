@@ -32,7 +32,7 @@ struct PhotoPrivacyItemRow: View {
 
                     // "Location" appears in the lines above and below.
                     if summary.hasLocation {
-                        Text("Location means GPS position and place names, such as city and country.")
+                        Text("Location means GPS position and place names, such as city and country.", bundle: .module)
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     }
@@ -46,26 +46,26 @@ struct PhotoPrivacyItemRow: View {
                     // How the copy was made: unchanged pixels, or decoded
                     // and encoded again.
                     Text(result.wasReencoded
-                        ? LocalizedStringKey("Re-encoded at maximum quality, because the details could not be removed from this file without decoding the image.")
-                        : LocalizedStringKey("Copied without re-encoding; the image itself is unchanged."))
+                        ? LocalizedStringResource("Re-encoded at maximum quality, because the details could not be removed from this file without decoding the image.", bundle: .module)
+                        : LocalizedStringResource("Copied without re-encoding; the image itself is unchanged.", bundle: .module))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
 
                     // Depth, mattes and HDR gain maps the original had:
                     // which ones the copy still has and which were lost.
                     if !result.keptAuxiliary.isEmpty {
-                        Text("Kept: \(result.keptAuxiliary.listTitle)")
+                        Text("Kept: \(result.keptAuxiliary.listTitle)", bundle: .module)
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     }
                     if !result.removedAuxiliary.isEmpty {
-                        Label("Not kept: \(result.removedAuxiliary.listTitle)", systemImage: "exclamationmark.triangle")
+                        Label(LocalizedStringResource("Not kept: \(result.removedAuxiliary.listTitle)", bundle: .module), systemImage: "exclamationmark.triangle")
                             .font(.footnote)
                     }
                 } else if isCleaning, item.errorMessage == nil {
                     ProgressView()
                         .controlSize(.small)
-                        .accessibilityLabel("Cleaning")
+                        .accessibilityLabel(LocalizedStringResource("Cleaning", bundle: .module))
                 }
 
                 if let message = item.errorMessage {
@@ -76,10 +76,10 @@ struct PhotoPrivacyItemRow: View {
                 // The result of saving this photo's cleaned copy.
                 switch saveOutcome {
                 case .saved:
-                    Label("Saved to Photos", systemImage: "photo.badge.checkmark")
+                    Label(LocalizedStringResource("Saved to Photos", bundle: .module), systemImage: "photo.badge.checkmark")
                         .font(.subheadline)
                 case .failed(let message):
-                    Label("Not saved to Photos: \(message)", systemImage: "exclamationmark.triangle")
+                    Label(LocalizedStringResource("Not saved to Photos: \(message)", bundle: .module), systemImage: "exclamationmark.triangle")
                         .font(.subheadline)
                 case nil:
                     EmptyView()
@@ -109,37 +109,37 @@ struct PhotoPrivacyItemRow: View {
 
     private func foundText(_ summary: ImageMetadataSummary) -> String {
         if summary.isClean {
-            String(localized: "No personal details found")
+            String(localized: "No personal details found", bundle: .module)
         } else {
-            String(localized: "Found: \(summary.categories.listTitle)")
+            String(localized: "Found: \(summary.categories.listTitle)", bundle: .module)
         }
     }
 
     private func removedText(_ result: StripResult) -> String {
         if result.removed.isEmpty {
-            String(localized: "Nothing to remove")
+            String(localized: "Nothing to remove", bundle: .module)
         } else {
-            String(localized: "Removed: \(result.removed.listTitle)")
+            String(localized: "Removed: \(result.removed.listTitle)", bundle: .module)
         }
     }
 }
 
 extension StripMode {
     /// The name shown in the mode picker.
-    var title: LocalizedStringKey {
+    var title: LocalizedStringResource {
         switch self {
-        case .allMetadata: "Remove All Metadata"
-        case .locationOnly: "Remove Location Only"
+        case .allMetadata: LocalizedStringResource("Remove All Metadata", bundle: .module)
+        case .locationOnly: LocalizedStringResource("Remove Location Only", bundle: .module)
         }
     }
 
     /// What the mode removes, for the app and share-sheet screens.
-    var summary: LocalizedStringKey {
+    var summary: LocalizedStringResource {
         switch self {
         case .allMetadata:
-            "Removes location (GPS position and place names), camera, lens, date, software and other details. Orientation and colors are kept."
+            LocalizedStringResource("Removes location (GPS position and place names), camera, lens, date, software and other details. Orientation and colors are kept.", bundle: .module)
         case .locationOnly:
-            "Removes GPS position and place names, such as city and country. Camera and date details are kept."
+            LocalizedStringResource("Removes GPS position and place names, such as city and country. Camera and date details are kept.", bundle: .module)
         }
     }
 }
@@ -149,7 +149,7 @@ struct StripModePicker: View {
     @Binding var mode: StripMode
 
     var body: some View {
-        Picker("Mode", selection: $mode) {
+        Picker(LocalizedStringResource("Mode", bundle: .module), selection: $mode) {
             ForEach([StripMode.allMetadata, .locationOnly], id: \.self) { mode in
                 Text(mode.title).tag(mode)
             }

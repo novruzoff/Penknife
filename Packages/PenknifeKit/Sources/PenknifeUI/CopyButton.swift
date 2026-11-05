@@ -12,15 +12,18 @@ public struct CopyButton: View {
     }
 
     private let content: Content
-    private let accessibilityLabel: LocalizedStringKey
+    /// What VoiceOver reads. A resource, not a key, so it carries the
+    /// caller's bundle and resolves in the caller's own string catalog.
+    private let accessibilityLabel: LocalizedStringResource
     @State private var copyCount = 0
 
     /// Creates a button that copies `text` as plain text.
     ///
     /// - Parameter accessibilityLabel: What VoiceOver reads, e.g. "Copy result".
-    public init(text: String, accessibilityLabel: LocalizedStringKey = "Copy") {
+    public init(text: String, accessibilityLabel: LocalizedStringResource? = nil) {
         self.content = .text(text)
-        self.accessibilityLabel = accessibilityLabel
+        // The default is looked up in PenknifeUI's own catalog.
+        self.accessibilityLabel = accessibilityLabel ?? LocalizedStringResource("Copy", bundle: .module)
     }
 
     /// Creates a button that copies sensitive `text`, such as a password,
@@ -28,31 +31,38 @@ public struct CopyButton: View {
     /// through Universal Clipboard and clears after 60 seconds.
     ///
     /// - Parameter accessibilityLabel: What VoiceOver reads, e.g. "Copy password".
-    public init(sensitiveText text: String, accessibilityLabel: LocalizedStringKey = "Copy") {
+    public init(sensitiveText text: String, accessibilityLabel: LocalizedStringResource? = nil) {
         self.content = .sensitiveText(text)
-        self.accessibilityLabel = accessibilityLabel
+        // The default is looked up in PenknifeUI's own catalog.
+        self.accessibilityLabel = accessibilityLabel ?? LocalizedStringResource("Copy", bundle: .module)
     }
 
     /// Creates a button that copies `url` as a URL and as plain text.
     ///
     /// - Parameter accessibilityLabel: What VoiceOver reads, e.g. "Copy link".
-    public init(url: URL, accessibilityLabel: LocalizedStringKey = "Copy") {
+    public init(url: URL, accessibilityLabel: LocalizedStringResource? = nil) {
         self.content = .url(url)
-        self.accessibilityLabel = accessibilityLabel
+        // The default is looked up in PenknifeUI's own catalog.
+        self.accessibilityLabel = accessibilityLabel ?? LocalizedStringResource("Copy", bundle: .module)
     }
 
     /// Creates a button that copies `image` with
     /// ``Pasteboard/copy(image:)``. Its title is "Copy Image".
     ///
     /// - Parameter accessibilityLabel: What VoiceOver reads, e.g. "Copy QR code image".
-    public init(image: UIImage, accessibilityLabel: LocalizedStringKey = "Copy Image") {
+    public init(image: UIImage, accessibilityLabel: LocalizedStringResource? = nil) {
         self.content = .image(image)
-        self.accessibilityLabel = accessibilityLabel
+        // The default is looked up in PenknifeUI's own catalog.
+        self.accessibilityLabel = accessibilityLabel ?? LocalizedStringResource("Copy Image", bundle: .module)
     }
 
     /// The visible title; image copies say what they copy.
-    private var title: LocalizedStringKey {
-        if case .image = content { "Copy Image" } else { "Copy" }
+    private var title: LocalizedStringResource {
+        if case .image = content {
+            LocalizedStringResource("Copy Image", bundle: .module)
+        } else {
+            LocalizedStringResource("Copy", bundle: .module)
+        }
     }
 
     public var body: some View {
@@ -74,9 +84,9 @@ public struct CopyButton: View {
 
 #Preview {
     Form {
-        CopyButton(text: "Hello, world!", accessibilityLabel: "Copy greeting")
-        CopyButton(sensitiveText: "correct-horse-battery", accessibilityLabel: "Copy password")
-        CopyButton(url: URL(string: "https://example.com")!, accessibilityLabel: "Copy link")
-        CopyButton(image: UIImage(systemName: "qrcode")!, accessibilityLabel: "Copy QR code image")
+        CopyButton(text: "Hello, world!", accessibilityLabel: LocalizedStringResource("Copy greeting", bundle: .module))
+        CopyButton(sensitiveText: "correct-horse-battery", accessibilityLabel: LocalizedStringResource("Copy password", bundle: .module))
+        CopyButton(url: URL(string: "https://example.com")!, accessibilityLabel: LocalizedStringResource("Copy link", bundle: .module))
+        CopyButton(image: UIImage(systemName: "qrcode")!, accessibilityLabel: LocalizedStringResource("Copy QR code image", bundle: .module))
     }
 }

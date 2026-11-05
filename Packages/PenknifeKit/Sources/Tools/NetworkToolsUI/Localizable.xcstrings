@@ -1,0 +1,220 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%lld" : {
+
+    },
+    "%lld %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld %2$@"
+          }
+        }
+      }
+    },
+    "443" : {
+
+    },
+    "A, AAAA, CNAME, MX, TXT and NS records." : {
+
+    },
+    "Address" : {
+
+    },
+    "Average" : {
+
+    },
+    "Cancel" : {
+
+    },
+    "Certificate %lld" : {
+
+    },
+    "Check Now" : {
+
+    },
+    "Connect" : {
+
+    },
+    "Connection" : {
+
+    },
+    "Copy result" : {
+
+    },
+    "DNS" : {
+
+    },
+    "DNS Lookup" : {
+
+    },
+    "Done" : {
+
+    },
+    "Encryption" : {
+
+    },
+    "Expensive" : {
+
+    },
+    "Failed" : {
+
+    },
+    "Final Address" : {
+
+    },
+    "First Byte" : {
+
+    },
+    "From the final request. A dash means that step wasn't needed, for example a reused connection." : {
+
+    },
+    "HTTPS Inspector" : {
+
+    },
+    "Headers" : {
+
+    },
+    "How long connecting to a port takes." : {
+
+    },
+    "How this iPhone is connected right now." : {
+
+    },
+    "IPv4" : {
+
+    },
+    "IPv6" : {
+
+    },
+    "Interfaces" : {
+
+    },
+    "Issuer" : {
+
+    },
+    "Look Up" : {
+
+    },
+    "Low Data Mode" : {
+
+    },
+    "Maximum" : {
+
+    },
+    "Minimum" : {
+
+    },
+    "Network Status" : {
+
+    },
+    "Network Tools works with a link or a host name." : {
+
+    },
+    "No" : {
+
+    },
+    "No records" : {
+
+    },
+    "None" : {
+
+    },
+    "Nothing is sent until you tap Run, and only to the host you enter. Penknife never contacts devices on your local network." : {
+
+    },
+    "Nothing to Check" : {
+
+    },
+    "Off" : {
+
+    },
+    "On" : {
+
+    },
+    "Only https:// addresses: iOS App Transport Security blocks unencrypted http. The page itself isn't downloaded, only its response headers." : {
+
+    },
+    "Other Names" : {
+
+    },
+    "Port" : {
+
+    },
+    "Record Types" : {
+
+    },
+    "Redirects" : {
+
+    },
+    "Response" : {
+
+    },
+    "Run" : {
+
+    },
+    "Running" : {
+
+    },
+    "Samples" : {
+
+    },
+    "Share" : {
+
+    },
+    "Site Certificate" : {
+
+    },
+    "Status" : {
+
+    },
+    "Status, redirects, headers, timing and certificates." : {
+
+    },
+    "Subject" : {
+
+    },
+    "Summary" : {
+
+    },
+    "TCP Latency" : {
+
+    },
+    "TLS Handshake" : {
+
+    },
+    "TTL %u s" : {
+
+    },
+    "This is not ping: iOS apps can't send ICMP packets. Penknife times %lld TCP connections to the port instead, which includes the network round trip and the server's answer." : {
+
+    },
+    "Timing" : {
+
+    },
+    "Total" : {
+
+    },
+    "Valid From" : {
+
+    },
+    "Valid Until" : {
+
+    },
+    "Yes" : {
+
+    },
+    "example.com" : {
+
+    },
+    "https://example.com" : {
+
+    },
+    "→ %@" : {
+
+    }
+  },
+  "version" : "1.0"
+}

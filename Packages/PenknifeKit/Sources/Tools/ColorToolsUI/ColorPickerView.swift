@@ -30,7 +30,7 @@ public struct ColorPickerView: View {
             ColorValuesSection(description: model.description)
 
             Section {
-                Button("Save to Palette", systemImage: "plus.circle") {
+                Button(LocalizedStringResource("Save to Palette", bundle: .module), systemImage: "plus.circle") {
                     settings[ColorPickerSettings.paletteKey] = Palette.adding(model.color, to: settings[ColorPickerSettings.paletteKey])
                 }
                 NavigationLink {
@@ -40,7 +40,7 @@ public struct ColorPickerView: View {
                         current: model.color
                     )
                 } label: {
-                    Label("Contrast Checker", systemImage: "circle.lefthalf.filled")
+                    Label(LocalizedStringResource("Contrast Checker", bundle: .module), systemImage: "circle.lefthalf.filled")
                 }
             }
 
@@ -79,33 +79,33 @@ public struct ColorPickerView: View {
     private var photoSection: some View {
         Section {
             PhotosPicker(selection: $pickerItem, matching: .images, preferredItemEncoding: .current) {
-                Label("Choose Photo", systemImage: "photo")
+                Label(LocalizedStringResource("Choose Photo", bundle: .module), systemImage: "photo")
             }
             Button {
                 isShowingFileImporter = true
             } label: {
-                Label("Choose from Files", systemImage: "folder")
+                Label(LocalizedStringResource("Choose from Files", bundle: .module), systemImage: "folder")
             }
 
             if model.isLoading {
                 ProgressView()
                     .frame(maxWidth: .infinity)
-                    .accessibilityLabel("Loading photo")
+                    .accessibilityLabel(LocalizedStringResource("Loading photo", bundle: .module))
             }
             if let message = model.message {
                 Label(message, systemImage: "exclamationmark.triangle")
             }
             if let sampler = model.sampler {
                 ColorSamplerArea(model: model, sampler: sampler)
-                Button("Remove Photo", systemImage: "xmark.circle", role: .destructive) {
+                Button(LocalizedStringResource("Remove Photo", bundle: .module), systemImage: "xmark.circle", role: .destructive) {
                     model.clearPhoto()
                 }
             }
         } header: {
-            Text("Pick from a Photo")
+            Text("Pick from a Photo", bundle: .module)
         } footer: {
             if model.sampler != nil {
-                Text("Tap or drag on the photo. The photo stays on this iPhone.")
+                Text("Tap or drag on the photo. The photo stays on this iPhone.", bundle: .module)
             }
         }
     }
@@ -119,9 +119,9 @@ public struct ColorPickerView: View {
             } set: { newValue in
                 if let value = ColorValue(cgColor: newValue) { model.setColor(value) }
             }, supportsOpacity: true) {
-                Text("Color")
+                Text("Color", bundle: .module)
             }
-            TextField("HEX, RGB or HSL", text: $entry)
+            TextField(LocalizedStringResource("HEX, RGB or HSL", bundle: .module), text: $entry)
                 .autocorrectionDisabled()
                 .textInputAutocapitalization(.never)
                 .submitLabel(.done)
@@ -134,9 +134,9 @@ public struct ColorPickerView: View {
                     .foregroundStyle(.red)
             }
         } header: {
-            Text("Enter a Color")
+            Text("Enter a Color", bundle: .module)
         } footer: {
-            Text("For example #FF8800, #F80, rgb(255, 136, 0) or hsl(32, 100%, 50%).")
+            Text("For example #FF8800, #F80, rgb(255, 136, 0) or hsl(32, 100%, 50%).", bundle: .module)
         }
     }
 }
@@ -155,13 +155,13 @@ struct ColorSamplerArea: View {
             onPick: { model.sample(at: $0) },
             onNudge: { model.nudge(dx: $0, dy: $1) }
         )
-        Toggle("Average 3 × 3 Pixels", isOn: $model.averages)
+        Toggle(LocalizedStringResource("Average 3 × 3 Pixels", bundle: .module), isOn: $model.averages)
         if sampler.scale < 1 {
-            Label("This photo is large, so colors are read from a copy at \(String(sampler.width)) × \(String(sampler.height)) px, where each pixel blends several original ones.", systemImage: "info.circle")
+            Label(LocalizedStringResource("This photo is large, so colors are read from a copy at \(String(sampler.width)) × \(String(sampler.height)) px, where each pixel blends several original ones.", bundle: .module), systemImage: "info.circle")
                 .font(.footnote)
         }
         if let original = sampler.convertedFrom {
-            Label("This photo uses \(original), so its colors were converted to Display P3.", systemImage: "info.circle")
+            Label(LocalizedStringResource("This photo uses \(original), so its colors were converted to Display P3.", bundle: .module), systemImage: "info.circle")
                 .font(.footnote)
         }
     }
