@@ -9,8 +9,8 @@ If context is lost, re-read this file and `git log` first.
 | 1 String catalogs per module | done | 3e630d8 |
 | 2 Resizability audit | done | 4078b88 |
 | 3 Adaptive navigation | done | 9bfe279 |
-| 4 Toolbars and side bars | done | see Phase 5 entry |
-| 5 Side-by-side input and output | pending | |
+| 4 Toolbars and side bars | done | 7bb9fd3 |
+| 5 Side-by-side input and output | done (Text Tools only) | see report |
 
 ## 0. Preflight and investigation
 
@@ -326,7 +326,7 @@ Commit: `feat(layout): show tool list and tool side by side on wide displays`, 9
 
 ## Phase 4: Toolbars and side bars
 
-Commit: `feat(layout): adapt toolbars for vertical bars on iPhone Duo`.
+Commit: `feat(layout): adapt toolbars for vertical bars on iPhone Duo`, 7bb9fd3.
 
 ### Inventory and changes
 
@@ -379,3 +379,57 @@ Toolbar priority and bar placement cannot be checked in a unit test. The
 Duo UI tests (gate step 3) exercise the side bar: tab buttons and the
 system back button are found there. Manual checklist items cover overflow
 order on the outer display.
+
+---
+
+## Phase 5: Input beside output on wide displays
+
+Commit: `feat(layout): split input and output on wide displays`.
+
+### API
+
+`ArrangementView(primary:secondary:)` with `.arrangementViewStyle(.split)`
+(SwiftUICore, `@available(anyAppleOS 27.1, *)`; declarations quoted in
+Phase 0). It is used inside the tool screen, which already sits in the
+navigation container's detail; it never wraps a `NavigationStack` or
+`NavigationSplitView`.
+
+### Text Tools: adopted
+
+- `TextToolsScreen` builds two section groups, `inputSections` (text
+  field, transformation picker, options) and `resultSections` (result,
+  counts, copy and share). On regular width and iOS 27.1 or later they are
+  two Forms in an `ArrangementView`, split style: input as primary, result
+  as secondary. The result column shows "The result appears here as you
+  type." while the input is empty, so it is never a blank column.
+- iOS 26, or compact width (every normal iPhone in portrait, the Duo's
+  outer display): one Form with the same sections in the same order as
+  before. The draft, its `onChange` and its `task` are unchanged, and the
+  draft comes from the tool session, so a width change keeps the text.
+- Why it helps: the result updates on every keystroke. Side by side, the
+  user types and watches the result without scrolling, and long results
+  no longer push the input off screen.
+
+### Skipped, and why
+
+- Link Cleaner: the input is one link field and the output is one link
+  plus its removed parameters. Side by side, each column is half as wide,
+  so long tracking links wrap into more lines; the whole screen already
+  fits on a wide display without scrolling. No clear gain.
+- Color Picker contrast checker: it is already result first (preview,
+  ratio and WCAG levels at the top, the two colors under them), so the
+  output stays in view while the colors change. Splitting would separate
+  the preview from the color fields it reflects and double the scrolling
+  of the color sections. No clear gain.
+
+### Tests
+
+- UI test `testTextToolsShowsInputBesideResultOnRegularWidth`: rotates to
+  landscape and, at regular width, opens Text Tools and finds the result
+  column's hint. It passed on iPhone 18 Pro Max (iOS 27.2); it skips on
+  iPhone 18 Pro and on the Duo's outer display (compact in landscape).
+  A one-off probe on Pro Max, run before the test was written and not
+  kept, confirmed the split was active.
+- The Text Tools catalog gained one key, "The result appears here as you
+  type."; `textToolsStringsComeFromItsCatalog` now checks it is there.
+

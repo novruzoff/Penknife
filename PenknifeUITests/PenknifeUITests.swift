@@ -171,4 +171,21 @@ final class PenknifeUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Link Cleaner"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.navigationBars["Penknife"].exists, "The tool list should stay beside the tool")
     }
+
+    /// On regular width Text Tools shows its input and its result side by
+    /// side (iOS 27.1 and later); skipped where landscape is compact.
+    @MainActor
+    func testTextToolsShowsInputBesideResultOnRegularWidth() throws {
+        let app = launch()
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+        guard app.staticTexts["Choose a Tool"].waitForExistence(timeout: 5) else {
+            throw XCTSkip("Compact width in landscape on this display; the split layout needs regular width.")
+        }
+        let row = app.staticTexts["Text Tools"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        row.tap()
+        // The result column shows its hint before anything is typed.
+        XCTAssertTrue(app.staticTexts["The result appears here as you type."].waitForExistence(timeout: 5))
+    }
 }

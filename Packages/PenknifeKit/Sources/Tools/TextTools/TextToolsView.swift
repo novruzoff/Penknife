@@ -58,55 +58,101 @@ final class TextToolsDraft {
 /// The Text Tools screen for one draft.
 struct TextToolsScreen: View {
     @Bindable var draft: TextToolsDraft
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     public var body: some View {
-        Form {
-            Section(LocalizedStringResource("Text", bundle: .module)) {
-                TextEditor(text: $draft.input)
-                    .frame(minHeight: 120)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .accessibilityLabel(LocalizedStringResource("Text", bundle: .module))
+        content
+            .navigationTitle(Text(TextToolsEngine.descriptor.title))
+            .onChange(of: draft.operation) { _, newValue in
+                TextToolsSessionMemory.lastOperation = newValue
+            }
+            .task(id: TextToolsRequest(text: draft.input, operation: draft.operation)) {
+                guard !draft.input.isEmpty else {
+                    draft.result = nil
+                    return
+                }
+                let request = TextToolsRequest(text: draft.input, operation: draft.operation)
+                if let newResult = await request.result(debounced: draft.result != nil) {
+                    draft.result = newResult
+                }
+            }
+    }
 
-                // The system paste button does not trigger the paste
-                // permission prompt.
-                PasteButton(payloadType: String.self) { strings in
-                    if let first = strings.first {
-                        draft.input = first
+    /// One column on compact width and before iOS 27.1. On regular width,
+    /// the text and its result side by side in a split arrangement
+    /// (`ArrangementView` with `.split`, iOS 27.1), inside the navigation
+    /// stack, so long input and long output are both visible.
+    @ViewBuilder
+    private var content: some View {
+        if sizeClass == .regular {
+            if #available(iOS 27.1, *) {
+                ArrangementView {
+                    Form {
+                        inputSections
+                    }
+                } secondary: {
+                    Form {
+                        resultSections
+                        if draft.input.isEmpty {
+                            Text("The result appears here as you type.", bundle: .module)
+                                .foregroundStyle(.secondary)
+                        }
                     }
                 }
-                .accessibilityLabel(LocalizedStringResource("Paste text", bundle: .module))
+                .arrangementViewStyle(.split)
+            } else {
+                singleColumn
+            }
+        } else {
+            singleColumn
+        }
+    }
 
-                Button(role: .destructive) {
-                    draft.input = ""
-                } label: {
-                    Label(LocalizedStringResource("Clear", bundle: .module), systemImage: "xmark.circle")
+    private var singleColumn: some View {
+        Form {
+            inputSections
+            resultSections
+        }
+    }
+
+    /// The text, its paste and clear buttons, and the operation.
+    @ViewBuilder
+    private var inputSections: some View {
+        Section(LocalizedStringResource("Text", bundle: .module)) {
+            TextEditor(text: $draft.input)
+                .frame(minHeight: 120)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .accessibilityLabel(LocalizedStringResource("Text", bundle: .module))
+
+            // The system paste button does not trigger the paste
+            // permission prompt.
+            PasteButton(payloadType: String.self) { strings in
+                if let first = strings.first {
+                    draft.input = first
                 }
-                .disabled(draft.input.isEmpty)
-                .accessibilityLabel(LocalizedStringResource("Clear text", bundle: .module))
             }
+            .accessibilityLabel(LocalizedStringResource("Paste text", bundle: .module))
 
-            Section {
-                TextOperationPicker(selection: $draft.operation)
+            Button(role: .destructive) {
+                draft.input = ""
+            } label: {
+                Label(LocalizedStringResource("Clear", bundle: .module), systemImage: "xmark.circle")
             }
+            .disabled(draft.input.isEmpty)
+            .accessibilityLabel(LocalizedStringResource("Clear text", bundle: .module))
+        }
 
-            if !draft.input.isEmpty, let result = draft.result {
-                TextToolsResultSections(result: result)
-            }
+        Section {
+            TextOperationPicker(selection: $draft.operation)
         }
-        .navigationTitle(Text(TextToolsEngine.descriptor.title))
-        .onChange(of: draft.operation) { _, newValue in
-            TextToolsSessionMemory.lastOperation = newValue
-        }
-        .task(id: TextToolsRequest(text: draft.input, operation: draft.operation)) {
-            guard !draft.input.isEmpty else {
-                draft.result = nil
-                return
-            }
-            let request = TextToolsRequest(text: draft.input, operation: draft.operation)
-            if let newResult = await request.result(debounced: draft.result != nil) {
-                draft.result = newResult
-            }
+    }
+
+    /// The result of the operation, once there is text.
+    @ViewBuilder
+    private var resultSections: some View {
+        if !draft.input.isEmpty, let result = draft.result {
+            TextToolsResultSections(result: result)
         }
     }
 }
