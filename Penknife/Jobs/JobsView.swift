@@ -11,6 +11,10 @@ import PenknifeCore
 struct JobsView: View {
     @Environment(JobsModel.self) private var model
 
+    /// The sidebar's selection on regular width; `nil` in a stack, where
+    /// rows push the job instead.
+    var selection: Binding<UUID?>? = nil
+
     var body: some View {
         Group {
             if let problem = model.storeProblem {
@@ -30,14 +34,11 @@ struct JobsView: View {
             }
         }
         .navigationTitle("Jobs")
-        .navigationDestination(for: UUID.self) { id in
-            JobDetailView(jobID: id)
-        }
         .refreshable { await model.refresh() }
     }
 
     private var list: some View {
-        List {
+        List(selection: selection) {
             Section {
                 ForEach(model.listing.jobs) { job in
                     NavigationLink(value: job.id) {

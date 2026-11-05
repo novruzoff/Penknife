@@ -150,4 +150,25 @@ final class PenknifeUITests: XCTestCase {
         guide.buttons["Done"].tap()
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
     }
+
+    /// On regular width the Tools tab shows the list and the tool side by
+    /// side. Landscape gives regular width only on some displays (such as
+    /// an unfolded iPhone Duo); elsewhere the test is skipped. Unfolding
+    /// cannot be simulated, so the inner display is on the manual list.
+    @MainActor
+    func testSplitLayoutOpensAToolBesideTheList() throws {
+        let app = launch()
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let placeholder = app.staticTexts["Choose a Tool"]
+        guard placeholder.waitForExistence(timeout: 5) else {
+            throw XCTSkip("Compact width in landscape on this display; the split layout needs regular width.")
+        }
+        let row = app.staticTexts["Link Cleaner"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        row.tap()
+        // The tool opens in the detail while the list stays visible.
+        XCTAssertTrue(app.navigationBars["Link Cleaner"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Penknife"].exists, "The tool list should stay beside the tool")
+    }
 }

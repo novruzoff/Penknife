@@ -10,8 +10,12 @@ import PenknifeCore
 struct ToolSearchView: View {
     @Environment(\.toolRegistry) private var registry
 
-    /// The text typed into the search field.
-    @State private var query = ""
+    /// The text typed into the search field, kept by the tab's navigation
+    /// so a width change does not clear it.
+    @Binding var query: String
+
+    /// The sidebar's selection on regular width; `nil` in a stack.
+    var selection: Binding<ToolID?>? = nil
 
     /// All tools when the query is blank; otherwise the tools whose title
     /// or summary contains it, ignoring case and diacritics.
@@ -34,14 +38,13 @@ struct ToolSearchView: View {
                     ContentUnavailableView.search(text: query)
                 }
             } else {
-                List(results) { tool in
+                List(results, selection: selection) { tool in
                     ToolRow(tool: tool)
                 }
             }
         }
         .navigationTitle("Search")
         .searchable(text: $query, prompt: "Search Tools")
-        .toolDestination()
     }
 }
 
@@ -50,14 +53,14 @@ struct ToolSearchView: View {
 
 #Preview("Empty") {
     NavigationStack {
-        ToolSearchView()
+        ToolSearchView(query: .constant(""))
     }
     .appDependencies(.preview)
 }
 
 #Preview("Sample Tools") {
     NavigationStack {
-        ToolSearchView()
+        ToolSearchView(query: .constant(""))
     }
     .appDependencies(.previewWithSampleTools)
 }

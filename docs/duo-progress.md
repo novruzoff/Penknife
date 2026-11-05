@@ -7,8 +7,8 @@ If context is lost, re-read this file and `git log` first.
 | Phase | Status | Commit |
 |---|---|---|
 | 1 String catalogs per module | done | 3e630d8 |
-| 2 Resizability audit | done | see Phase 3 entry |
-| 3 Adaptive navigation | pending | |
+| 2 Resizability audit | done | 4078b88 |
+| 3 Adaptive navigation | done | see Phase 4 entry |
 | 4 Toolbars and side bars | pending | |
 | 5 Side-by-side input and output | pending | |
 
@@ -189,7 +189,7 @@ side bar (`goBack(from:in:)`). No app code changed for this.
 
 ## Phase 2: Resizability audit
 
-Commit: `fix(layout): remove fixed sizes and screen assumptions`.
+Commit: `fix(layout): remove fixed sizes and screen assumptions`, 4078b88.
 
 ### Findings and fixes
 
@@ -238,3 +238,86 @@ no regions; a vertical fold on either side of centre; a horizontal fold;
 regions outside the view; column counts at 402 and 800 pt, divided and
 not, and degenerate widths. The reserved regions themselves exist only on
 a folding display with iOS 27.1 (manual checklist).
+
+---
+
+## Phase 3: Adaptive navigation
+
+Commit: `feat(layout): show tool list and tool side by side on wide displays`.
+
+### Layout
+
+- Tools and Search tabs (`AdaptiveToolsTab`): regular width is a
+  `NavigationSplitView` whose sidebar is the existing tool list (categories
+  as sections; `List(selection:)` with the same `NavigationLink(value:)`
+  rows, which select instead of push in a sidebar) and whose detail is the
+  selected tool in its own `NavigationStack` (for tools with their own
+  screens, such as PDF Tools), or "Choose a Tool" when none is selected.
+  Compact width is today's `NavigationStack` with the same list and
+  `navigationDestination(for: ToolID.self)`.
+- Jobs: regular width is a split view of the job list and the selected
+  job's details ("Choose a Job" when none); compact is today's stack. Both
+  use `JobsModel.path` (`selectedJob` is its last item), so a job link or a
+  width change shows the same job.
+- Settings unchanged.
+- `TabViewStyle.sidebarAdaptable` (decision: not adopted). On regular
+  width it turns the tab bar into a sidebar, which would sit next to the
+  Tools tab's own split-view sidebar (two sidebars side by side), and on the
+  Duo's outer display the system already draws the tab bar as a vertical
+  side bar on its own. The four tabs stay as they are on every width.
+
+### State continuity
+
+- `ToolSessionStore` (PenknifeUI): each tab's open tool's model, keyed by
+  `ToolID`, held above the container. Tool screens take their model
+  through `ToolSessionReader` from `EnvironmentValues.toolSessions`; with
+  no store (previews, the share extension, tests) the reader owns one.
+- Converted: Photo Privacy, Image Tools, Color Picker and Video
+  Compressor (each view is a reader; its old body is a `...Screen` that
+  receives the model); PDF Tools (`PDFToolsSession` keeps the open
+  operation's `PDFWorkModel`, created only when that screen is built,
+  since `NavigationLink` builds destinations eagerly); Text Tools and Link
+  Cleaner (`TextToolsDraft`, `LinkCleanerDraft`: typed text, operation,
+  result).
+- `ToolsNavigation` (app, one per tab, held in `RootView`'s `@State`):
+  `selection` is the split view's selection and the stack's one-item path.
+  Setting it calls `sessions.retainOnly(selection)`, so choosing another
+  tool, or going back to the list, releases the previous tool's model and
+  with it its `ScratchDirectory`. A width change never touches the
+  selection, so the session survives.
+- `SceneStorage` keeps only the selected tool's ID (keys
+  `penknife.tools.selectedTool` and `penknife.search.selectedTool`), and
+  restores it for tools that still exist. The search text is kept in the
+  Search tab's `ToolsNavigation` too.
+- Not kept across a width change (they reset): QR Studio's form fields,
+  Network Tools' typed hosts and results, Password Generator's generated
+  value (its options are saved settings and are kept), PDF Tools' open
+  operation screen (its files and results are kept; reopening the
+  operation shows them) and Edit Pages' unsaved page edits, and transient
+  screen state such as an open file picker or a Save to Photos message.
+  These hold no scratch files; converting QR Studio (19 fields) and
+  Network Tools (four sub-screens) is left for later.
+- Changed on a normal iPhone: within PDF Tools, going back from an
+  operation to the list and opening the same operation again now shows its
+  files (before, the files were dropped on going back); opening another
+  operation or leaving PDF Tools still releases them. iPhone Pro Max
+  models in landscape are regular width, so they now show the split view.
+
+### Tests
+
+- `ToolSessionStoreTests` (ImageToolsTests): a rebuilt screen gets the
+  same `ImageToolsModel`, with its imported photo and scratch folder still
+  on disk; choosing another tool releases the model (weak reference nil)
+  and deletes its scratch folder; `retainOnly` keeps only the selected
+  tool.
+- `thePDFSessionKeepsTheOpenOperationsFiles` (PDFToolsTests): same model
+  for the same operation; opening another releases it.
+- `ToolsNavigationTests` (app): stack path and sidebar share one
+  selection; leaving a tool releases its session while a width change does
+  not; saved IDs restore only for known tools.
+- UI test `testSplitLayoutOpensAToolBesideTheList`: rotates to landscape
+  and, at regular width, opens Link Cleaner in the detail with the list
+  still visible. It passed on iPhone 18 Pro Max (regular width in
+  landscape); it skips on iPhone 18 Pro and on the Duo's outer display,
+  which stay compact in landscape. `simctl` has no fold control, so the
+  inner display is on the manual checklist.

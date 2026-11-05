@@ -11,11 +11,27 @@ import UniformTypeIdentifiers
 /// Options are saved under ``ImageToolsSettings/optionsKey``. Copies are
 /// written to the model's scratch folder, which survives tab switches and
 /// is deleted when the screen is closed. Originals are never changed.
+///
+/// The model comes from the scene's tool sessions
+/// so folding or unfolding, which rebuilds the screen, keeps its photos,
+/// options and results. Without a session store it owns its own model.
 @MainActor
 public struct ImageToolsView: View {
+    public init() {}
+
+    public var body: some View {
+        ToolSessionReader(id: ImageToolsEngine.descriptor.id, make: { ImageToolsModel() }) { model in
+            ImageToolsScreen(model: model)
+        }
+    }
+}
+
+/// The Image Tools screen; its model comes from the tool's session (see
+/// ``ImageToolsView``), so it survives the screen being created again.
+struct ImageToolsScreen: View {
     @Environment(ObservableSettings.self) private var settings
     @Environment(\.openURL) private var openURL
-    @State private var model = ImageToolsModel()
+    @Bindable var model: ImageToolsModel
     @State private var pickerItems: [PhotosPickerItem] = []
     @State private var isShowingFileImporter = false
     /// Saves copies to Photos with add-only access and keeps each outcome.
@@ -25,7 +41,9 @@ public struct ImageToolsView: View {
     /// Whether the saved options were loaded into the model yet.
     @State private var hasLoadedOptions = false
 
-    public init() {}
+    init(model: ImageToolsModel) {
+        self.model = model
+    }
 
     public var body: some View {
         Form {

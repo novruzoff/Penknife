@@ -31,6 +31,12 @@
     "Change" : {
 
     },
+    "Choose a Job" : {
+
+    },
+    "Choose a Tool" : {
+
+    },
     "Clean Link" : {
 
     },
@@ -179,6 +185,12 @@
 
     },
     "Photos, videos, PDFs and text you use are processed on this iPhone and never uploaded." : {
+
+    },
+    "Pick a job from the list." : {
+
+    },
+    "Pick a tool from the list." : {
 
     },
     "Pretty-print and validate JSON." : {

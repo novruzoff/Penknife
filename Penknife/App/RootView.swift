@@ -23,12 +23,19 @@ struct RootView: View {
     @Environment(ObservableSettings.self) private var settings
     @State private var isShowingGuide = false
 
+    /// Each tab's selected tool and tool sessions, held above the stack or
+    /// split view so folding or unfolding keeps them.
+    @State private var toolsNavigation = ToolsNavigation()
+    @State private var searchNavigation = ToolsNavigation()
+
     var body: some View {
         TabView(selection: $selection) {
             // Browse all tools grouped by category.
             Tab("Tools", systemImage: "wrench.and.screwdriver", value: .tools) {
-                NavigationStack {
-                    ToolListView()
+                // A stack on compact width, list and tool side by side on
+                // regular width; the open tool survives the switch.
+                AdaptiveToolsTab(navigation: toolsNavigation, storageKey: "penknife.tools.selectedTool") { selection in
+                    ToolListView(selection: selection)
                 }
             }
 
@@ -46,8 +53,8 @@ struct RootView: View {
 
             // The search role places this tab in the system search position.
             Tab(value: .search, role: .search) {
-                NavigationStack {
-                    ToolSearchView()
+                AdaptiveToolsTab(navigation: searchNavigation, storageKey: "penknife.search.selectedTool") { selection in
+                    ToolSearchView(query: $searchNavigation.query, selection: selection)
                 }
             }
         }
@@ -69,17 +76,35 @@ struct RootView: View {
     }
 }
 
-/// The Jobs tab's stack, bound to the model's path so a job link can
-/// push the job.
+/// The Jobs tab: a stack on compact width, the list and the selected job
+/// side by side on regular width. Both use the model's path, so a link to
+/// a job, or a width change, shows the same job.
 private struct JobsTab: View {
     @Environment(JobsModel.self) private var jobs
-    @Environment(ObservableSettings.self) private var settings
-    @State private var isShowingGuide = false
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
         @Bindable var jobs = jobs
-        NavigationStack(path: $jobs.path) {
-            JobsView()
+        if sizeClass == .regular {
+            NavigationSplitView {
+                JobsView(selection: $jobs.selectedJob)
+            } detail: {
+                NavigationStack {
+                    if let id = jobs.selectedJob {
+                        JobDetailView(jobID: id)
+                    } else {
+                        ContentUnavailableView("Choose a Job", systemImage: "tray", description: Text("Pick a job from the list."))
+                    }
+                }
+                .id(jobs.selectedJob)
+            }
+        } else {
+            NavigationStack(path: $jobs.path) {
+                JobsView()
+                    .navigationDestination(for: UUID.self) { id in
+                        JobDetailView(jobID: id)
+                    }
+            }
         }
     }
 }

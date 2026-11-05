@@ -1,3 +1,5 @@
+import Observation
+import PenknifeUI
 import SwiftUI
 import PenknifeCore
 
@@ -12,25 +14,55 @@ enum TextToolsSessionMemory {
 /// and see the result update as you type.
 @MainActor
 public struct TextToolsView: View {
-    @State private var input: String
-    @State private var operation: TextOperation
-    @State private var result: TextToolsResult?
+    /// A prefilled draft for previews; `nil` takes the session's draft.
+    private let preview: TextToolsDraft?
 
     public init() {
-        self.init(input: "")
+        preview = nil
     }
 
     /// Creates the screen with prefilled text and an optional operation;
     /// used by previews.
     init(input: String, operation: TextOperation? = nil) {
-        _input = State(initialValue: input)
-        _operation = State(initialValue: operation ?? TextToolsSessionMemory.lastOperation)
+        preview = TextToolsDraft(input: input, operation: operation)
     }
+
+    /// The draft comes from the scene's tool sessions, so folding or
+    /// unfolding, which rebuilds the screen, keeps the typed text.
+    public var body: some View {
+        if let preview {
+            TextToolsScreen(draft: preview)
+        } else {
+            ToolSessionReader(id: TextToolsEngine.descriptor.id, make: { TextToolsDraft() }) { draft in
+                TextToolsScreen(draft: draft)
+            }
+        }
+    }
+}
+
+/// Text Tools' typed text, chosen operation and latest result, kept in
+/// the tool's session.
+@MainActor
+@Observable
+final class TextToolsDraft {
+    var input: String
+    var operation: TextOperation
+    var result: TextToolsResult?
+
+    init(input: String = "", operation: TextOperation? = nil) {
+        self.input = input
+        self.operation = operation ?? TextToolsSessionMemory.lastOperation
+    }
+}
+
+/// The Text Tools screen for one draft.
+struct TextToolsScreen: View {
+    @Bindable var draft: TextToolsDraft
 
     public var body: some View {
         Form {
             Section(LocalizedStringResource("Text", bundle: .module)) {
-                TextEditor(text: $input)
+                TextEditor(text: $draft.input)
                     .frame(minHeight: 120)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
@@ -40,40 +72,40 @@ public struct TextToolsView: View {
                 // permission prompt.
                 PasteButton(payloadType: String.self) { strings in
                     if let first = strings.first {
-                        input = first
+                        draft.input = first
                     }
                 }
                 .accessibilityLabel(LocalizedStringResource("Paste text", bundle: .module))
 
                 Button(role: .destructive) {
-                    input = ""
+                    draft.input = ""
                 } label: {
                     Label(LocalizedStringResource("Clear", bundle: .module), systemImage: "xmark.circle")
                 }
-                .disabled(input.isEmpty)
+                .disabled(draft.input.isEmpty)
                 .accessibilityLabel(LocalizedStringResource("Clear text", bundle: .module))
             }
 
             Section {
-                TextOperationPicker(selection: $operation)
+                TextOperationPicker(selection: $draft.operation)
             }
 
-            if !input.isEmpty, let result {
+            if !draft.input.isEmpty, let result = draft.result {
                 TextToolsResultSections(result: result)
             }
         }
         .navigationTitle(Text(TextToolsEngine.descriptor.title))
-        .onChange(of: operation) { _, newValue in
+        .onChange(of: draft.operation) { _, newValue in
             TextToolsSessionMemory.lastOperation = newValue
         }
-        .task(id: TextToolsRequest(text: input, operation: operation)) {
-            guard !input.isEmpty else {
-                result = nil
+        .task(id: TextToolsRequest(text: draft.input, operation: draft.operation)) {
+            guard !draft.input.isEmpty else {
+                draft.result = nil
                 return
             }
-            let request = TextToolsRequest(text: input, operation: operation)
-            if let newResult = await request.result(debounced: result != nil) {
-                result = newResult
+            let request = TextToolsRequest(text: draft.input, operation: draft.operation)
+            if let newResult = await request.result(debounced: draft.result != nil) {
+                draft.result = newResult
             }
         }
     }

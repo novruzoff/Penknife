@@ -214,7 +214,7 @@ let package = Package(
         ),
         .testTarget(
             name: "ImageToolsTests",
-            dependencies: ["ImageTools", "ImageToolsUI", "PhotoMetadata", "PenknifeTools", "PenknifeCore", "PenknifeIntents"],
+            dependencies: ["ImageTools", "ImageToolsUI", "PhotoMetadata", "PenknifeTools", "PenknifeCore", "PenknifeIntents", "PenknifeUI"],
             path: "Tests/ImageToolsTests",
             swiftSettings: swiftSettings
         ),

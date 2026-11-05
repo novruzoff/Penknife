@@ -26,6 +26,13 @@ final class JobsModel {
     /// The Jobs tab's navigation path, so a job link can open a job.
     var path: [UUID] = []
 
+    /// The job shown in the split view's detail on regular width: the
+    /// path's last job, so both layouts show the same one.
+    var selectedJob: UUID? {
+        get { path.last }
+        set { path = newValue.map { [$0] } ?? [] }
+    }
+
     /// Set when a job link arrives, so the root view switches to Jobs.
     var openRequest: UUID?
 

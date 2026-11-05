@@ -10,6 +10,10 @@ import PenknifeCore
 struct ToolListView: View {
     @Environment(\.toolRegistry) private var registry
 
+    /// The sidebar's selection on regular width; `nil` in a stack, where
+    /// rows push the tool instead.
+    var selection: Binding<ToolID?>? = nil
+
     /// Categories in `ToolCategory.allCases` order, each paired with its
     /// tools; categories without tools are left out.
     private var sections: [(category: ToolCategory, tools: [ToolDescriptor])] {
@@ -30,7 +34,7 @@ struct ToolListView: View {
                     description: Text("Tools will appear here as they are added to Penknife.")
                 )
             } else {
-                List {
+                List(selection: selection) {
                     ForEach(sections, id: \.category) { section in
                         Section {
                             ForEach(section.tools) { tool in
@@ -44,12 +48,12 @@ struct ToolListView: View {
             }
         }
         .navigationTitle("Penknife")
-        .toolDestination()
     }
 }
 
 /// A single tool row: icon and title, with the summary underneath.
-/// Tapping it pushes the tool's screen by ID.
+/// Tapping it pushes the tool's screen by ID in a stack, or selects it in
+/// a split view's sidebar.
 struct ToolRow: View {
     let tool: ToolDescriptor
 

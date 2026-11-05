@@ -1,3 +1,4 @@
+import Observation
 import SwiftUI
 import PenknifeCore
 import PenknifeUI
@@ -6,25 +7,54 @@ import PenknifeUI
 /// copy, updated live as the text changes.
 @MainActor
 public struct LinkCleanerView: View {
-    /// The raw text in the link field.
-    @State private var input: String
-
-    /// Opens links in the default browser.
-    @Environment(\.openURL) private var openURL
+    /// A prefilled draft for previews; `nil` takes the session's draft.
+    private let preview: LinkCleanerDraft?
 
     public init() {
-        self.init(input: "")
+        preview = nil
     }
 
     /// Creates the screen with prefilled text; used by previews.
     init(input: String) {
-        _input = State(initialValue: input)
+        preview = LinkCleanerDraft(input: input)
     }
+
+    /// The draft comes from the scene's tool sessions, so folding or
+    /// unfolding, which rebuilds the screen, keeps the typed link.
+    public var body: some View {
+        if let preview {
+            LinkCleanerScreen(draft: preview)
+        } else {
+            ToolSessionReader(id: LinkCleanerEngine.descriptor.id, make: { LinkCleanerDraft() }) { draft in
+                LinkCleanerScreen(draft: draft)
+            }
+        }
+    }
+}
+
+/// The link typed into Link Cleaner, kept in the tool's session.
+@MainActor
+@Observable
+final class LinkCleanerDraft {
+    var input: String
+
+    init(input: String = "") {
+        self.input = input
+    }
+}
+
+/// The Link Cleaner screen for one draft.
+struct LinkCleanerScreen: View {
+    /// The raw text in the link field.
+    @Bindable var draft: LinkCleanerDraft
+
+    /// Opens links in the default browser.
+    @Environment(\.openURL) private var openURL
 
     /// The cleaning result when the input is an http(s) URL with a host,
     /// otherwise `nil`.
     private var result: LinkCleaningResult? {
-        let trimmed = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = draft.input.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let url = URL(string: trimmed),
               let scheme = url.scheme?.lowercased(),
               scheme == "http" || scheme == "https",
@@ -35,7 +65,7 @@ public struct LinkCleanerView: View {
 
     /// Whether to show the hint explaining what input is expected.
     private var showsInvalidHint: Bool {
-        result == nil && !input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        result == nil && !draft.input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     public var body: some View {
@@ -44,7 +74,7 @@ public struct LinkCleanerView: View {
             // fully visible, the system paste button (which does not
             // trigger the paste permission prompt) and a Clear button.
             Section {
-                TextField(LocalizedStringResource("https://example.com/page", bundle: .module), text: $input, axis: .vertical)
+                TextField(LocalizedStringResource("https://example.com/page", bundle: .module), text: $draft.input, axis: .vertical)
                     .lineLimit(1...6)
                     .keyboardType(.URL)
                     .textInputAutocapitalization(.never)
@@ -53,17 +83,17 @@ public struct LinkCleanerView: View {
 
                 PasteButton(payloadType: String.self) { strings in
                     if let first = strings.first {
-                        input = first
+                        draft.input = first
                     }
                 }
                 .accessibilityLabel(LocalizedStringResource("Paste link", bundle: .module))
 
                 Button(role: .destructive) {
-                    input = ""
+                    draft.input = ""
                 } label: {
                     Label(LocalizedStringResource("Clear", bundle: .module), systemImage: "xmark.circle")
                 }
-                .disabled(input.isEmpty)
+                .disabled(draft.input.isEmpty)
                 .accessibilityLabel(LocalizedStringResource("Clear link", bundle: .module))
             } header: {
                 Text("Link", bundle: .module)

@@ -6,17 +6,35 @@ import SwiftUI
 
 /// The in-app Color Picker: pick from a photo or enter a color, read it in
 /// every format, check contrast and keep a palette.
+///
+/// The model comes from the scene's tool sessions
+/// so folding or unfolding, which rebuilds the screen, keeps its photos,
+/// options and results. Without a session store it owns its own model.
 @MainActor
 public struct ColorPickerView: View {
+    public init() {}
+
+    public var body: some View {
+        ToolSessionReader(id: ColorPickerEngine.descriptor.id, make: { ColorPickerModel() }) { model in
+            ColorPickerScreen(model: model)
+        }
+    }
+}
+
+/// The Color Picker screen; its model comes from the tool's session (see
+/// ``ColorPickerView``), so it survives the screen being created again.
+struct ColorPickerScreen: View {
     @Environment(ObservableSettings.self) private var settings
-    @State private var model = ColorPickerModel()
+    @Bindable var model: ColorPickerModel
     @State private var pickerItem: PhotosPickerItem?
     @State private var isShowingFileImporter = false
     @State private var entry = ""
     @State private var entryProblem: String?
     @State private var hasLoadedSettings = false
 
-    public init() {}
+    init(model: ColorPickerModel) {
+        self.model = model
+    }
 
     /// A binding to one stored setting.
     private func binding<V>(_ key: SettingKey<V>) -> Binding<V> {

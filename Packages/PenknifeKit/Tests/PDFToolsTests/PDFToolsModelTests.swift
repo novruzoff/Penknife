@@ -156,3 +156,23 @@ extension PageEditorModel {
         setPagesForTesting(count: pageCount)
     }
 }
+
+// MARK: - Session
+
+@MainActor
+@Test func thePDFSessionKeepsTheOpenOperationsFiles() {
+    let session = PDFToolsSession()
+    weak var released: PDFWorkModel?
+    do {
+        let merge = session.model(for: .merge)
+        // A rebuilt screen asks again and gets the same model.
+        #expect(session.model(for: .merge) === merge)
+        #expect(session.keptOperation == .merge)
+        released = merge
+    }
+    #expect(released != nil)
+    // Opening another operation releases the previous one's model.
+    _ = session.model(for: .compress)
+    #expect(session.keptOperation == .compress)
+    #expect(released == nil)
+}

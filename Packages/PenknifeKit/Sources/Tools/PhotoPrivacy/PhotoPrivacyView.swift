@@ -14,20 +14,29 @@ import PhotoMetadata
 /// the photo library or Files are never changed or deleted.
 @MainActor
 public struct PhotoPrivacyView: View {
-    @State private var model: PhotoPrivacyModel
+    public init() {}
+
+    /// Takes the model from the scene's tool sessions, so folding or
+    /// unfolding, which rebuilds the screen, keeps the photos and their
+    /// cleaned copies. Without a session store it owns its own model.
+    public var body: some View {
+        ToolSessionReader(id: PhotoPrivacyEngine.descriptor.id, make: { PhotoPrivacyModel() }) { model in
+            PhotoPrivacyScreen(model: model)
+        }
+    }
+}
+
+/// The Photo Privacy screen for one model.
+struct PhotoPrivacyScreen: View {
+    @Bindable var model: PhotoPrivacyModel
     @State private var pickerItems: [PhotosPickerItem] = []
     @State private var isShowingFileImporter = false
     /// Saves cleaned copies to Photos and remembers each photo's outcome.
     @State private var saver = PhotoLibrarySaver()
     @Environment(\.openURL) private var openURL
 
-    public init() {
-        _model = State(initialValue: PhotoPrivacyModel())
-    }
-
-    /// Creates the screen showing existing files; used by previews.
-    init(sampleFiles: [URL]) {
-        _model = State(initialValue: PhotoPrivacyModel(files: sampleFiles))
+    init(model: PhotoPrivacyModel) {
+        self.model = model
     }
 
     public var body: some View {
@@ -203,7 +212,7 @@ public struct PhotoPrivacyView: View {
 
 #Preview("Sample Photos") {
     NavigationStack {
-        PhotoPrivacyView(sampleFiles: PhotoPrivacyPreviewSamples.files())
+        PhotoPrivacyScreen(model: PhotoPrivacyModel(files: PhotoPrivacyPreviewSamples.files()))
     }
 }
 #endif

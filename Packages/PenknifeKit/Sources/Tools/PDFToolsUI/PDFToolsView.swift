@@ -1,19 +1,58 @@
 import PDFTools
 import PenknifeCore
+import PenknifeUI
 import SwiftUI
 
 /// The in-app PDF Tools screen: a list of what it can do, each opening its
 /// own screen with its own files.
+///
+/// The open operation's files and results live in the tool's session (see
+/// ``PDFToolsSession``), so folding or unfolding, which rebuilds the
+/// screens, keeps them.
 @MainActor
 public struct PDFToolsView: View {
     public init() {}
 
     public var body: some View {
+        ToolSessionReader(id: PDFToolsEngine.descriptor.id, make: { PDFToolsSession() }) { session in
+            PDFToolsHome(session: session)
+        }
+    }
+}
+
+/// The open operation's model, kept above the screens.
+///
+/// Only one operation's model is kept: opening another releases the
+/// previous one, and with it its scratch files, as leaving its screen did
+/// before. Returning to the same operation finds its files still there.
+@MainActor
+final class PDFToolsSession {
+    private var current: (operation: PDFOperation, model: PDFWorkModel)?
+
+    /// The model for `operation`, made when that operation is opened.
+    func model(for operation: PDFOperation) -> PDFWorkModel {
+        if let current, current.operation == operation { return current.model }
+        let model = PDFWorkModel(capacity: operation == .editPages ? 1 : PDFToolsEngine.maxItems)
+        current = (operation, model)
+        return model
+    }
+
+    /// The operation whose model is kept; tests use it.
+    var keptOperation: PDFOperation? { current?.operation }
+}
+
+/// The list of operations.
+struct PDFToolsHome: View {
+    let session: PDFToolsSession
+
+    var body: some View {
         Form {
             Section {
                 ForEach(PDFOperation.allCases) { operation in
                     NavigationLink {
-                        PDFOperationDestination(operation: operation, model: PDFWorkModel(capacity: operation == .editPages ? 1 : PDFToolsEngine.maxItems), isShareSheet: false)
+                        // Built lazily: the model is only fetched when the
+                        // operation's screen is shown.
+                        PDFSessionDestination(session: session, operation: operation)
                     } label: {
                         PDFOperationLabel(operation: operation)
                     }
@@ -23,6 +62,16 @@ public struct PDFToolsView: View {
             }
         }
         .navigationTitle(Text(PDFToolsEngine.descriptor.title))
+    }
+}
+
+/// An operation's screen with its model from the session.
+private struct PDFSessionDestination: View {
+    let session: PDFToolsSession
+    let operation: PDFOperation
+
+    var body: some View {
+        PDFOperationDestination(operation: operation, model: session.model(for: operation), isShareSheet: false)
     }
 }
 
