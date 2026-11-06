@@ -11,6 +11,7 @@ If context is lost, re-read this file and `git log` first.
 | 3 Adaptive navigation | done | 9bfe279 |
 | 4 Toolbars and side bars | done | 7bb9fd3 |
 | 5 Side-by-side input and output | done (Text Tools only) | e2457bf |
+| Follow-up: tool state across width changes | done | see its section |
 
 ## 0. Preflight and investigation
 
@@ -289,14 +290,13 @@ Commit: `feat(layout): show tool list and tool side by side on wide displays`, 9
   `penknife.tools.selectedTool` and `penknife.search.selectedTool`), and
   restores it for tools that still exist. The search text is kept in the
   Search tab's `ToolsNavigation` too.
-- Not kept across a width change (they reset): QR Studio's form fields,
-  Network Tools' typed hosts and results, Password Generator's generated
-  value (its options are saved settings and are kept), PDF Tools' open
-  operation screen (its files and results are kept; reopening the
-  operation shows them) and Edit Pages' unsaved page edits, and transient
-  screen state such as an open file picker or a Save to Photos message.
-  These hold no scratch files; converting QR Studio (19 fields) and
-  Network Tools (four sub-screens) is left for later.
+- QR Studio, Network Tools, the open PDF operation and Edit Pages' unsaved
+  edits were not kept across a width change when this phase shipped; the
+  follow-up "Tool state across width changes" (below) keeps them. Still
+  not kept, by decision: Password Generator's generated value (a new one
+  on a width change is acceptable; its options are saved settings and are
+  kept), and transient screen state such as an open file picker, an open
+  sheet or a Save to Photos message.
 - Changed on a normal iPhone: within PDF Tools, going back from an
   operation to the list and opening the same operation again now shows its
   files (before, the files were dropped on going back); opening another
@@ -453,7 +453,7 @@ classification and the activation rule are unchanged.
 |---|---|---|---|---|---|
 | 1 String catalogs per module | done | 3e630d8 | `defaultLocalization: "en"` and a catalog for each of 19 package targets; lookups through `bundle: .module`; `LocalizedStringKey` replaced by `LocalizedStringResource` in package code; app and extension catalogs keep only their own strings (99 and 21) | a `StringCatalogTests` per module (English text equals the catalog's, keys in the owning catalog, none left in app or extension); UI test helpers for the Duo side bar | App Intents strings stay plain literals: their metadata stores only the key, so `bundle:` has no effect (checked) |
 | 2 Resizability audit | done | 4078b88 | QR code sized with `containerRelativeFrame`; PDF page grid with computed columns and 3:4 cells; `keepsClearOfReservedRegions()` on the QR code and the Color Picker photo | `ReservedRegionLayoutTests` | Content thumbnails and swatches (22 to 56 pt) kept: icon sizes, not layout widths |
-| 3 Adaptive navigation | done | 9bfe279 | `NavigationSplitView` on regular width for Tools, Search and Jobs; `ToolSessionStore` keeps the open tool's model across the stack/split switch; SceneStorage keeps only the tool ID | `ToolSessionStoreTests`, PDF session test, `ToolsNavigationTests`, split-layout UI test (passes on Pro Max, skips where landscape is compact) | `sidebarAdaptable` not adopted (two sidebars side by side); QR Studio, Network Tools, Password Generator's value, the open PDF operation screen and Edit Pages' unsaved edits reset on a width change (no scratch files; left for later) |
+| 3 Adaptive navigation | done | 9bfe279 | `NavigationSplitView` on regular width for Tools, Search and Jobs; `ToolSessionStore` keeps the open tool's model across the stack/split switch; SceneStorage keeps only the tool ID | `ToolSessionStoreTests`, PDF session test, `ToolsNavigationTests`, split-layout UI test (passes on Pro Max, skips where landscape is compact) | `sidebarAdaptable` not adopted (two sidebars side by side); QR Studio, Network Tools, the open PDF operation screen and Edit Pages' unsaved edits reset on a width change (fixed in the follow-up below); Password Generator's value still does, by decision |
 | 4 Toolbars and side bars | done | 7bb9fd3 | `.visibilityPriority` (high for primary and Done, low for Clear All) through `toolbar(overflowing:_:)`; Clear All as a Label with `trash`; Image Tools share actions in one `ToolbarItemGroup`; `.prefersToolbarItems` on tool screens | Duo UI tests drive the side bar (tabs, back button) | `ToolbarOverflowMenu` not used: the system overflow menu is enough, and there is no custom menu to move into it |
 | 5 Input beside output | done (Text Tools only) | e2457bf | Text Tools shows input and result in an `ArrangementView` (split) on regular width with iOS 27.1; one column otherwise | `testTextToolsShowsInputBesideResultOnRegularWidth` (passes on Pro Max, skips where landscape is compact); catalog test checks the new hint | Link Cleaner (one link in, one link out; half-width columns wrap long links more) and the contrast checker (already result first; a split would separate the preview from its colors) |
 
@@ -498,9 +498,9 @@ system bars, nothing clipped, and nothing under the fold.
   tool and its content are kept.
 - [ ] Fold or unfold mid-task in Photo Privacy: chosen photos, options and
   cleaned copies are still there.
-- [ ] Fold or unfold mid-task in PDF Tools: the imported PDFs and results
-  are kept (the operation screen itself reopens from the list; reopening
-  the same operation shows the files).
+- [ ] Fold or unfold mid-task in PDF Tools: the open operation screen is
+  shown again (about half a second after the change), with its imported
+  PDFs, options, results and, in Edit Pages, the unsaved page edits.
 - [ ] Share sheet on the outer display: the extension's Cancel, Done and
   primary action are in the side bar and reachable; Copy, Share and Save
   work.
@@ -510,12 +510,123 @@ system bars, nothing clipped, and nothing under the fold.
 
 ### Limitations and follow-ups
 
-- Width-change resets listed in Phase 3 (QR Studio, Network Tools,
-  Password Generator's value, the PDF operation screen, Edit Pages' unsaved
-  edits).
+- Password Generator makes a new value on a width change (accepted);
+  transient sheets and pickers close.
 - Reserved regions, fold behavior and side-bar overflow order are checked
   only by the manual list; the simulator has no fold control.
 - Where translated App Intents strings must live is open until the first
   translation (Phase 1).
 - iPhone Pro Max models in landscape are regular width, so they now show
   the split layouts (stated in Phase 3).
+
+---
+
+## Follow-up: tool state across width changes
+
+Commit: `fix(layout): keep tool state when the display width changes`.
+Removes the Phase 3 limitation for QR Studio, Network Tools, the open PDF
+operation and Edit Pages.
+
+### What is kept, and where
+
+All of it lives in the tool's session in the per-tab `ToolSessionStore`
+from 9bfe279, so a width change keeps it and leaving the tool (choosing
+another tool or going back to the list, `retainOnly`) releases it.
+`SceneStorage` still holds only the selected tool's ID.
+
+- QR Studio: `QRStudioDraft` holds the mode, the payload type, every
+  field of every type (link, text, Wi-Fi name, password, security and
+  hidden flag, the four contact fields), the error correction level and
+  the scan results. `QRStudioView` is a `ToolSessionReader` around
+  `QRStudioScreen(draft:)`. The Wi-Fi password is still never saved; it
+  is in memory only while QR Studio is open. Not kept: the photo being
+  read, the camera sheet and a link waiting for confirmation.
+- Network Tools: `NetworkToolsSession` holds the open check and one draft
+  per check (`HTTPInspectorDraft`, `DNSLookupDraft`, `TCPLatencyDraft`,
+  `NetworkStatusDraft`): the address or host, the record types, the
+  port, and the check's `NetworkRun` with its last result or error. A
+  check still running when the width changes is cancelled
+  (`NetworkRun.interrupt()`), its input is kept, and it shows "Stopped
+  because the screen size changed. Start the check again to see its
+  result." The share sheet owns its own drafts.
+- PDF Tools: `PDFToolsSession` holds the open operation and, as before,
+  that operation's `PDFWorkModel` (files, results, scratch folder). The
+  model now also holds Compress PDF's choice and job state
+  (`compression`: flatten pages, the hand-off outcome and error) and Edit
+  Pages' `PageEditorModel` (`pageEditor`: page order, deletions, turns,
+  selection). PDF to Images and Images to PDF options were already saved
+  settings and are read back. `PageEditorModel.load` keeps the edits for
+  the same source and only renders thumbnails a cancelled load missed.
+- Password Generator: unchanged, by decision; a new value on a width
+  change is acceptable.
+
+### Why the open screen needed more than the store
+
+Logging the bindings on iPhone 18 Pro Max (rotation changes its width
+class) showed three things, which is also why the Phase 3 UI test, which
+only went from compact to regular, passed:
+
+1. The container being torn down writes "nothing open" to the bindings
+   it was given: its stack path (`[]`), its sidebar selection, its
+   `navigationDestination(item:)` (`nil`), 80 to 170 ms after the size
+   class changes. Going back to compact therefore closed the tool too.
+2. A stack built during the size transition with its destination already
+   set does not push it; it clears it.
+3. A push made while the transition is still running is dropped and
+   cleared the same way.
+
+Fixes:
+
+- `ToolSessionStore.activeContainer` and `ToolSessionStore.guarding(_:in:)`
+  (PenknifeUI): the tab records which container it builds (`.stack` or
+  `.split`, `ToolContainer`) before building it and gives each container
+  its kind through `EnvironmentValues.toolContainer`. Navigation bindings
+  are wrapped so writes from a container that is no longer active are
+  dropped. Used for the app's stack path and sidebar selection and for
+  the tools' open screens. Outside the app's tabs (share sheet, previews)
+  nothing is wrapped.
+- A stack that replaces the split view starts empty
+  (`ToolsNavigation.holdsPath`) and pushes the open tool after
+  `ToolSessionStore.restoreDelay` (500 ms); the PDF and Network Tools
+  lists keep a local `shown` value that starts empty and is set from the
+  session after the same delay. Each push then happens like a tap, after
+  the transition. The open sub-screen therefore appears about half a
+  second after the change, with its state.
+- The sub-screen rows can no longer be `NavigationLink`s with a
+  destination closure (that push state is lost with the stack) or
+  `NavigationLink(value:)` (the app's compact stack has a typed path of
+  tool IDs), so they are `SessionNavigationRow` (PenknifeUI): a `Button`
+  that sets the session, styled like a link (primary title, tinted icon,
+  trailing `chevron.forward`, hidden from VoiceOver). Behavior on a
+  normal iPhone is otherwise unchanged: going back to the list closes the
+  screen, the PDF operation's files stay until another operation is
+  opened.
+- `ToolSessionStore.containerDidChange()`, called by the tab when the
+  size class changes, reaches sessions that adopt
+  `ToolSessionWidthObserver`; Network Tools uses it to stop running
+  checks.
+
+### Tests
+
+- Unit, per screen: change the width (`containerDidChange()`, then the
+  rebuilt screen's `session(for:)`), expect the same instance and the
+  same state; leave the tool (`retainOnly`), expect it released.
+  `QRStudioSessionTests` (all fields, payload type, scan results),
+  `NetworkToolsSessionTests` (open check, hosts, types, port, last
+  result; a running check is stopped with its input kept and its late
+  result never shown), `PDFToolsSessionTests` (open operation, Compress
+  choice; Edit Pages' order, deletions and turns survive a reload of the
+  same PDF; leaving releases session, model and editor and deletes the
+  scratch folder).
+- App: `ToolsNavigationTests` checks that writes from a replaced
+  container are dropped and that a held stack keeps the tool until
+  released.
+- UI, on iPhone 18 Pro Max (portrait compact, landscape regular): PDF
+  Tools > Compress PDF with Flatten on, Network Tools > DNS Lookup with a
+  host typed, and QR Studio with Text and a value typed; each rotates to
+  landscape and back and expects the same screen and value both ways.
+  They skip on iPhone 18 Pro and the Duo's outer display, where landscape
+  stays compact. The fold itself stays on the manual checklist.
+- String catalogs: one new key in NetworkToolsUI, checked by its catalog
+  test.
+

@@ -208,7 +208,7 @@ let package = Package(
         ),
         .testTarget(
             name: "QRStudioTests",
-            dependencies: ["QRStudio", "PenknifeTools", "PenknifeCore", "PenknifeIntents"],
+            dependencies: ["QRStudio", "PenknifeTools", "PenknifeCore", "PenknifeIntents", "PenknifeUI"],
             path: "Tests/QRStudioTests",
             swiftSettings: swiftSettings
         ),
@@ -226,13 +226,13 @@ let package = Package(
         ),
         .testTarget(
             name: "PDFToolsTests",
-            dependencies: ["PDFTools", "PDFToolsUI", "PenknifeTools", "PenknifeCore", "PenknifeIntents"],
+            dependencies: ["PDFTools", "PDFToolsUI", "PenknifeTools", "PenknifeCore", "PenknifeIntents", "PenknifeUI"],
             path: "Tests/PDFToolsTests",
             swiftSettings: swiftSettings
         ),
         .testTarget(
             name: "NetworkToolsTests",
-            dependencies: ["NetworkTools", "NetworkToolsUI", "PenknifeTools", "PenknifeCore", "PenknifeIntents"],
+            dependencies: ["NetworkTools", "NetworkToolsUI", "PenknifeTools", "PenknifeCore", "PenknifeIntents", "PenknifeUI"],
             path: "Tests/NetworkToolsTests",
             swiftSettings: swiftSettings
         ),

@@ -36,10 +36,30 @@ final class ToolsNavigation {
     /// The sessions of this tab's tools.
     @ObservationIgnored let sessions = ToolSessionStore()
 
+    /// Whether a stack just built after a width change is held empty until
+    /// the size transition ends (see ``releasePath()``).
+    @ObservationIgnored var holdsPath = false
+    /// Bumped to make the stack read ``path`` again once it is released.
+    private var pathReleases = 0
+
     /// The compact stack's path: the open tool, or nothing.
     var path: [ToolID] {
-        get { selection.map { [$0] } ?? [] }
-        set { selection = newValue.last }
+        get {
+            _ = pathReleases
+            return holdsPath ? [] : selection.map { [$0] } ?? []
+        }
+        set {
+            // An empty stack waiting to push the tool again keeps the tool.
+            guard !holdsPath else { return }
+            selection = newValue.last
+        }
+    }
+
+    /// Lets a held stack push the open tool again.
+    func releasePath() {
+        guard holdsPath else { return }
+        holdsPath = false
+        pathReleases += 1
     }
 
     /// Restores a selection saved by the scene, ignoring IDs of tools that
@@ -71,10 +91,20 @@ struct AdaptiveToolsTab<Sidebar: View>: View {
     }
 
     var body: some View {
+        // Recorded before the containers are built, so bindings from the
+        // container being torn down are already stale (see
+        // ToolSessionStore.guarding(_:in:)). Not observed; no update.
+        let container: ToolContainer = sizeClass == .regular ? .split : .stack
+        // A stack built with the tool already in its path during the size
+        // transition does not push it and clears the path, so a stack that
+        // replaces the split view starts empty and pushes once settled.
+        let _ = navigation.holdsPath = navigation.holdsPath
+            || (container == .stack && navigation.sessions.activeContainer == .split)
+        let _ = navigation.sessions.activeContainer = container
         Group {
-            if sizeClass == .regular {
+            if container == .split {
                 NavigationSplitView {
-                    list($navigation.selection)
+                    list(navigation.sessions.guarding($navigation.selection, in: .split))
                 } detail: {
                     // A fresh stack per tool, for the tool's own screens.
                     NavigationStack {
@@ -90,11 +120,13 @@ struct AdaptiveToolsTab<Sidebar: View>: View {
                     }
                     .id(navigation.selection)
                 }
+                .environment(\.toolContainer, .split)
             } else {
-                NavigationStack(path: $navigation.path) {
+                NavigationStack(path: navigation.sessions.guarding($navigation.path, in: .stack)) {
                     list(nil)
                         .toolDestination()
                 }
+                .environment(\.toolContainer, .stack)
             }
         }
         // Tool screens take their models from this tab's sessions.
@@ -102,6 +134,16 @@ struct AdaptiveToolsTab<Sidebar: View>: View {
         .onAppear { navigation.restore(savedSelection, in: registry) }
         .onChange(of: navigation.selection) { _, newValue in
             savedSelection = newValue?.rawValue
+        }
+        // The container is swapped; sessions keep their state but may stop
+        // work shown on the old screens.
+        .onChange(of: sizeClass) {
+            navigation.sessions.containerDidChange()
+        }
+        .task(id: sizeClass) {
+            guard navigation.holdsPath else { return }
+            try? await Task.sleep(for: ToolSessionStore.restoreDelay)
+            navigation.releasePath()
         }
     }
 }

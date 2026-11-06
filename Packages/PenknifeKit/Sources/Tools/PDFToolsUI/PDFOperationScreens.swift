@@ -67,9 +67,10 @@ struct CompressPDFScreen: View {
     @State var model: PDFWorkModel
     let isShareSheet: Bool
 
-    @State private var rasterize = false
-    @State private var jobOutcome: PDFJobs.Outcome?
-    @State private var jobError: String?
+    // The choice and job state live in the model (see
+    // ``PDFWorkModel/compression``), so a rebuilt screen keeps them.
+    private var rasterize: Bool { model.compression.flattensPages }
+    private var jobOutcome: PDFJobs.Outcome? { model.compression.jobOutcome }
 
     /// Whether these files are large enough to compress as a job. Locked
     /// PDFs never are: their password is never saved, so only this screen
@@ -89,7 +90,7 @@ struct CompressPDFScreen: View {
             }
             PDFItemsSection(model: model, title: LocalizedStringResource("PDFs", bundle: .module), allowsReorder: false)
             Section {
-                Toggle(LocalizedStringResource("Flatten Pages to Images", bundle: .module), isOn: $rasterize)
+                Toggle(LocalizedStringResource("Flatten Pages to Images", bundle: .module), isOn: $model.compression.flattensPages)
             } footer: {
                 Text(rasterize
                     ? "Each page becomes a 150 dpi image. Files of scans get smaller, but text can no longer be selected, searched or read aloud."
@@ -128,7 +129,7 @@ struct CompressPDFScreen: View {
                 if let jobOutcome {
                     Label(jobMessage(jobOutcome), systemImage: "checkmark.circle")
                 }
-                if let jobError {
+                if let jobError = model.compression.jobError {
                     Label(jobError, systemImage: "exclamationmark.triangle")
                 }
             } footer: {
@@ -142,16 +143,16 @@ struct CompressPDFScreen: View {
         .onChange(of: rasterize) { model.invalidateOutputs() }
         .onChange(of: model.items.map(\.id)) {
             model.invalidateOutputs()
-            jobOutcome = nil
+            model.compression.jobOutcome = nil
         }
     }
 
     private func sendToJobs() async {
         do {
-            jobOutcome = try await PDFJobs.compress(model.pdfItems, rasterize: rasterize, fromShareSheet: isShareSheet)
-            jobError = nil
+            model.compression.jobOutcome = try await PDFJobs.compress(model.pdfItems, rasterize: rasterize, fromShareSheet: isShareSheet)
+            model.compression.jobError = nil
         } catch {
-            jobError = error.localizedDescription
+            model.compression.jobError = error.localizedDescription
         }
     }
 

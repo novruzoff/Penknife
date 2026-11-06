@@ -43,6 +43,14 @@ final class NetworkRun<Value: Sendable> {
         isRunning = false
     }
 
+    /// Stops a running check because the width changed and its screen is
+    /// being created again, and says so; the input is kept by the caller.
+    func interrupt() {
+        guard isRunning else { return }
+        cancel()
+        error = String(localized: "Stopped because the screen size changed. Start the check again to see its result.", bundle: .module)
+    }
+
     /// Waits for the current check; tests use it.
     func wait() async {
         await task?.value

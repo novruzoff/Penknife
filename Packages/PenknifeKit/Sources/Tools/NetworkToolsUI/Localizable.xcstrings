@@ -173,6 +173,9 @@
     "Status, redirects, headers, timing and certificates." : {
 
     },
+    "Stopped because the screen size changed. Start the check again to see its result." : {
+
+    },
     "Subject" : {
 
     },

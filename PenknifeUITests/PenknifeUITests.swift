@@ -188,4 +188,89 @@ final class PenknifeUITests: XCTestCase {
         // The result column shows its hint before anything is typed.
         XCTAssertTrue(app.staticTexts["The result appears here as you type."].waitForExistence(timeout: 5))
     }
+
+    // MARK: - State across a width change
+
+    /// Opens `tool` from the Tools tab, and then `screen` inside it if
+    /// given, in portrait (compact width).
+    @MainActor
+    private func open(_ tool: String, then screen: String? = nil, in app: XCUIApplication) {
+        // A failed earlier test may have stopped in landscape.
+        XCUIDevice.shared.orientation = .portrait
+        XCTAssertTrue(app.navigationBars["Penknife"].waitForExistence(timeout: 5))
+        // Rows below the fold exist only once scrolled to.
+        let row = app.staticTexts[tool].firstMatch
+        for _ in 0..<4 where !(row.exists && row.isHittable) {
+            app.swipeUp()
+        }
+        row.tap()
+        XCTAssertTrue(app.navigationBars[tool].waitForExistence(timeout: 5))
+        if let screen {
+            app.staticTexts[screen].firstMatch.tap()
+            XCTAssertTrue(app.navigationBars[screen].waitForExistence(timeout: 5))
+        }
+    }
+
+    /// Rotates to landscape and back, checking `isKept` each time. Skips
+    /// when landscape is compact too (the width class never changes).
+    @MainActor
+    private func changeWidth(of app: XCUIApplication, screen: String, isKept: () -> Bool) throws {
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+        // Regular width shows the tool list beside the tool.
+        guard app.navigationBars["Penknife"].waitForExistence(timeout: 5) else {
+            throw XCTSkip("Compact width in landscape on this display; the width class does not change.")
+        }
+        XCTAssertTrue(app.navigationBars[screen].waitForExistence(timeout: 5), "\(screen) was closed by the switch to regular width")
+        XCTAssertTrue(isKept(), "State lost on the switch to regular width")
+        XCUIDevice.shared.orientation = .portrait
+        XCTAssertTrue(app.navigationBars[screen].waitForExistence(timeout: 5), "\(screen) was closed by the switch to compact width")
+        XCTAssertTrue(isKept(), "State lost on the switch to compact width")
+    }
+
+    /// PDF Tools: the open operation and its option survive a width change.
+    @MainActor
+    func testPDFOperationAndOptionSurviveAWidthChange() throws {
+        let app = launch()
+        open("PDF Tools", then: "Compress PDF", in: app)
+        let flatten = app.switches["Flatten Pages to Images"].firstMatch
+        XCTAssertTrue(flatten.waitForExistence(timeout: 5))
+        flatten.switches.firstMatch.tap()
+        XCTAssertEqual(flatten.value as? String, "1")
+        try changeWidth(of: app, screen: "Compress PDF") {
+            app.switches["Flatten Pages to Images"].firstMatch.value as? String == "1"
+        }
+    }
+
+    /// Network Tools: the open check and the host typed survive a width
+    /// change.
+    @MainActor
+    func testNetworkCheckAndHostSurviveAWidthChange() throws {
+        let app = launch()
+        open("Network Tools", then: "DNS Lookup", in: app)
+        let field = app.textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        field.typeText("example.org")
+        try changeWidth(of: app, screen: "DNS Lookup") {
+            app.textFields.firstMatch.value as? String == "example.org"
+        }
+    }
+
+    /// QR Studio: the payload type and its fields survive a width change.
+    @MainActor
+    func testQRStudioFieldsSurviveAWidthChange() throws {
+        let app = launch()
+        open("QR Studio", in: app)
+        // The Type picker is a menu button labelled with its value.
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Type'")).firstMatch.tap()
+        app.buttons["Text"].firstMatch.tap()
+        let field = app.textFields["Text"].firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        field.typeText("Meet at noon")
+        try changeWidth(of: app, screen: "QR Studio") {
+            app.textFields["Text"].firstMatch.value as? String == "Meet at noon"
+        }
+    }
 }

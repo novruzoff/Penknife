@@ -1,3 +1,4 @@
+import Observation
 import PhotosUI
 import SwiftUI
 import PenknifeCore
@@ -6,8 +7,10 @@ import PenknifeUI
 /// The in-app QR Studio screen: create QR codes for links, text, Wi-Fi
 /// networks and contacts, or scan them from a photo or the camera.
 ///
-/// Nothing on this screen is saved; in particular the Wi-Fi password only
-/// lives in view state while the screen is open.
+/// Nothing on this screen is saved. Its fields live in a ``QRStudioDraft``
+/// from the tool's session, so a width change (folding or unfolding),
+/// which rebuilds the screen, keeps them; leaving the tool releases them.
+/// The Wi-Fi password is only ever in memory, while QR Studio is open.
 @MainActor
 public struct QRStudioView: View {
     /// The two halves of the screen.
@@ -40,55 +43,74 @@ public struct QRStudioView: View {
         var payload: QRPayload { QRPayload.parse(string) }
     }
 
-    @State private var mode: Mode
+    public init() {}
 
-    // Create: one set of fields per payload kind, kept while switching kinds.
-    @State private var kind: PayloadKind = .link
-    @State private var link = ""
-    @State private var text = ""
-    @State private var ssid = ""
-    @State private var wifiPassword = ""
-    @State private var security: WiFiSecurity = .wpa
-    @State private var hiddenNetwork = false
-    @State private var contactName = ""
-    @State private var contactPhone = ""
-    @State private var contactEmail = ""
-    @State private var contactOrganization = ""
-    @State private var correction: QRErrorCorrection = .medium
+    public var body: some View {
+        ToolSessionReader(id: QRStudioEngine.descriptor.id, make: { QRStudioDraft() }) { draft in
+            QRStudioScreen(draft: draft)
+        }
+    }
+}
 
-    // Scan: picked photo, results and confirmation state.
+/// QR Studio's mode, fields and scan results, kept in the tool's session.
+/// One set of fields per payload kind, kept while switching kinds.
+@MainActor
+@Observable
+final class QRStudioDraft {
+    var mode: QRStudioView.Mode
+    var kind: QRStudioView.PayloadKind
+    var link: String
+    var text = ""
+    var ssid = ""
+    var wifiPassword = ""
+    var security: WiFiSecurity = .wpa
+    var hiddenNetwork = false
+    var contactName = ""
+    var contactPhone = ""
+    var contactEmail = ""
+    var contactOrganization = ""
+    var correction: QRErrorCorrection = .medium
+    var scanResults: [QRStudioView.ScanResult]
+    var scanError: String?
+
+    /// A draft in a given state; previews use the arguments.
+    init(mode: QRStudioView.Mode = .create, kind: QRStudioView.PayloadKind = .link, link: String = "", scanResults: [String] = []) {
+        self.mode = mode
+        self.kind = kind
+        self.link = link
+        self.scanResults = scanResults.map { QRStudioView.ScanResult(string: $0) }
+    }
+}
+
+/// The QR Studio screen; its fields come from the session's draft (see
+/// ``QRStudioView``).
+struct QRStudioScreen: View {
+    typealias Mode = QRStudioView.Mode
+    typealias PayloadKind = QRStudioView.PayloadKind
+    typealias ScanResult = QRStudioView.ScanResult
+
+    @Bindable var draft: QRStudioDraft
+
+    // Transient: the photo being read, the camera sheet and a link waiting
+    // for confirmation are not kept across a rebuild.
     @State private var photoItem: PhotosPickerItem?
-    @State private var scanResults: [ScanResult]
-    @State private var scanError: String?
     @State private var isDecoding = false
     @State private var isShowingCamera = false
     @State private var linkToOpen: URL?
 
     @Environment(\.openURL) private var openURL
 
-    public init() {
-        self.init(mode: .create)
-    }
-
-    /// Creates the screen in a given state; used by previews.
-    init(mode: Mode, kind: PayloadKind = .link, link: String = "", scanResults: [String] = []) {
-        _mode = State(initialValue: mode)
-        _kind = State(initialValue: kind)
-        _link = State(initialValue: link)
-        _scanResults = State(initialValue: scanResults.map { ScanResult(string: $0) })
-    }
-
-    public var body: some View {
+    var body: some View {
         Form {
             Section {
-                Picker(LocalizedStringResource("Mode", bundle: .module), selection: $mode) {
+                Picker(LocalizedStringResource("Mode", bundle: .module), selection: $draft.mode) {
                     Text("Create", bundle: .module).tag(Mode.create)
                     Text("Scan", bundle: .module).tag(Mode.scan)
                 }
                 .pickerStyle(.segmented)
             }
 
-            switch mode {
+            switch draft.mode {
             case .create:
                 createSections
             case .scan:
@@ -120,29 +142,29 @@ public struct QRStudioView: View {
     /// The payload built from the current fields, or `nil` while the
     /// required field for the selected kind is empty or invalid.
     private var payload: QRPayload? {
-        switch kind {
+        switch draft.kind {
         case .link:
-            let trimmed = link.trimmingCharacters(in: .whitespacesAndNewlines)
+            let trimmed = draft.link.trimmingCharacters(in: .whitespacesAndNewlines)
             guard case .url(let url) = QRPayload.parse(trimmed) else { return nil }
             return .url(url)
         case .text:
-            return text.isEmpty ? nil : .text(text)
+            return draft.text.isEmpty ? nil : .text(draft.text)
         case .wifi:
-            guard !ssid.isEmpty else { return nil }
+            guard !draft.ssid.isEmpty else { return nil }
             return .wifi(
-                ssid: ssid,
-                password: security == .none || wifiPassword.isEmpty ? nil : wifiPassword,
-                security: security,
-                hidden: hiddenNetwork
+                ssid: draft.ssid,
+                password: draft.security == .none || draft.wifiPassword.isEmpty ? nil : draft.wifiPassword,
+                security: draft.security,
+                hidden: draft.hiddenNetwork
             )
         case .contact:
-            let name = contactName.trimmingCharacters(in: .whitespacesAndNewlines)
+            let name = draft.contactName.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !name.isEmpty else { return nil }
             return .contact(
                 name: name,
-                phone: Self.optional(contactPhone),
-                email: Self.optional(contactEmail),
-                organization: Self.optional(contactOrganization)
+                phone: Self.optional(draft.contactPhone),
+                email: Self.optional(draft.contactEmail),
+                organization: Self.optional(draft.contactOrganization)
             )
         }
     }
@@ -156,7 +178,7 @@ public struct QRStudioView: View {
     @ViewBuilder
     private var createSections: some View {
         Section {
-            Picker(LocalizedStringResource("Type", bundle: .module), selection: $kind) {
+            Picker(LocalizedStringResource("Type", bundle: .module), selection: $draft.kind) {
                 ForEach(PayloadKind.allCases, id: \.self) { kind in
                     Text(kind.title).tag(kind)
                 }
@@ -164,10 +186,10 @@ public struct QRStudioView: View {
         }
 
         // The fields for the selected payload type.
-        switch kind {
+        switch draft.kind {
         case .link:
             Section {
-                TextField(LocalizedStringResource("https://example.com", bundle: .module), text: $link, axis: .vertical)
+                TextField(LocalizedStringResource("https://example.com", bundle: .module), text: $draft.link, axis: .vertical)
                     .lineLimit(1...6)
                     .keyboardType(.URL)
                     .textInputAutocapitalization(.never)
@@ -176,50 +198,50 @@ public struct QRStudioView: View {
             } header: {
                 Text("Link", bundle: .module)
             } footer: {
-                if !link.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && payload == nil {
+                if !draft.link.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && payload == nil {
                     Text("Enter a full web link starting with http:// or https://.", bundle: .module)
                 }
             }
         case .text:
             Section(LocalizedStringResource("Text", bundle: .module)) {
-                TextField(LocalizedStringResource("Text", bundle: .module), text: $text, axis: .vertical)
+                TextField(LocalizedStringResource("Text", bundle: .module), text: $draft.text, axis: .vertical)
                     .lineLimit(3...8)
                     .accessibilityLabel(LocalizedStringResource("Text", bundle: .module))
             }
         case .wifi:
             Section(LocalizedStringResource("Wi-Fi Network", bundle: .module)) {
-                TextField(LocalizedStringResource("Network Name (SSID)", bundle: .module), text: $ssid)
+                TextField(LocalizedStringResource("Network Name (SSID)", bundle: .module), text: $draft.ssid)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                Picker(LocalizedStringResource("Security", bundle: .module), selection: $security) {
+                Picker(LocalizedStringResource("Security", bundle: .module), selection: $draft.security) {
                     ForEach(WiFiSecurity.allCases, id: \.self) { security in
                         Text(security.title).tag(security)
                     }
                 }
-                if security != .none {
-                    SecureField(LocalizedStringResource("Password", bundle: .module), text: $wifiPassword)
+                if draft.security != .none {
+                    SecureField(LocalizedStringResource("Password", bundle: .module), text: $draft.wifiPassword)
                 }
-                Toggle(LocalizedStringResource("Hidden Network", bundle: .module), isOn: $hiddenNetwork)
+                Toggle(LocalizedStringResource("Hidden Network", bundle: .module), isOn: $draft.hiddenNetwork)
             }
         case .contact:
             Section(LocalizedStringResource("Contact", bundle: .module)) {
-                TextField(LocalizedStringResource("Name", bundle: .module), text: $contactName)
+                TextField(LocalizedStringResource("Name", bundle: .module), text: $draft.contactName)
                     .textContentType(.name)
-                TextField(LocalizedStringResource("Phone", bundle: .module), text: $contactPhone)
+                TextField(LocalizedStringResource("Phone", bundle: .module), text: $draft.contactPhone)
                     .textContentType(.telephoneNumber)
                     .keyboardType(.phonePad)
-                TextField(LocalizedStringResource("Email", bundle: .module), text: $contactEmail)
+                TextField(LocalizedStringResource("Email", bundle: .module), text: $draft.contactEmail)
                     .textContentType(.emailAddress)
                     .keyboardType(.emailAddress)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                TextField(LocalizedStringResource("Organization", bundle: .module), text: $contactOrganization)
+                TextField(LocalizedStringResource("Organization", bundle: .module), text: $draft.contactOrganization)
                     .textContentType(.organizationName)
             }
         }
 
         Section {
-            Picker(LocalizedStringResource("Error Correction", bundle: .module), selection: $correction) {
+            Picker(LocalizedStringResource("Error Correction", bundle: .module), selection: $draft.correction) {
                 ForEach(QRErrorCorrection.allCases, id: \.self) { level in
                     Text(level.title).tag(level)
                 }
@@ -231,13 +253,13 @@ public struct QRStudioView: View {
         // The code itself, with share and copy actions.
         if let payload {
             Section(LocalizedStringResource("QR Code", bundle: .module)) {
-                switch Result(catching: { try RenderedQRCode(string: payload.encodedString, correction: correction) }) {
+                switch Result(catching: { try RenderedQRCode(string: payload.encodedString, correction: draft.correction) }) {
                 case .success(let rendered):
                     QRCodeImageView(image: rendered.preview, accessibilityLabel: payload.imageAccessibilityLabel)
                         .padding(.vertical)
 
                     ShareLink(
-                        item: QRCodePNG(string: payload.encodedString, correction: correction),
+                        item: QRCodePNG(string: payload.encodedString, correction: draft.correction),
                         preview: SharePreview("QR Code", image: Image(uiImage: rendered.copyImage))
                     ) {
                         Label(LocalizedStringResource("Share", bundle: .module), systemImage: "square.and.arrow.up")
@@ -272,13 +294,13 @@ public struct QRStudioView: View {
                 ProgressView()
                     .frame(maxWidth: .infinity)
             }
-        } else if let scanError {
+        } else if let scanError = draft.scanError {
             Section {
                 Label(scanError, systemImage: "exclamationmark.triangle")
             }
         }
 
-        ForEach(scanResults) { result in
+        ForEach(draft.scanResults) { result in
             Section {
                 scanResultRows(result.payload, raw: result.string)
             } header: {
@@ -372,15 +394,15 @@ public struct QRStudioView: View {
 
     /// Adds decoded strings to the top of the results, skipping duplicates.
     private func addResults(_ strings: [String]) {
-        let new = strings.filter { string in !scanResults.contains { $0.string == string } }
-        scanResults.insert(contentsOf: new.map { ScanResult(string: $0) }, at: 0)
+        let new = strings.filter { string in !draft.scanResults.contains { $0.string == string } }
+        draft.scanResults.insert(contentsOf: new.map { ScanResult(string: $0) }, at: 0)
     }
 
     /// Loads the picked photo and decodes every QR code in it.
     private func decodePickedPhoto() async {
         guard let photoItem else { return }
         isDecoding = true
-        scanError = nil
+        draft.scanError = nil
         defer { isDecoding = false }
         do {
             guard let data = try await photoItem.loadTransferable(type: Data.self) else {
@@ -388,24 +410,24 @@ public struct QRStudioView: View {
             }
             let strings = try await QRDecoder.decode(imageData: data)
             if strings.isEmpty {
-                scanError = String(localized: "No QR code found in this photo.", bundle: .module)
+                draft.scanError = String(localized: "No QR code found in this photo.", bundle: .module)
             }
             addResults(strings)
         } catch {
-            scanError = error.localizedDescription
+            draft.scanError = error.localizedDescription
         }
     }
 }
 
 #Preview("Create") {
     NavigationStack {
-        QRStudioView(mode: .create, kind: .link, link: "https://www.example.com/article?id=42")
+        QRStudioScreen(draft: QRStudioDraft(mode: .create, kind: .link, link: "https://www.example.com/article?id=42"))
     }
 }
 
 #Preview("Scan") {
     NavigationStack {
-        QRStudioView(
+        QRStudioScreen(draft: QRStudioDraft(
             mode: .scan,
             scanResults: [
                 "https://www.example.com/article?id=42&utm_source=newsletter",
@@ -413,6 +435,6 @@ public struct QRStudioView: View {
                 QRPayload.contact(name: "Jane Appleseed", phone: "+1 555 0100", email: "jane@example.com", organization: nil).encodedString,
                 "Meet at the north entrance.",
             ]
-        )
+        ))
     }
 }

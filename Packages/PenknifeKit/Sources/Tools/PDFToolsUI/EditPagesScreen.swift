@@ -33,13 +33,17 @@ final class PageEditorModel {
     }
 
     /// Lists every page of `source` and loads thumbnails, once per source.
+    /// A screen created again for the same source keeps the pages and edits
+    /// and only renders thumbnails its earlier load did not finish.
     func load(_ source: PDFSource, pageCount: Int) async {
-        guard loadedSource != source else { return }
-        loadedSource = source
-        originalCount = pageCount
-        pages = (0..<pageCount).map { Page(sourceIndex: $0) }
-        selection = []
-        thumbnails = [:]
+        if loadedSource != source {
+            loadedSource = source
+            originalCount = pageCount
+            pages = (0..<pageCount).map { Page(sourceIndex: $0) }
+            selection = []
+            thumbnails = [:]
+        }
+        guard thumbnails.count < originalCount else { return }
         for await (index, image) in Self.thumbnails(of: source) {
             guard loadedSource == source else { return }
             thumbnails[index] = image
@@ -112,7 +116,8 @@ struct EditPagesScreen: View {
     @State var model: PDFWorkModel
     let isShareSheet: Bool
 
-    @State private var editor = PageEditorModel()
+    /// The unsaved edits live in the model, so a rebuilt screen keeps them.
+    private var editor: PageEditorModel { model.pageEditor }
     @State private var isReordering = false
     /// Columns for the page grid, from the width the grid gets.
     @State private var columnCount = 3

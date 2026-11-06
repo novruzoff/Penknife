@@ -1,3 +1,4 @@
+import Observation
 import PDFTools
 import PenknifeCore
 import PenknifeUI
@@ -20,14 +21,20 @@ public struct PDFToolsView: View {
     }
 }
 
-/// The open operation's model, kept above the screens.
+/// The open operation and its model, kept above the screens.
 ///
 /// Only one operation's model is kept: opening another releases the
 /// previous one, and with it its scratch files, as leaving its screen did
 /// before. Returning to the same operation finds its files still there.
+/// The model also holds the operation's screen state (Compress's choice,
+/// Edit Pages' unsaved edits), so a width change keeps it.
 @MainActor
+@Observable
 final class PDFToolsSession {
-    private var current: (operation: PDFOperation, model: PDFWorkModel)?
+    /// The operation whose screen is open; a rebuilt list opens it again.
+    var openOperation: PDFOperation?
+    // Read while a body is computed, so not observed.
+    @ObservationIgnored private var current: (operation: PDFOperation, model: PDFWorkModel)?
 
     /// The model for `operation`, made when that operation is opened.
     func model(for operation: PDFOperation) -> PDFWorkModel {
@@ -43,17 +50,28 @@ final class PDFToolsSession {
 
 /// The list of operations.
 struct PDFToolsHome: View {
-    let session: PDFToolsSession
+    @Bindable var session: PDFToolsSession
+    @Environment(\.toolSessions) private var store
+    @Environment(\.toolContainer) private var container
+
+    /// The screen this stack shows. It starts empty and is set from the
+    /// session once the list is on screen: a destination set while the
+    /// stack is built or resized is not pushed and is cleared instead.
+    @State private var shown: PDFOperation?
+
+    /// The session's open screen; a container being torn down after a
+    /// width change cannot close it (see `ToolSessionStore.guarding`).
+    private var openScreen: Binding<PDFOperation?> {
+        store?.guarding($session.openOperation, in: container) ?? $session.openOperation
+    }
 
     var body: some View {
         Form {
             Section {
                 ForEach(PDFOperation.allCases) { operation in
-                    NavigationLink {
-                        // Built lazily: the model is only fetched when the
-                        // operation's screen is shown.
-                        PDFSessionDestination(session: session, operation: operation)
-                    } label: {
+                    // Sets the session's open operation, so a rebuilt stack
+                    // can show the same screen again.
+                    SessionNavigationRow { shown = operation } label: {
                         PDFOperationLabel(operation: operation)
                     }
                 }
@@ -62,16 +80,20 @@ struct PDFToolsHome: View {
             }
         }
         .navigationTitle(Text(PDFToolsEngine.descriptor.title))
-    }
-}
-
-/// An operation's screen with its model from the session.
-private struct PDFSessionDestination: View {
-    let session: PDFToolsSession
-    let operation: PDFOperation
-
-    var body: some View {
-        PDFOperationDestination(operation: operation, model: session.model(for: operation), isShareSheet: false)
+        // Shows the screen that was open before the stack was rebuilt,
+        // once the size transition and this list's own push are over.
+        .task {
+            guard shown == nil, let open = openScreen.wrappedValue else { return }
+            try? await Task.sleep(for: ToolSessionStore.restoreDelay)
+            if shown == nil { shown = open }
+        }
+        .onChange(of: shown) { _, newValue in
+            openScreen.wrappedValue = newValue
+        }
+        .navigationDestination(item: $shown) { operation in
+            // The model is only fetched when the operation's screen is shown.
+            PDFOperationDestination(operation: operation, model: session.model(for: operation), isShareSheet: false)
+        }
     }
 }
 
@@ -105,7 +127,9 @@ struct PDFOperationLabel: View {
                     .foregroundStyle(.secondary)
             }
         } icon: {
+            // Tinted, as in a navigation link.
             Image(systemName: icon)
+                .foregroundStyle(.tint)
         }
     }
 

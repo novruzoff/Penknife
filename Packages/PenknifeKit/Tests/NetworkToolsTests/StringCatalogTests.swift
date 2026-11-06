@@ -13,5 +13,7 @@ import Testing
 @Test func networkToolsUIStringsComeFromItsCatalog() throws {
     let catalog = try ModuleCatalog.english("Sources/Tools/NetworkToolsUI/Localizable.xcstrings")
     #expect(catalog["HTTPS Inspector"] != nil)
+    // Shown when a width change stops a running check.
+    #expect(catalog["Stopped because the screen size changed. Start the check again to see its result."] != nil)
     #expect(try ModuleCatalog.format(catalog, "%lld %@", 301, "Moved") == "301 Moved")
 }

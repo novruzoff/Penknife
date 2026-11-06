@@ -66,6 +66,20 @@ final class PDFWorkModel {
     /// A problem that is not about one file.
     var message: String?
 
+    // Screen state kept with the files, so a screen created again after a
+    // width change shows it as it was.
+    /// Edit Pages' unsaved page order, deletions and turns.
+    let pageEditor = PageEditorModel()
+    /// Compress PDF's choice and its last hand-off to Jobs.
+    var compression = CompressionState()
+
+    /// What Compress PDF shows besides the files.
+    struct CompressionState {
+        var flattensPages = false
+        var jobOutcome: PDFJobs.Outcome?
+        var jobError: String?
+    }
+
     @ObservationIgnored private(set) var generation = 0
     @ObservationIgnored private var scratch: ScratchDirectory?
     @ObservationIgnored private var outputFolder: URL?

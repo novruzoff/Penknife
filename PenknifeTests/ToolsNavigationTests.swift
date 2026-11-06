@@ -4,6 +4,7 @@
 //
 
 import Foundation
+import SwiftUI
 import Testing
 import PenknifeCore
 import PenknifeUI
@@ -49,5 +50,42 @@ struct ToolsNavigationTests {
         // A restore never replaces a choice already made.
         navigation.restore("imageTools", in: registry)
         #expect(navigation.selection == "pdfTools")
+    }
+
+    // A width change tears down the old container, which writes "nothing
+    // open" to the bindings it was given. Those writes must not close the
+    // tool the new container shows.
+    @Test func writesFromAReplacedContainerAreDropped() {
+        let navigation = ToolsNavigation()
+        navigation.selection = "pdfTools"
+        let store = navigation.sessions
+        let path = Binding { navigation.path } set: { navigation.path = $0 }
+        let selection = Binding { navigation.selection } set: { navigation.selection = $0 }
+        store.activeContainer = .split
+        // The old stack's teardown.
+        store.guarding(path, in: .stack).wrappedValue = []
+        #expect(navigation.selection == "pdfTools")
+        // The active split view still changes the selection.
+        store.guarding(selection, in: .split).wrappedValue = "imageTools"
+        #expect(navigation.selection == "imageTools")
+        // Outside the app's tabs nothing is guarded.
+        store.guarding(selection, in: nil).wrappedValue = nil
+        #expect(navigation.selection == nil)
+    }
+
+    // A stack that replaces the split view starts empty and pushes the
+    // open tool once the size transition is over.
+    @Test func aHeldStackKeepsTheToolUntilReleased() {
+        let navigation = ToolsNavigation()
+        navigation.selection = "pdfTools"
+        navigation.holdsPath = true
+        #expect(navigation.path.isEmpty)
+        // The empty stack's own writes do not close the tool.
+        navigation.path = []
+        #expect(navigation.selection == "pdfTools")
+        navigation.releasePath()
+        #expect(navigation.path == ["pdfTools"])
+        navigation.path = []
+        #expect(navigation.selection == nil)
     }
 }

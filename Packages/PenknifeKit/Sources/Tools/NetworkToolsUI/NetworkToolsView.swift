@@ -1,35 +1,86 @@
 import NetworkTools
+import Observation
 import PenknifeCore
 import PenknifeUI
 import SwiftUI
 
 /// The in-app Network Tools screen: four checks, each run only when tapped
 /// and only against the host typed.
+///
+/// The open check, the hosts typed and the last results live in a
+/// ``NetworkToolsSession`` from the tool's session, so a width change
+/// (folding or unfolding), which rebuilds the screens, keeps them.
 @MainActor
 public struct NetworkToolsView: View {
     public init() {}
 
     public var body: some View {
+        ToolSessionReader(id: NetworkToolsEngine.descriptor.id, make: { NetworkToolsSession() }) { session in
+            NetworkToolsHome(session: session)
+        }
+    }
+}
+
+/// One of the four checks, as the open screen.
+enum NetworkCheck: Hashable {
+    case https, dns, tcp, status
+}
+
+/// Network Tools' open check and each check's input and last result.
+///
+/// When the width changes, a check that is still running is stopped (its
+/// progress was on the old screen); its input stays, so it can be run
+/// again with one tap.
+@MainActor
+@Observable
+final class NetworkToolsSession: ToolSessionWidthObserver {
+    /// The check whose screen is open; a rebuilt list opens it again.
+    var openCheck: NetworkCheck?
+    let https = HTTPInspectorDraft()
+    let dns = DNSLookupDraft()
+    let tcp = TCPLatencyDraft()
+    let status = NetworkStatusDraft()
+
+    func containerDidChange() {
+        https.run.interrupt()
+        dns.run.interrupt()
+        tcp.run.interrupt()
+        status.run.interrupt()
+    }
+}
+
+/// The list of checks.
+struct NetworkToolsHome: View {
+    @Bindable var session: NetworkToolsSession
+    @Environment(\.toolSessions) private var store
+    @Environment(\.toolContainer) private var container
+
+    /// The screen this stack shows. It starts empty and is set from the
+    /// session once the list is on screen: a destination set while the
+    /// stack is built or resized is not pushed and is cleared instead.
+    @State private var shown: NetworkCheck?
+
+    /// The session's open screen; a container being torn down after a
+    /// width change cannot close it (see `ToolSessionStore.guarding`).
+    private var openScreen: Binding<NetworkCheck?> {
+        store?.guarding($session.openCheck, in: container) ?? $session.openCheck
+    }
+
+    var body: some View {
         Form {
             Section {
-                NavigationLink {
-                    HTTPInspectorScreen()
-                } label: {
+                // Rows set the session's open check, so a rebuilt stack can
+                // show the same check again.
+                SessionNavigationRow { shown = .https } label: {
                     toolLabel(LocalizedStringResource("HTTPS Inspector", bundle: .module), LocalizedStringResource("Status, redirects, headers, timing and certificates.", bundle: .module), "lock.shield")
                 }
-                NavigationLink {
-                    DNSLookupScreen()
-                } label: {
+                SessionNavigationRow { shown = .dns } label: {
                     toolLabel(LocalizedStringResource("DNS Lookup", bundle: .module), LocalizedStringResource("A, AAAA, CNAME, MX, TXT and NS records.", bundle: .module), "list.bullet.rectangle")
                 }
-                NavigationLink {
-                    TCPLatencyScreen()
-                } label: {
+                SessionNavigationRow { shown = .tcp } label: {
                     toolLabel(LocalizedStringResource("TCP Latency", bundle: .module), LocalizedStringResource("How long connecting to a port takes.", bundle: .module), "stopwatch")
                 }
-                NavigationLink {
-                    NetworkStatusScreen()
-                } label: {
+                SessionNavigationRow { shown = .status } label: {
                     toolLabel(LocalizedStringResource("Network Status", bundle: .module), LocalizedStringResource("How this iPhone is connected right now.", bundle: .module), "antenna.radiowaves.left.and.right")
                 }
             } footer: {
@@ -37,6 +88,24 @@ public struct NetworkToolsView: View {
             }
         }
         .navigationTitle(Text(NetworkToolsEngine.descriptor.title))
+        // Shows the screen that was open before the stack was rebuilt,
+        // once the size transition and this list's own push are over.
+        .task {
+            guard shown == nil, let open = openScreen.wrappedValue else { return }
+            try? await Task.sleep(for: ToolSessionStore.restoreDelay)
+            if shown == nil { shown = open }
+        }
+        .onChange(of: shown) { _, newValue in
+            openScreen.wrappedValue = newValue
+        }
+        .navigationDestination(item: $shown) { check in
+            switch check {
+            case .https: HTTPInspectorScreen(draft: session.https)
+            case .dns: DNSLookupScreen(draft: session.dns)
+            case .tcp: TCPLatencyScreen(draft: session.tcp)
+            case .status: NetworkStatusScreen(draft: session.status)
+            }
+        }
     }
 
     private func toolLabel(_ title: LocalizedStringResource, _ summary: LocalizedStringResource, _ icon: String) -> some View {
@@ -48,7 +117,9 @@ public struct NetworkToolsView: View {
                     .foregroundStyle(.secondary)
             }
         } icon: {
+            // Tinted, as in a navigation link.
             Image(systemName: icon)
+                .foregroundStyle(.tint)
         }
     }
 }
@@ -115,23 +186,31 @@ struct HostField: View {
 
 // MARK: - HTTPS inspector
 
-struct HTTPInspectorScreen: View {
-    @State private var address: String
-    @State private var run = NetworkRun<HTTPInspection>()
+/// The HTTPS inspector's address and last result.
+@MainActor
+@Observable
+final class HTTPInspectorDraft {
+    var address: String
+    let run = NetworkRun<HTTPInspection>()
 
     init(address: String = "") {
-        _address = State(initialValue: address)
+        self.address = address
     }
+}
+
+struct HTTPInspectorScreen: View {
+    @Bindable var draft: HTTPInspectorDraft
+    private var run: NetworkRun<HTTPInspection> { draft.run }
 
     var body: some View {
         Form {
             Section {
-                HostField(title: LocalizedStringResource("https://example.com", bundle: .module), text: $address)
+                HostField(title: LocalizedStringResource("https://example.com", bundle: .module), text: $draft.address)
                     .onSubmit(start)
             } footer: {
                 Text("Only https:// addresses: iOS App Transport Security blocks unencrypted http. The page itself isn't downloaded, only its response headers.", bundle: .module)
             }
-            RunControls(run: run, title: LocalizedStringResource("Run", bundle: .module), isEnabled: !address.trimmingCharacters(in: .whitespaces).isEmpty, action: start)
+            RunControls(run: run, title: LocalizedStringResource("Run", bundle: .module), isEnabled: !draft.address.trimmingCharacters(in: .whitespaces).isEmpty, action: start)
             if let result = run.value {
                 summary(result)
                 if !result.redirects.isEmpty {
@@ -170,7 +249,7 @@ struct HTTPInspectorScreen: View {
     }
 
     private func start() {
-        let text = address
+        let text = draft.address
         let inspector = HTTPInspector()
         run.start { try await inspector.inspect(text) }
     }
@@ -233,31 +312,39 @@ struct HTTPInspectorScreen: View {
 
 // MARK: - DNS
 
-struct DNSLookupScreen: View {
-    @State private var host: String
-    @State private var types = Set(DNSRecordType.allCases)
-    @State private var run = NetworkRun<[DNSTypeResult]>()
+/// DNS Lookup's host, record types and last result.
+@MainActor
+@Observable
+final class DNSLookupDraft {
+    var host: String
+    var types = Set(DNSRecordType.allCases)
+    let run = NetworkRun<[DNSTypeResult]>()
 
     init(host: String = "") {
-        _host = State(initialValue: host)
+        self.host = host
     }
+}
+
+struct DNSLookupScreen: View {
+    @Bindable var draft: DNSLookupDraft
+    private var run: NetworkRun<[DNSTypeResult]> { draft.run }
 
     var body: some View {
         Form {
             Section {
-                HostField(title: LocalizedStringResource("example.com", bundle: .module), text: $host)
+                HostField(title: LocalizedStringResource("example.com", bundle: .module), text: $draft.host)
                     .onSubmit(start)
             }
             Section(LocalizedStringResource("Record Types", bundle: .module)) {
                 ForEach(DNSRecordType.allCases, id: \.self) { type in
                     Toggle(type.rawValue, isOn: Binding {
-                        types.contains(type)
+                        draft.types.contains(type)
                     } set: { on in
-                        if on { types.insert(type) } else { types.remove(type) }
+                        if on { draft.types.insert(type) } else { draft.types.remove(type) }
                     })
                 }
             }
-            RunControls(run: run, title: LocalizedStringResource("Look Up", bundle: .module), isEnabled: !host.trimmingCharacters(in: .whitespaces).isEmpty && !types.isEmpty, action: start)
+            RunControls(run: run, title: LocalizedStringResource("Look Up", bundle: .module), isEnabled: !draft.host.trimmingCharacters(in: .whitespaces).isEmpty && !draft.types.isEmpty, action: start)
             if let results = run.value {
                 ForEach(results) { result in
                     Section(result.type.rawValue) {
@@ -278,15 +365,15 @@ struct DNSLookupScreen: View {
                         }
                     }
                 }
-                ReportActions(report: DNSLookup.report(host: (try? HostInput(host).host) ?? host, results: results.map { ($0.type, $0.records) }))
+                ReportActions(report: DNSLookup.report(host: (try? HostInput(draft.host).host) ?? draft.host, results: results.map { ($0.type, $0.records) }))
             }
         }
         .navigationTitle(LocalizedStringResource("DNS Lookup", bundle: .module))
     }
 
     private func start() {
-        let text = host
-        let chosen = DNSRecordType.allCases.filter(types.contains)
+        let text = draft.host
+        let chosen = DNSRecordType.allCases.filter(draft.types.contains)
         let lookup = DNSLookup()
         run.start {
             let input = try HostInput(text)
@@ -304,17 +391,25 @@ struct DNSTypeResult: Sendable, Identifiable {
 
 // MARK: - TCP latency
 
+/// TCP Latency's host, port and last result.
+@MainActor
+@Observable
+final class TCPLatencyDraft {
+    var host = ""
+    var port = "443"
+    let run = NetworkRun<TCPLatencyResult>()
+}
+
 struct TCPLatencyScreen: View {
-    @State private var host = ""
-    @State private var port = "443"
-    @State private var run = NetworkRun<TCPLatencyResult>()
+    @Bindable var draft: TCPLatencyDraft
+    private var run: NetworkRun<TCPLatencyResult> { draft.run }
 
     var body: some View {
         Form {
             Section {
-                HostField(title: LocalizedStringResource("example.com", bundle: .module), text: $host)
+                HostField(title: LocalizedStringResource("example.com", bundle: .module), text: $draft.host)
                 LabeledContent(LocalizedStringResource("Port", bundle: .module)) {
-                    TextField(LocalizedStringResource("443", bundle: .module), text: $port)
+                    TextField(LocalizedStringResource("443", bundle: .module), text: $draft.port)
                         .keyboardType(.numberPad)
                         .multilineTextAlignment(.trailing)
                         .accessibilityLabel(LocalizedStringResource("Port", bundle: .module))
@@ -322,7 +417,7 @@ struct TCPLatencyScreen: View {
             } footer: {
                 Text("This is not ping: iOS apps can't send ICMP packets. Penknife times \(TCPLatency.sampleCount) TCP connections to the port instead, which includes the network round trip and the server's answer.", bundle: .module)
             }
-            RunControls(run: run, title: LocalizedStringResource("Run", bundle: .module), isEnabled: !host.trimmingCharacters(in: .whitespaces).isEmpty, action: start)
+            RunControls(run: run, title: LocalizedStringResource("Run", bundle: .module), isEnabled: !draft.host.trimmingCharacters(in: .whitespaces).isEmpty, action: start)
             if let result = run.value {
                 Section(LocalizedStringResource("Samples", bundle: .module)) {
                     ForEach(Array(result.samples.enumerated()), id: \.offset) { index, sample in
@@ -347,8 +442,8 @@ struct TCPLatencyScreen: View {
     }
 
     private func start() {
-        let text = host
-        let portText = port
+        let text = draft.host
+        let portText = draft.port
         let latency = TCPLatency()
         run.start {
             let input = try HostInput(text)
@@ -360,8 +455,16 @@ struct TCPLatencyScreen: View {
 
 // MARK: - Network status
 
+/// Network Status's last snapshot.
+@MainActor
+@Observable
+final class NetworkStatusDraft {
+    let run = NetworkRun<NetworkStatusSnapshot>()
+}
+
 struct NetworkStatusScreen: View {
-    @State private var run = NetworkRun<NetworkStatusSnapshot>()
+    let draft: NetworkStatusDraft
+    private var run: NetworkRun<NetworkStatusSnapshot> { draft.run }
 
     var body: some View {
         Form {
@@ -394,19 +497,30 @@ struct NetworkStatusScreen: View {
 public struct NetworkToolsShareView: View {
     private let input: ToolInput?
     private let onDone: () -> Void
+    // The share sheet has no session store; it owns its drafts.
+    @State private var https: HTTPInspectorDraft
+    @State private var dns: DNSLookupDraft
 
     public init(inputs: [ToolInput], onDone: @escaping () -> Void) {
         input = inputs.first
         self.onDone = onDone
+        var address = "", host = ""
+        switch inputs.first {
+        case .url(let url): address = url.absoluteString
+        case .text(let text): host = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        default: break
+        }
+        _https = State(initialValue: HTTPInspectorDraft(address: address))
+        _dns = State(initialValue: DNSLookupDraft(host: host))
     }
 
     public var body: some View {
         Group {
             switch input {
-            case .url(let url):
-                HTTPInspectorScreen(address: url.absoluteString)
-            case .text(let text):
-                DNSLookupScreen(host: text.trimmingCharacters(in: .whitespacesAndNewlines))
+            case .url:
+                HTTPInspectorScreen(draft: https)
+            case .text:
+                DNSLookupScreen(draft: dns)
             default:
                 ContentUnavailableView(LocalizedStringResource("Nothing to Check", bundle: .module), systemImage: "network", description: Text("Network Tools works with a link or a host name.", bundle: .module))
             }
