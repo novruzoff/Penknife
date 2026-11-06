@@ -55,9 +55,6 @@
     "Couldn't Complete the Action" : {
 
     },
-    "Count words, characters and lines." : {
-
-    },
     "Create QR Code" : {
 
     },
@@ -115,9 +112,6 @@
     "It may have been deleted, or it is more than 7 days old." : {
 
     },
-    "JSON Formatter" : {
-
-    },
     "Job" : {
 
     },
@@ -127,10 +121,10 @@
     "Jobs" : {
 
     },
-    "Jobs Unavailable" : {
+    "Jobs run one at a time while Penknife is open, and can keep going for a while after you leave it." : {
 
     },
-    "Jobs run one at a time while Penknife is open, and can keep going for a while after you leave it." : {
+    "Jobs Unavailable" : {
 
     },
     "Keep Penknife Close" : {
@@ -193,9 +187,6 @@
     "Pick a tool from the list." : {
 
     },
-    "Pretty-print and validate JSON." : {
-
-    },
     "Privacy" : {
 
     },
@@ -203,9 +194,6 @@
 
     },
     "Remove Location" : {
-
-    },
-    "Remove location and camera details from photos." : {
 
     },
     "Result" : {
@@ -245,9 +233,6 @@
 
     },
     "State" : {
-
-    },
-    "Strip Metadata" : {
 
     },
     "Text" : {
@@ -295,16 +280,13 @@
     "Version" : {
 
     },
-    "Videos and large PDFs are too much for the share sheet, so Penknife finishes them in the Jobs tab. A notification tells you when to open it." : {
-
-    },
     "Videos and large files you share to Penknife are finished here. Their results stay for 7 days." : {
 
     },
-    "Waiting" : {
+    "Videos and large PDFs are too much for the share sheet, so Penknife finishes them in the Jobs tab. A notification tells you when to open it." : {
 
     },
-    "Word Count" : {
+    "Waiting" : {
 
     },
     "Working, %@" : {
