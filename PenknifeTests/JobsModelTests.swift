@@ -6,6 +6,8 @@
 import Foundation
 import Testing
 import PenknifeCore
+import PenknifeUI
+import SwiftUI
 @testable import Penknife
 
 /// The app's side of job links: a notification tap or penknife:// URL
@@ -18,6 +20,48 @@ struct JobsModelTests {
         model.open(JobLink.url(for: id))
         #expect(model.path == [id])
         #expect(model.openRequest == id)
+    }
+
+    // A width change swaps the split view for a stack. The split view's
+    // teardown and the new stack's first writes must not close the job;
+    // the stack shows it once released, and going back closes it.
+    @Test func theOpenJobSurvivesAContainerSwitchAndClosesOnBack() {
+        let model = JobsModel(store: nil, registry: .empty)
+        let containers = model.containers
+        let id = UUID()
+        let selection = Binding { model.selectedJob } set: { model.selectedJob = $0 }
+        let stackPath = Binding { model.stackPath } set: { model.stackPath = $0 }
+
+        containers.show(.split)
+        containers.guarding(selection, in: .split).wrappedValue = id
+        #expect(model.selectedJob == id)
+
+        // Regular to compact: the old sidebar clears its selection, and the
+        // held stack writes an empty path.
+        containers.show(.stack)
+        containers.guarding(selection, in: .split).wrappedValue = nil
+        #expect(model.selectedJob == id)
+        #expect(model.stackPath.isEmpty)
+        containers.guarding(stackPath, in: .stack).wrappedValue = []
+        #expect(model.selectedJob == id)
+
+        // Once settled, the stack shows the same job.
+        containers.release()
+        #expect(model.stackPath == [id])
+
+        // Compact to regular: the old stack clears its path; the split
+        // view still shows the job.
+        containers.show(.split)
+        #expect(!containers.holdsStack)
+        containers.guarding(stackPath, in: .stack).wrappedValue = []
+        #expect(model.selectedJob == id)
+
+        // Back in the stack, going back closes the job.
+        containers.show(.stack)
+        containers.release()
+        containers.guarding(stackPath, in: .stack).wrappedValue = []
+        #expect(model.selectedJob == nil)
+        #expect(model.path.isEmpty)
     }
 
     @Test func otherLinksAreIgnored() throws {

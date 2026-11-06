@@ -63,7 +63,7 @@ struct NetworkToolsHome: View {
     /// The session's open screen; a container being torn down after a
     /// width change cannot close it (see `ToolSessionStore.guarding`).
     private var openScreen: Binding<NetworkCheck?> {
-        store?.guarding($session.openCheck, in: container) ?? $session.openCheck
+        store?.containers.guarding($session.openCheck, in: container) ?? $session.openCheck
     }
 
     var body: some View {
@@ -92,7 +92,7 @@ struct NetworkToolsHome: View {
         // once the size transition and this list's own push are over.
         .task {
             guard shown == nil, let open = openScreen.wrappedValue else { return }
-            try? await Task.sleep(for: ToolSessionStore.restoreDelay)
+            try? await Task.sleep(for: NavigationContainerSwitch.restoreDelay)
             if shown == nil { shown = open }
         }
         .onChange(of: shown) { _, newValue in

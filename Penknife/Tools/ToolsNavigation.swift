@@ -36,30 +36,15 @@ final class ToolsNavigation {
     /// The sessions of this tab's tools.
     @ObservationIgnored let sessions = ToolSessionStore()
 
-    /// Whether a stack just built after a width change is held empty until
-    /// the size transition ends (see ``releasePath()``).
-    @ObservationIgnored var holdsPath = false
-    /// Bumped to make the stack read ``path`` again once it is released.
-    private var pathReleases = 0
-
-    /// The compact stack's path: the open tool, or nothing.
+    /// The compact stack's path: the open tool, or nothing. Empty while a
+    /// stack that replaced the split view is held (see
+    /// ``NavigationContainerSwitch``); its writes then keep the tool.
     var path: [ToolID] {
-        get {
-            _ = pathReleases
-            return holdsPath ? [] : selection.map { [$0] } ?? []
-        }
+        get { sessions.containers.holdsStack ? [] : selection.map { [$0] } ?? [] }
         set {
-            // An empty stack waiting to push the tool again keeps the tool.
-            guard !holdsPath else { return }
+            guard !sessions.containers.holdsStack else { return }
             selection = newValue.last
         }
-    }
-
-    /// Lets a held stack push the open tool again.
-    func releasePath() {
-        guard holdsPath else { return }
-        holdsPath = false
-        pathReleases += 1
     }
 
     /// Restores a selection saved by the scene, ignoring IDs of tools that
@@ -91,20 +76,13 @@ struct AdaptiveToolsTab<Sidebar: View>: View {
     }
 
     var body: some View {
-        // Recorded before the containers are built, so bindings from the
-        // container being torn down are already stale (see
-        // ToolSessionStore.guarding(_:in:)). Not observed; no update.
         let container: ToolContainer = sizeClass == .regular ? .split : .stack
-        // A stack built with the tool already in its path during the size
-        // transition does not push it and clears the path, so a stack that
-        // replaces the split view starts empty and pushes once settled.
-        let _ = navigation.holdsPath = navigation.holdsPath
-            || (container == .stack && navigation.sessions.activeContainer == .split)
-        let _ = navigation.sessions.activeContainer = container
+        // Before the containers are built; see NavigationContainerSwitch.
+        let _ = navigation.sessions.containers.show(container)
         Group {
             if container == .split {
                 NavigationSplitView {
-                    list(navigation.sessions.guarding($navigation.selection, in: .split))
+                    list(navigation.sessions.containers.guarding($navigation.selection, in: .split))
                 } detail: {
                     // A fresh stack per tool, for the tool's own screens.
                     NavigationStack {
@@ -122,7 +100,7 @@ struct AdaptiveToolsTab<Sidebar: View>: View {
                 }
                 .environment(\.toolContainer, .split)
             } else {
-                NavigationStack(path: navigation.sessions.guarding($navigation.path, in: .stack)) {
+                NavigationStack(path: navigation.sessions.containers.guarding($navigation.path, in: .stack)) {
                     list(nil)
                         .toolDestination()
                 }
@@ -141,9 +119,7 @@ struct AdaptiveToolsTab<Sidebar: View>: View {
             navigation.sessions.containerDidChange()
         }
         .task(id: sizeClass) {
-            guard navigation.holdsPath else { return }
-            try? await Task.sleep(for: ToolSessionStore.restoreDelay)
-            navigation.releasePath()
+            await navigation.sessions.containers.releaseWhenSettled()
         }
     }
 }

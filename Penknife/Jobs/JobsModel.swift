@@ -6,6 +6,7 @@
 import Foundation
 import Observation
 import PenknifeCore
+import PenknifeUI
 
 /// The state behind the Jobs tab: every job in the shared store, kept up
 /// to date by the runner, plus the actions the screens offer.
@@ -31,6 +32,20 @@ final class JobsModel {
     var selectedJob: UUID? {
         get { path.last }
         set { path = newValue.map { [$0] } ?? [] }
+    }
+
+    /// The Jobs tab's stack or split view; keeps the open job across a
+    /// width change.
+    @ObservationIgnored let containers = NavigationContainerSwitch()
+
+    /// The compact stack's path: ``path``, but empty while a stack that
+    /// replaced the split view is held, and its writes then keep the job.
+    var stackPath: [UUID] {
+        get { containers.holdsStack ? [] : path }
+        set {
+            guard !containers.holdsStack else { return }
+            path = newValue
+        }
     }
 
     /// Set when a job link arrives, so the root view switches to Jobs.

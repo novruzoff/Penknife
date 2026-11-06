@@ -214,11 +214,11 @@ final class PenknifeUITests: XCTestCase {
     /// Rotates to landscape and back, checking `isKept` each time. Skips
     /// when landscape is compact too (the width class never changes).
     @MainActor
-    private func changeWidth(of app: XCUIApplication, screen: String, isKept: () -> Bool) throws {
+    private func changeWidth(of app: XCUIApplication, screen: String, sidebar: String = "Penknife", isKept: () -> Bool) throws {
         XCUIDevice.shared.orientation = .landscapeLeft
         defer { XCUIDevice.shared.orientation = .portrait }
-        // Regular width shows the tool list beside the tool.
-        guard app.navigationBars["Penknife"].waitForExistence(timeout: 5) else {
+        // Regular width shows the list beside the open screen.
+        guard app.navigationBars[sidebar].waitForExistence(timeout: 5) else {
             throw XCTSkip("Compact width in landscape on this display; the width class does not change.")
         }
         XCTAssertTrue(app.navigationBars[screen].waitForExistence(timeout: 5), "\(screen) was closed by the switch to regular width")
@@ -271,6 +271,22 @@ final class PenknifeUITests: XCTestCase {
         field.typeText("Meet at noon")
         try changeWidth(of: app, screen: "QR Studio") {
             app.textFields["Text"].firstMatch.value as? String == "Meet at noon"
+        }
+    }
+
+    /// Jobs: the open job survives a width change. A job link opens the
+    /// detail, as a job notification does; no job has this ID, so the
+    /// detail says so, which is enough to see whether it stays open.
+    @MainActor
+    func testOpenJobSurvivesAWidthChange() throws {
+        let app = launch()
+        XCUIDevice.shared.orientation = .portrait
+        XCTAssertTrue(app.navigationBars["Penknife"].waitForExistence(timeout: 5))
+        app.open(URL(string: "penknife://job/\(UUID().uuidString)")!)
+        XCTAssertTrue(app.navigationBars["Job"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Job Not Found"].exists)
+        try changeWidth(of: app, screen: "Job", sidebar: "Jobs") {
+            app.staticTexts["Job Not Found"].exists
         }
     }
 }

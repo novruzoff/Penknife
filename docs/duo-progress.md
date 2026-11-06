@@ -11,7 +11,8 @@ If context is lost, re-read this file and `git log` first.
 | 3 Adaptive navigation | done | 9bfe279 |
 | 4 Toolbars and side bars | done | 7bb9fd3 |
 | 5 Side-by-side input and output | done (Text Tools only) | e2457bf |
-| Follow-up: tool state across width changes | done | see its section |
+| Follow-up: tool state across width changes | done | ec5e13d |
+| Follow-up: open job across width changes | done | see its section (`fix(jobs)` commit) |
 
 ## 0. Preflight and investigation
 
@@ -259,7 +260,8 @@ Commit: `feat(layout): show tool list and tool side by side on wide displays`, 9
 - Jobs: regular width is a split view of the job list and the selected
   job's details ("Choose a Job" when none); compact is today's stack. Both
   use `JobsModel.path` (`selectedJob` is its last item), so a job link or a
-  width change shows the same job.
+  width change shows the same job. (Going back to compact closed the job
+  until the Jobs follow-up below.)
 - Settings unchanged.
 - `TabViewStyle.sidebarAdaptable` (decision: not adopted). On regular
   width it turns the tab bar into a sidebar, which would sit next to the
@@ -577,8 +579,9 @@ only went from compact to regular, passed:
 
 Fixes:
 
-- `ToolSessionStore.activeContainer` and `ToolSessionStore.guarding(_:in:)`
-  (PenknifeUI): the tab records which container it builds (`.stack` or
+- The container guard (since the Jobs follow-up, in
+  `NavigationContainerSwitch`, PenknifeUI; the store exposes it as
+  `ToolSessionStore.containers`): the tab records which container it builds (`.stack` or
   `.split`, `ToolContainer`) before building it and gives each container
   its kind through `EnvironmentValues.toolContainer`. Navigation bindings
   are wrapped so writes from a container that is no longer active are
@@ -586,8 +589,8 @@ Fixes:
   the tools' open screens. Outside the app's tabs (share sheet, previews)
   nothing is wrapped.
 - A stack that replaces the split view starts empty
-  (`ToolsNavigation.holdsPath`) and pushes the open tool after
-  `ToolSessionStore.restoreDelay` (500 ms); the PDF and Network Tools
+  (`NavigationContainerSwitch.holdsStack`) and pushes the open tool after
+  `NavigationContainerSwitch.restoreDelay` (500 ms); the PDF and Network Tools
   lists keep a local `shown` value that starts empty and is set from the
   session after the same delay. Each push then happens like a tap, after
   the transition. The open sub-screen therefore appears about half a
@@ -630,3 +633,60 @@ Fixes:
 - String catalogs: one new key in NetworkToolsUI, checked by its catalog
   test.
 
+---
+
+## Follow-up: open job across width changes
+
+Commit: `fix(jobs): keep the open job when the display width changes`.
+
+### Reproduced first
+
+`testOpenJobSurvivesAWidthChange` (UI, iPhone 18 Pro Max) opens a job
+through its `penknife://job/<id>` link, as a job notification does, then
+rotates to landscape and back. No UI test can make a real job (the share
+sheet cannot be driven, and the app has no test hook to seed the store),
+so the link names an ID with no job and the detail shows "Job Not Found";
+the navigation is the same as for a real job. Before the fix, compact to
+regular kept the detail, and regular back to compact closed it ("Job was
+closed by the switch to compact width"), the same as the Tools tab before
+ec5e13d.
+
+### Fix
+
+The Tools tab's guard and held stack were split between
+`ToolSessionStore` (`activeContainer`, `guarding(_:in:)`,
+`restoreDelay`) and `ToolsNavigation` (`holdsPath`, `releasePath()`), so
+they were not reusable as is. They are now one type,
+`NavigationContainerSwitch` (PenknifeUI), with the same behavior:
+
+- `show(_:)`, called in the tab's body before it builds the container,
+  records the active container and holds the stack when a stack replaces
+  the split view.
+- `guarding(_:in:)` drops writes from the container that is no longer
+  active.
+- `holdsStack` (observed) makes the stack path read empty and ignore its
+  own writes until `releaseWhenSettled()`, run from `.task(id:)` on the
+  width class, releases it after `restoreDelay` (500 ms).
+
+The Tools and Search tabs use it through `ToolSessionStore.containers`;
+`ToolsNavigation.path` and `AdaptiveToolsTab` call it instead of their
+own copies, and the PDF and Network Tools lists use
+`containers.guarding` and `NavigationContainerSwitch.restoreDelay`.
+Behavior there is unchanged; the existing tests cover it.
+
+The Jobs tab: `JobsModel.containers` is its switch, and
+`JobsModel.stackPath` is `path` as the stack sees it (empty while held).
+The sidebar selection and the stack path are guarded, so the open job's
+ID in `JobsModel.path` survives the switch; a stack that replaces the
+split view pushes the job again about half a second later. Going back
+still clears the path. The job store and the runner are unchanged.
+
+### Tests
+
+- UI: `testOpenJobSurvivesAWidthChange`, passes both ways on iPhone 18
+  Pro Max; skips on iPhone 18 Pro and the Duo's outer display.
+- Unit: `JobsModelTests.theOpenJobSurvivesAContainerSwitchAndClosesOnBack`
+  (the split view's stale selection and the held stack's writes keep the
+  job; after release the stack shows it; going back clears it).
+  `ToolsNavigationTests` now drive the switch through `show(_:)` and
+  `release()`.

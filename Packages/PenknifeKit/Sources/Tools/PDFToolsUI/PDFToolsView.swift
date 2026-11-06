@@ -62,7 +62,7 @@ struct PDFToolsHome: View {
     /// The session's open screen; a container being torn down after a
     /// width change cannot close it (see `ToolSessionStore.guarding`).
     private var openScreen: Binding<PDFOperation?> {
-        store?.guarding($session.openOperation, in: container) ?? $session.openOperation
+        store?.containers.guarding($session.openOperation, in: container) ?? $session.openOperation
     }
 
     var body: some View {
@@ -84,7 +84,7 @@ struct PDFToolsHome: View {
         // once the size transition and this list's own push are over.
         .task {
             guard shown == nil, let open = openScreen.wrappedValue else { return }
-            try? await Task.sleep(for: ToolSessionStore.restoreDelay)
+            try? await Task.sleep(for: NavigationContainerSwitch.restoreDelay)
             if shown == nil { shown = open }
         }
         .onChange(of: shown) { _, newValue in

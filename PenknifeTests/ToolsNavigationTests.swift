@@ -58,18 +58,18 @@ struct ToolsNavigationTests {
     @Test func writesFromAReplacedContainerAreDropped() {
         let navigation = ToolsNavigation()
         navigation.selection = "pdfTools"
-        let store = navigation.sessions
+        let containers = navigation.sessions.containers
         let path = Binding { navigation.path } set: { navigation.path = $0 }
         let selection = Binding { navigation.selection } set: { navigation.selection = $0 }
-        store.activeContainer = .split
+        containers.show(.split)
         // The old stack's teardown.
-        store.guarding(path, in: .stack).wrappedValue = []
+        containers.guarding(path, in: .stack).wrappedValue = []
         #expect(navigation.selection == "pdfTools")
         // The active split view still changes the selection.
-        store.guarding(selection, in: .split).wrappedValue = "imageTools"
+        containers.guarding(selection, in: .split).wrappedValue = "imageTools"
         #expect(navigation.selection == "imageTools")
         // Outside the app's tabs nothing is guarded.
-        store.guarding(selection, in: nil).wrappedValue = nil
+        containers.guarding(selection, in: nil).wrappedValue = nil
         #expect(navigation.selection == nil)
     }
 
@@ -78,12 +78,14 @@ struct ToolsNavigationTests {
     @Test func aHeldStackKeepsTheToolUntilReleased() {
         let navigation = ToolsNavigation()
         navigation.selection = "pdfTools"
-        navigation.holdsPath = true
+        // The split view is replaced by a stack.
+        navigation.sessions.containers.show(.split)
+        navigation.sessions.containers.show(.stack)
         #expect(navigation.path.isEmpty)
         // The empty stack's own writes do not close the tool.
         navigation.path = []
         #expect(navigation.selection == "pdfTools")
-        navigation.releasePath()
+        navigation.sessions.containers.release()
         #expect(navigation.path == ["pdfTools"])
         navigation.path = []
         #expect(navigation.selection == nil)

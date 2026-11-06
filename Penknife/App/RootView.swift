@@ -5,6 +5,7 @@
 
 import SwiftUI
 import PenknifeCore
+import PenknifeUI
 
 /// The top-level tabs of the app.
 enum AppTab: Hashable {
@@ -78,33 +79,43 @@ struct RootView: View {
 
 /// The Jobs tab: a stack on compact width, the list and the selected job
 /// side by side on regular width. Both use the model's path, so a link to
-/// a job, or a width change, shows the same job.
+/// a job, or a width change, shows the same job. Writes from the container
+/// being replaced are dropped (see NavigationContainerSwitch).
 private struct JobsTab: View {
     @Environment(JobsModel.self) private var jobs
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
         @Bindable var jobs = jobs
-        if sizeClass == .regular {
-            NavigationSplitView {
-                JobsView(selection: $jobs.selectedJob)
-            } detail: {
-                NavigationStack {
-                    if let id = jobs.selectedJob {
-                        JobDetailView(jobID: id)
-                    } else {
-                        ContentUnavailableView("Choose a Job", systemImage: "tray", description: Text("Pick a job from the list."))
+        let container: ToolContainer = sizeClass == .regular ? .split : .stack
+        // Before the containers are built, so the old one's writes are stale.
+        let _ = jobs.containers.show(container)
+        Group {
+            if container == .split {
+                NavigationSplitView {
+                    JobsView(selection: jobs.containers.guarding($jobs.selectedJob, in: .split))
+                } detail: {
+                    NavigationStack {
+                        if let id = jobs.selectedJob {
+                            JobDetailView(jobID: id)
+                        } else {
+                            ContentUnavailableView("Choose a Job", systemImage: "tray", description: Text("Pick a job from the list."))
+                        }
                     }
+                    .id(jobs.selectedJob)
                 }
-                .id(jobs.selectedJob)
+            } else {
+                NavigationStack(path: jobs.containers.guarding($jobs.stackPath, in: .stack)) {
+                    JobsView()
+                        .navigationDestination(for: UUID.self) { id in
+                            JobDetailView(jobID: id)
+                        }
+                }
             }
-        } else {
-            NavigationStack(path: $jobs.path) {
-                JobsView()
-                    .navigationDestination(for: UUID.self) { id in
-                        JobDetailView(jobID: id)
-                    }
-            }
+        }
+        // A stack that replaced the split view pushes the job once settled.
+        .task(id: sizeClass) {
+            await jobs.containers.releaseWhenSettled()
         }
     }
 }
