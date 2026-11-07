@@ -12,7 +12,6 @@ enum AppTab: Hashable {
     case tools
     case jobs
     case settings
-    case search
 }
 
 /// The app's root: a system tab bar with one navigation stack per tab.
@@ -24,19 +23,19 @@ struct RootView: View {
     @Environment(ObservableSettings.self) private var settings
     @State private var isShowingGuide = false
 
-    /// Each tab's selected tool and tool sessions, held above the stack or
-    /// split view so folding or unfolding keeps them.
+    /// The Tools tab's selected tool, search text and tool sessions, held
+    /// above the stack or split view so folding or unfolding keeps them.
     @State private var toolsNavigation = ToolsNavigation()
-    @State private var searchNavigation = ToolsNavigation()
 
     var body: some View {
         TabView(selection: $selection) {
-            // Browse all tools grouped by category.
+            // Browse all tools grouped by category, or search them.
             Tab("Tools", systemImage: "wrench.and.screwdriver", value: .tools) {
                 // A stack on compact width, list and tool side by side on
-                // regular width; the open tool survives the switch.
+                // regular width; the open tool and the search text survive
+                // the switch.
                 AdaptiveToolsTab(navigation: toolsNavigation, storageKey: "penknife.tools.selectedTool") { selection in
-                    ToolListView(selection: selection)
+                    ToolListView(query: toolsNavigation.query, selection: selection)
                 }
             }
 
@@ -49,13 +48,6 @@ struct RootView: View {
             Tab("Settings", systemImage: "gear", value: .settings) {
                 NavigationStack {
                     SettingsView()
-                }
-            }
-
-            // The search role places this tab in the system search position.
-            Tab(value: .search, role: .search) {
-                AdaptiveToolsTab(navigation: searchNavigation, storageKey: "penknife.search.selectedTool") { selection in
-                    ToolSearchView(query: $searchNavigation.query, selection: selection)
                 }
             }
         }

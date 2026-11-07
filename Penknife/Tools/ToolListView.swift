@@ -7,12 +7,25 @@ import SwiftUI
 import PenknifeCore
 
 /// The main tool list, with one section per category that has tools.
+/// While a search is typed it shows the matching tools as one flat list
+/// instead (see ``ToolSearch``); clearing the search brings the sections
+/// back.
 struct ToolListView: View {
     @Environment(\.toolRegistry) private var registry
+
+    /// The search field's text; blank shows the category sections.
+    var query: String = ""
 
     /// The sidebar's selection on regular width; `nil` in a stack, where
     /// rows push the tool instead.
     var selection: Binding<ToolID?>? = nil
+
+    private var isSearching: Bool { !ToolSearch.words(in: query).isEmpty }
+
+    /// The tools matching the search, in registry order.
+    private var results: [ToolDescriptor] {
+        ToolSearch.results(in: registry.all, matching: query, categoryTitle: { String(localized: $0.title) })
+    }
 
     /// Categories in `ToolCategory.allCases` order, each paired with its
     /// tools; categories without tools are left out.
@@ -33,6 +46,15 @@ struct ToolListView: View {
                     systemImage: "wrench.and.screwdriver",
                     description: Text("Tools will appear here as they are added to Penknife.")
                 )
+            } else if isSearching {
+                let found = results
+                if found.isEmpty {
+                    ContentUnavailableView.search(text: query)
+                } else {
+                    List(found, selection: selection) { tool in
+                        ToolRow(tool: tool)
+                    }
+                }
             } else {
                 List(selection: selection) {
                     ForEach(sections, id: \.category) { section in

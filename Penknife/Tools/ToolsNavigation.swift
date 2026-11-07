@@ -29,8 +29,8 @@ final class ToolsNavigation {
         }
     }
 
-    /// The search text, for the Search tab; kept here so a width change
-    /// does not clear it.
+    /// The Tools list's search text; kept here so a width change does not
+    /// clear it.
     var query = ""
 
     /// The sessions of this tab's tools.
@@ -58,6 +58,12 @@ final class ToolsNavigation {
 /// A tab that shows a list of tools: a stack on compact width, a split
 /// view with the list as its sidebar on regular width. The scene saves the
 /// selected tool's ID (only the ID) under `storageKey`.
+///
+/// The list gets the "Search Tools" field in the system's default
+/// placement. It is attached to the list at the root of each container,
+/// not to the container, so a tool pushed in the stack does not show it.
+/// Its text is ``ToolsNavigation/query``, guarded like the selection, so
+/// the container being torn down at a width change cannot clear it.
 struct AdaptiveToolsTab<Sidebar: View>: View {
     @Bindable var navigation: ToolsNavigation
     let storageKey: String
@@ -83,6 +89,7 @@ struct AdaptiveToolsTab<Sidebar: View>: View {
             if container == .split {
                 NavigationSplitView {
                     list(navigation.sessions.containers.guarding($navigation.selection, in: .split))
+                        .searchable(text: navigation.sessions.containers.guarding($navigation.query, in: .split), prompt: Text("Search Tools"))
                 } detail: {
                     // A fresh stack per tool, for the tool's own screens.
                     NavigationStack {
@@ -102,6 +109,7 @@ struct AdaptiveToolsTab<Sidebar: View>: View {
             } else {
                 NavigationStack(path: navigation.sessions.containers.guarding($navigation.path, in: .stack)) {
                     list(nil)
+                        .searchable(text: navigation.sessions.containers.guarding($navigation.query, in: .stack), prompt: Text("Search Tools"))
                         .toolDestination()
                 }
                 .environment(\.toolContainer, .stack)

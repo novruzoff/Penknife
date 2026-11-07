@@ -55,10 +55,14 @@ final class PenknifeUITests: XCTestCase {
     func testExample() throws {
         let app = launch()
 
-        // The main tabs are present in the tab bar.
+        // The main tabs are present in the tab bar, and only those: search
+        // is a field on the Tools list, not a tab.
         XCTAssertTrue(tab("Tools", in: app).waitForExistence(timeout: 5))
         XCTAssertTrue(tab("Jobs", in: app).exists)
         XCTAssertTrue(tab("Settings", in: app).exists)
+        if app.tabBars.firstMatch.exists {
+            XCTAssertEqual(app.tabBars.firstMatch.buttons.count, 3)
+        }
 
         // The Jobs tab opens; with nothing handed off it explains itself.
         tab("Jobs", in: app).tap()
@@ -96,6 +100,57 @@ final class PenknifeUITests: XCTestCase {
             goBack(from: title, in: app)
             XCTAssertTrue(app.navigationBars["Penknife"].waitForExistence(timeout: 5))
         }
+    }
+
+    /// The Tools list's search field: typing filters the list to matching
+    /// tools, a result opens its screen, and clearing the field brings the
+    /// category sections back.
+    @MainActor
+    func testSearchingTheToolsList() throws {
+        let app = launch()
+        XCTAssertTrue(tab("Tools", in: app).waitForExistence(timeout: 5))
+        tab("Tools", in: app).tap()
+        XCTAssertTrue(app.navigationBars["Penknife"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Link Cleaner"].waitForExistence(timeout: 5))
+
+        // The field may start scrolled out of sight under the title.
+        let field = app.searchFields["Search Tools"].firstMatch
+        if !field.waitForExistence(timeout: 3) || !field.isHittable {
+            app.swipeDown()
+        }
+        XCTAssertTrue(field.waitForExistence(timeout: 5), "No Search Tools field")
+        field.tap()
+        field.typeText("password")
+
+        // Only the matching tool is listed, without category sections.
+        let result = app.staticTexts["Password Generator"].firstMatch
+        XCTAssertTrue(result.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Link Cleaner"].waitForNonExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["Network Tools"].exists)
+
+        // A search with no results says so.
+        field.typeText("zzzz")
+        let noResults = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'No Results'")).firstMatch
+        XCTAssertTrue(noResults.waitForExistence(timeout: 5))
+        for _ in 0..<4 { field.typeText(XCUIKeyboardKey.delete.rawValue) }
+
+        // A result opens its screen, as tapping it in the list does.
+        XCTAssertTrue(result.waitForExistence(timeout: 5))
+        result.tap()
+        XCTAssertTrue(app.navigationBars["Password Generator"].waitForExistence(timeout: 5))
+        goBack(from: "Password Generator", in: app)
+
+        // Clearing the search brings every tool and the sections back.
+        let clear = app.searchFields["Search Tools"].buttons.firstMatch
+        if clear.waitForExistence(timeout: 3) {
+            clear.tap()
+        }
+        let cancel = app.buttons["Cancel"].firstMatch
+        if cancel.exists { cancel.tap() }
+        XCTAssertTrue(app.staticTexts["Link Cleaner"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Password Generator"].exists)
+        let header = app.staticTexts.matching(NSPredicate(format: "label ==[c] 'Privacy'")).firstMatch
+        XCTAssertTrue(header.waitForExistence(timeout: 5), "The category sections did not come back")
     }
 
     /// Switching to another tab and back keeps the Photo Privacy screen

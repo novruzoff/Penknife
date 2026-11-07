@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Keeps what a tab has open while the width class changes and the tab
 /// swaps its compact-width stack for a regular-width split view, or back.
-/// The Tools, Search and Jobs tabs each own one.
+/// The Tools and Jobs tabs each own one.
 ///
 /// SwiftUI misbehaves in two ways during that swap:
 /// - The container being torn down writes "nothing open" to the navigation
