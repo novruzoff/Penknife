@@ -49,7 +49,7 @@ struct ImageToolsScreen: View {
         Form {
             addSection
 
-            ImageToolsOptionsSections(options: $model.options)
+            ImageToolsOptionsSections(options: $model.options, onQualityEditingChanged: model.qualityEditingChanged)
 
             if !model.items.isEmpty {
                 Section {
@@ -116,7 +116,8 @@ struct ImageToolsScreen: View {
         .onChange(of: model.options) {
             settings[ImageToolsSettings.optionsKey] = model.options
         }
-        // Convert again whenever the images or options change.
+        // Convert again whenever the images or options change; the model
+        // keeps runs from overlapping and waits for a quality drag to settle.
         .task(id: model.runKey) {
             await model.process()
         }

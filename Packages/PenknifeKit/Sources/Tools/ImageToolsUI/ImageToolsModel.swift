@@ -19,6 +19,15 @@ import UIKit
 ///   when it has moved on.
 /// - Images are processed off the main actor, one at a time.
 ///
+/// Runs never overlap. Cancelling a run's task stops it at the processor's
+/// next checkpoint, but a decode already under way finishes, so a new run
+/// waits for the one in progress. Only the newest request then starts:
+/// ``process()`` calls for options that changed while they waited return
+/// without running. A quality change also waits ``qualityDebounce`` for the
+/// slider to settle, unless the drag ends first
+/// (``qualityEditingChanged(_:)``). Every other change runs as soon as the
+/// run in progress has stopped.
+///
 /// ``options`` is what the user chose and is what gets saved. With a pixel
 /// budget a run may use other options for an image,
 /// ``effectiveOptions(for:)``, which are never written back, so the saved
@@ -36,6 +45,21 @@ final class ImageToolsModel {
         _ usedNames: inout Set<String>
     ) async throws -> ImageToolsResult
 
+    /// What the model passes the processor: ``Processor``'s inputs plus
+    /// what it already read about the source.
+    private typealias Job = @Sendable (
+        _ input: URL,
+        _ options: ImageToolsOptions,
+        _ outputDirectory: URL,
+        _ pixelBudget: Int?,
+        _ sourceInfo: ImageProcessor.SourceInfo?,
+        _ usedNames: inout Set<String>
+    ) async throws -> ImageToolsResult
+
+    /// How long a quality change waits for another before converting, so
+    /// a slider drag converts once instead of at every step.
+    static let qualityDebounce: Duration = .milliseconds(300)
+
     /// One chosen image.
     struct Item: Identifiable {
         let id = UUID()
@@ -46,8 +70,10 @@ final class ImageToolsModel {
         var ownedFolder: URL?
         /// A small preview, once loaded.
         var thumbnail: UIImage?
-        /// The upright size, once read; only read under a pixel budget.
-        var pixelSize: ImagePixelSize?
+        /// The upright size and auxiliary data, read once per image.
+        var sourceInfo: ImageProcessor.SourceInfo?
+        /// The upright size, once read.
+        var pixelSize: ImagePixelSize? { sourceInfo?.pixelSize }
         /// The converted copy for the current options, once written.
         var result: ImageToolsResult?
         /// Why the image could not be converted.
@@ -67,7 +93,9 @@ final class ImageToolsModel {
     /// ``ImageProcessor`` when it runs.
     var options: ImageToolsOptions {
         didSet {
-            if options != oldValue { invalidateResults() }
+            guard options != oldValue else { return }
+            invalidateResults()
+            waitsForQualityToSettle = Self.onlyQualityChanged(from: oldValue, to: options)
         }
     }
 
@@ -86,12 +114,22 @@ final class ImageToolsModel {
     @ObservationIgnored private var scratch: ScratchDirectory?
     /// The folder holding the current run's copies.
     @ObservationIgnored private var outputFolder: URL?
+    /// The run in progress; at most one runs at a time.
+    @ObservationIgnored private var currentRun: (id: Int, task: Task<Void, Never>)?
+    @ObservationIgnored private var runCount = 0
+    /// Whether the latest change was to the quality only, so the next run
+    /// waits ``qualityDebounce`` for the slider to settle.
+    @ObservationIgnored private var waitsForQualityToSettle = false
+    /// The debounce wait in progress; ending the drag cancels it.
+    @ObservationIgnored private var settleWait: Task<Void, Never>?
 
     private let workParent: URL
     /// The largest output in pixels, or `nil` for no limit; the share
     /// extension sets ``ImageProcessor/shareExtensionPixelBudget``.
     private let pixelBudget: Int?
-    @ObservationIgnored private let processor: Processor
+    @ObservationIgnored private let processor: Job
+    /// Times the quality debounce; tests pass one they control.
+    @ObservationIgnored private let clock: any Clock<Duration>
 
     /// Creates a model.
     ///
@@ -102,18 +140,34 @@ final class ImageToolsModel {
     ///   - workParent: Where the model creates its work directory.
     ///   - pixelBudget: The largest output in pixels, or `nil`.
     ///   - processor: Processes one image; tests pass one they control.
+    ///   - clock: Times the quality debounce; tests pass one they control.
     init(
         files: [URL] = [],
         options: ImageToolsOptions = ImageToolsOptions(),
         workParent: URL = WorkDirectory.temporaryParent(),
         pixelBudget: Int? = nil,
-        processor: Processor? = nil
+        processor: Processor? = nil,
+        clock: any Clock<Duration> = ContinuousClock()
     ) {
         self.options = options.sanitized
         self.workParent = workParent
         self.pixelBudget = pixelBudget
-        self.processor = processor ?? { input, options, outputDirectory, pixelBudget, usedNames in
-            try ImageProcessor.process(input, options: options, outputDirectory: outputDirectory, pixelBudget: pixelBudget, usedNames: &usedNames)
+        self.clock = clock
+        if let processor {
+            self.processor = { input, options, outputDirectory, pixelBudget, _, usedNames in
+                try await processor(input, options, outputDirectory, pixelBudget, &usedNames)
+            }
+        } else {
+            self.processor = { input, options, outputDirectory, pixelBudget, sourceInfo, usedNames in
+                try ImageProcessor.process(
+                    input,
+                    options: options,
+                    outputDirectory: outputDirectory,
+                    pixelBudget: pixelBudget,
+                    auxiliary: sourceInfo?.auxiliary,
+                    usedNames: &usedNames
+                )
+            }
         }
         self.items = files.prefix(ImageToolsEngine.maxImages).map { Item(file: $0) }
     }
@@ -212,25 +266,78 @@ final class ImageToolsModel {
         }
     }
 
-    /// Reads the size of every image that has none yet, without decoding.
-    func loadPixelSizes() async {
-        for item in items where item.pixelSize == nil {
-            let size = await Self.pixelSize(of: item.file)
+    /// Reads the size and auxiliary data of every image that has none yet,
+    /// without decoding. Each image is read once, not once per run.
+    func loadSourceInfo() async {
+        for item in items where item.sourceInfo == nil {
+            let info = await Self.sourceInfo(of: item.file)
             guard let index = items.firstIndex(where: { $0.id == item.id }) else { continue }
-            items[index].pixelSize = size
+            items[index].sourceInfo = info
         }
+    }
+
+    /// Tells the model whether the quality slider is being dragged. When
+    /// the drag ends, a conversion waiting for the quality to settle starts
+    /// at once.
+    func qualityEditingChanged(_ isEditing: Bool) {
+        guard !isEditing else { return }
+        waitsForQualityToSettle = false
+        settleWait?.cancel()
     }
 
     /// Converts every image with the current options into a fresh folder.
     ///
-    /// A run that is cancelled, or whose inputs changed while it ran,
-    /// deletes what it wrote and publishes nothing.
+    /// Call it whenever ``runKey`` changes, cancelling the previous call, as
+    /// `.task(id:)` does. It waits for a quality change to settle and for
+    /// the run in progress to stop, then converts only if the images and
+    /// options are still the ones it was called for. A run that is
+    /// cancelled, or whose inputs changed while it ran, deletes what it
+    /// wrote and publishes nothing.
     func process() async {
         let key = runKey
         let run = generation
         guard finishedRunKey != key else { return }
+        isProcessing = true
+        defer { if run == generation { isProcessing = false } }
+
+        if waitsForQualityToSettle {
+            // Ends early, without error, when the drag ends.
+            let wait = Task { [clock] in
+                _ = try? await clock.sleep(for: Self.qualityDebounce)
+            }
+            settleWait = wait
+            await withTaskCancellationHandler {
+                await wait.value
+            } onCancel: {
+                wait.cancel()
+            }
+        }
+
+        // One run at a time: a cancelled run still finishes the step it is
+        // in, so wait for it rather than decode a second image beside it.
+        while let running = currentRun {
+            await running.task.value
+        }
+        guard run == generation, !Task.isCancelled, finishedRunKey != key else { return }
+
+        runCount += 1
+        let id = runCount
+        let task = Task { await self.perform(key: key, generation: run, id: id) }
+        currentRun = (id, task)
+        await withTaskCancellationHandler {
+            await task.value
+        } onCancel: {
+            task.cancel()
+        }
+    }
+
+    /// One run: converts every image into a fresh folder and publishes the
+    /// results if the inputs are unchanged and the run was not cancelled.
+    private func perform(key: RunKey, generation run: Int, id: Int) async {
+        // Waiting runs resume only once this one is cleared.
+        defer { if currentRun?.id == id { currentRun = nil } }
         // Sizes come first: they decide the options this run uses.
-        if pixelBudget != nil { await loadPixelSizes() }
+        await loadSourceInfo()
         await loadThumbnails()
         guard run == generation, !Task.isCancelled, !items.isEmpty else { return }
 
@@ -243,9 +350,7 @@ final class ImageToolsModel {
             return
         }
 
-        isProcessing = true
-        defer { if run == generation { isProcessing = false } }
-        let jobs = items.map { (file: $0.file, options: effectiveOptions(for: $0)) }
+        let jobs = items.map { (file: $0.file, options: effectiveOptions(for: $0), sourceInfo: $0.sourceInfo) }
         let results = await Self.run(jobs, into: folder, pixelBudget: pixelBudget, using: processor)
 
         guard run == generation, !Task.isCancelled else {
@@ -280,10 +385,20 @@ final class ImageToolsModel {
         outputFolder = nil
         finishedRunKey = nil
         isProcessing = false
+        // Only a quality change waits to settle; ``options`` sets it again.
+        waitsForQualityToSettle = false
         for index in items.indices {
             items[index].result = nil
             items[index].errorMessage = nil
         }
+    }
+
+    /// Whether only the quality changed, as it does at each slider step.
+    private static func onlyQualityChanged(from old: ImageToolsOptions, to new: ImageToolsOptions) -> Bool {
+        guard case .quality = old.compression, case .quality = new.compression else { return false }
+        var unchanged = old
+        unchanged.compression = new.compression
+        return unchanged == new
     }
 
     private func makeWorkDirectory() throws -> WorkDirectory {
@@ -299,18 +414,18 @@ final class ImageToolsModel {
     /// stopping early when cancelled. Output names are unique within the
     /// run.
     @concurrent
-    nonisolated static func run(
-        _ jobs: [(file: URL, options: ImageToolsOptions)],
+    private nonisolated static func run(
+        _ jobs: [(file: URL, options: ImageToolsOptions, sourceInfo: ImageProcessor.SourceInfo?)],
         into folder: URL,
         pixelBudget: Int?,
-        using processor: Processor
+        using processor: Job
     ) async -> [Result<ImageToolsResult, any Error>] {
         var usedNames: Set<String> = []
         var results: [Result<ImageToolsResult, any Error>] = []
         for job in jobs {
             if Task.isCancelled { break }
             do {
-                results.append(.success(try await processor(job.file, job.options, folder, pixelBudget, &usedNames)))
+                results.append(.success(try await processor(job.file, job.options, folder, pixelBudget, job.sourceInfo, &usedNames)))
             } catch {
                 results.append(.failure(error))
             }
@@ -318,10 +433,10 @@ final class ImageToolsModel {
         return results
     }
 
-    /// An image's upright size, off the main actor.
+    /// An image's upright size and auxiliary data, off the main actor.
     @concurrent
-    nonisolated static func pixelSize(of file: URL) async -> ImagePixelSize? {
-        ImageProcessor.pixelSize(of: file)
+    nonisolated static func sourceInfo(of file: URL) async -> ImageProcessor.SourceInfo? {
+        ImageProcessor.sourceInfo(of: file)
     }
 
     /// A small, upright thumbnail, decoded at thumbnail size only.

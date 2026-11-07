@@ -29,6 +29,11 @@ import UniformTypeIdentifiers
 ///
 /// Images are processed one at a time, so only one decoded image is in
 /// memory, which matters in the share extension.
+///
+/// Processing is synchronous, but it stops when its task is cancelled:
+/// ``process(_:options:outputDirectory:pixelBudget:auxiliary:usedNames:)``
+/// checks after the decode, before each encode and before the read-back,
+/// so a run whose result is no longer wanted releases its decode early.
 public enum ImageProcessor {
     /// Added to the source's base name, e.g. "IMG_0001-penknife.jpg".
     public static let fileSuffix = "-penknife"
@@ -95,14 +100,21 @@ public enum ImageProcessor {
 
     /// Processes one image into `outputDirectory`.
     ///
-    /// - Parameter usedNames: Lower-cased file names already given out in
-    ///   this batch; the new name is added.
-    /// - Throws: ``ImageToolsError``.
+    /// - Parameters:
+    ///   - auxiliary: The auxiliary data the file carries, when already
+    ///   read with ``sourceInfo(of:)``; `nil` reads it here.
+    ///   - usedNames: Lower-cased file names already given out in this
+    ///   batch; the new name is added.
+    /// - Throws: ``ImageToolsError``, or `CancellationError` when the
+    ///   current task is cancelled. A cancelled call leaves nothing in
+    ///   `outputDirectory`: attempts live in a staging folder that is
+    ///   always deleted, and only a finished file is moved into place.
     public static func process(
         _ file: URL,
         options rawOptions: ImageToolsOptions,
         outputDirectory: URL,
         pixelBudget: Int? = nil,
+        auxiliary knownAuxiliary: Set<AuxiliaryKind>? = nil,
         usedNames: inout Set<String>
     ) throws -> ImageToolsResult {
         let options = rawOptions.sanitized
@@ -127,6 +139,13 @@ public enum ImageProcessor {
             throw ImageToolsError.tooLargeForShareSheet(name: name, megapixels: Int((Double(expectedPixels) / 1_000_000).rounded(.up)))
         }
 
+        // What the source carries that the output cannot. Read before the
+        // decode, and from the file's description rather than by copying
+        // the auxiliary images, so no gain map is in memory with the decode.
+        let auxiliary = knownAuxiliary ?? AuxiliaryKind.present(in: source, at: index)
+        if auxiliary.contains(.hdrGainMap) { flags.insert(.hdrNotKept) }
+        if auxiliary.contains(.depth) || auxiliary.contains(.matte) { flags.insert(.depthNotKept) }
+
         let thumbnailOptions: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
             kCGImageSourceCreateThumbnailWithTransform: true,
@@ -136,11 +155,7 @@ public enum ImageProcessor {
         guard let image = CGImageSourceCreateThumbnailAtIndex(source, index, thumbnailOptions as CFDictionary) else {
             throw ImageToolsError.notAnImage(name: name)
         }
-
-        // What the source carries that the output cannot.
-        let auxiliary = AuxiliaryKind.present(at: file)
-        if auxiliary.contains(.hdrGainMap) { flags.insert(.hdrNotKept) }
-        if auxiliary.contains(.depth) || auxiliary.contains(.matte) { flags.insert(.depthNotKept) }
+        try Task.checkCancellation()
 
         let outputType = resolvedType(options.format, source: sourceType)
         var imageProperties = metadata(from: properties, removeLocation: options.removeLocation)
@@ -173,19 +188,21 @@ public enum ImageProcessor {
         switch options.compression {
         case .quality(let quality):
             let url = staging.appending(path: "encoded")
+            try Task.checkCancellation()
             guard encode(image, to: url, type: outputType, properties: imageProperties, quality: lossy ? quality : nil) else {
                 throw ImageToolsError.couldNotWrite(name: name)
             }
             encoded = (url, lossy ? quality : nil)
         case .targetSize(let bytes):
             if lossy {
-                guard let found = searchQuality(image, type: outputType, properties: imageProperties, targetBytes: bytes, in: staging) else {
+                guard let found = try searchQuality(image, type: outputType, properties: imageProperties, targetBytes: bytes, in: staging) else {
                     throw ImageToolsError.couldNotWrite(name: name)
                 }
                 if !found.reached { flags.insert(.targetSizeNotReached) }
                 encoded = (found.url, found.quality)
             } else {
                 let url = staging.appending(path: "encoded")
+                try Task.checkCancellation()
                 guard encode(image, to: url, type: outputType, properties: imageProperties, quality: nil) else {
                     throw ImageToolsError.couldNotWrite(name: name)
                 }
@@ -198,6 +215,7 @@ public enum ImageProcessor {
         // verified stripper, including any auxiliary data. If something is
         // left, the stripper cleans the file; if it cannot, no copy is kept.
         var finalURL = encoded.url
+        try Task.checkCancellation()
         if options.removeLocation, !PhotoMetadataStripper.isFree(of: .locationOnly, at: finalURL) {
             do {
                 finalURL = try PhotoMetadataStripper.strip(finalURL, mode: .locationOnly, outputDirectory: staging).outputURL
@@ -258,6 +276,28 @@ public enum ImageProcessor {
         let index = CGImageSourceGetPrimaryImageIndex(source)
         let properties = CGImageSourceCopyPropertiesAtIndex(source, index, [kCGImageSourceShouldCache: false] as CFDictionary) as? [CFString: Any] ?? [:]
         return uprightSize(properties)
+    }
+
+    /// What Image Tools needs to know about a source before converting it,
+    /// read once per image without decoding it.
+    public struct SourceInfo: Sendable, Hashable {
+        /// The upright size of the primary image.
+        public let pixelSize: ImagePixelSize
+        /// The auxiliary data attached to the primary image, read as
+        /// ``AuxiliaryKind/present(in:at:)`` reads it.
+        public let auxiliary: Set<AuxiliaryKind>
+    }
+
+    /// The size and auxiliary data of the primary image of the file at
+    /// `url`, without decoding it; `nil` when it cannot be read.
+    public static func sourceInfo(of url: URL) -> SourceInfo? {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary),
+              CGImageSourceGetCount(source) > 0
+        else { return nil }
+        let index = CGImageSourceGetPrimaryImageIndex(source)
+        let properties = CGImageSourceCopyPropertiesAtIndex(source, index, [kCGImageSourceShouldCache: false] as CFDictionary) as? [CFString: Any] ?? [:]
+        guard let size = uprightSize(properties) else { return nil }
+        return SourceInfo(pixelSize: size, auxiliary: AuxiliaryKind.present(in: source, at: index))
     }
 
     /// The size an image has once orientated: orientations 5 to 8 swap
@@ -374,14 +414,18 @@ public enum ImageProcessor {
     /// and 1, keeping the best file that fits. At most
     /// ``maxTargetEncodes`` encodes in total; each attempt is a file, so
     /// no encoded data is held in memory.
+    ///
+    /// - Throws: `CancellationError` before an attempt when the current
+    ///   task is cancelled.
     static func searchQuality(
         _ image: CGImage,
         type: UTType,
         properties: [CFString: Any],
         targetBytes: Int,
         in staging: URL
-    ) -> (url: URL, quality: Double, reached: Bool)? {
+    ) throws -> (url: URL, quality: Double, reached: Bool)? {
         let lowestURL = staging.appending(path: "attempt-0")
+        try Task.checkCancellation()
         guard encode(image, to: lowestURL, type: type, properties: properties, quality: lowestTargetQuality) else {
             return nil
         }
@@ -395,6 +439,7 @@ public enum ImageProcessor {
         for attempt in 1..<maxTargetEncodes {
             let quality = (low + high) / 2
             let url = staging.appending(path: "attempt-\(attempt)")
+            try Task.checkCancellation()
             guard encode(image, to: url, type: type, properties: properties, quality: quality) else { continue }
             if fileSize(url) <= targetBytes {
                 best = (url, quality)

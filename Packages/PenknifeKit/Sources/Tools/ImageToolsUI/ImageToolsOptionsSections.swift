@@ -9,6 +9,9 @@ struct ImageToolsOptionsSections: View {
     /// The share sheet's limit for the images; `nil` in the app, where
     /// every size is available.
     var sizeLimit: ShareSheetSizeLimit? = nil
+    /// Called when a drag of the quality slider starts (`true`) and ends
+    /// (`false`), so a conversion can wait for the drag to finish.
+    var onQualityEditingChanged: (Bool) -> Void = { _ in }
 
     var body: some View {
         formatSection
@@ -211,7 +214,8 @@ struct ImageToolsOptionsSections: View {
                     } set: {
                         options.compression = .quality(($0 * 20).rounded() / 20)
                     },
-                    in: 0...1
+                    in: 0...1,
+                    onEditingChanged: onQualityEditingChanged
                 )
                 .accessibilityLabel(LocalizedStringResource("Quality", bundle: .module))
                 .accessibilityValue(Text(quality, format: .percent.precision(.fractionLength(0))))

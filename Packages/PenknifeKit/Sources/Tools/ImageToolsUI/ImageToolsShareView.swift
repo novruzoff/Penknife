@@ -11,7 +11,8 @@ import SwiftUI
 /// not established, so photo saving stays in the app.
 ///
 /// Memory: the share extension has a low memory limit. Images are
-/// processed one at a time and released before the next, and sizes above
+/// processed one at a time and released before the next, runs never
+/// overlap (see ``ImageToolsModel``), and sizes above
 /// ``ImageProcessor/shareExtensionPixelBudget`` are replaced for this
 /// session, as ``ShareSheetSizeLimit`` describes. The picker marks them,
 /// and a line says when the replacement is in use.
@@ -56,7 +57,11 @@ public struct ImageToolsShareView: View {
     public var body: some View {
         Form {
             if hasOnlyImages {
-                ImageToolsOptionsSections(options: $model.options, sizeLimit: model.sizeLimit)
+                ImageToolsOptionsSections(
+                    options: $model.options,
+                    sizeLimit: model.sizeLimit,
+                    onQualityEditingChanged: model.qualityEditingChanged
+                )
 
                 Section {
                     ForEach(model.items) { item in
@@ -128,6 +133,8 @@ public struct ImageToolsShareView: View {
         .onChange(of: model.options) {
             store?.set(model.options, for: ImageToolsSettings.optionsKey)
         }
+        // The model runs one conversion at a time and waits for a quality
+        // drag to settle, so a new key never starts a second decode.
         .task(id: model.runKey) {
             await model.process()
         }
