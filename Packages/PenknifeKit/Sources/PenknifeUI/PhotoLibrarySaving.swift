@@ -37,7 +37,13 @@ struct SystemPhotoLibrary: PhotoLibraryWriting {
         // cleaned copy's metadata exactly. Photos copies the file; the
         // copy in the work directory stays in place until it is deleted.
         let resource: PHAssetResourceType = PhotoLibrarySaver.isVideo(url) ? .video : .photo
-        try await PHPhotoLibrary.shared().performChanges {
+        // Photos runs the change block on its own serial queue
+        // (PHPhotoLibrary.h), never on the main thread. Written plainly
+        // here it would inherit this type's main-actor isolation, and
+        // Swift 6's executor check would stop the app when Photos calls
+        // it. @Sendable makes it nonisolated; it only captures the URL and
+        // the resource type, which are both Sendable.
+        try await PHPhotoLibrary.shared().performChanges { @Sendable in
             PHAssetCreationRequest.forAsset().addResource(with: resource, fileURL: url, options: nil)
         }
     }

@@ -44,6 +44,10 @@ struct PenknifeApp: App {
                 }
                 .task {
                     appDelegate.openLink = { [jobs = dependencies.jobs] url in jobs.open(url) }
+                    #if DEBUG
+                    // Only with the UI-test launch argument.
+                    await dependencies.jobs.seedForUITestsIfRequested()
+                    #endif
                     // Removes finished jobs older than 7 days.
                     await dependencies.jobs.start()
                     await dependencies.jobs.activate()

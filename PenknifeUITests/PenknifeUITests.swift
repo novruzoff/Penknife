@@ -36,8 +36,10 @@ final class PenknifeUITests: XCTestCase {
 
     /// Launches the app and closes the first-launch guide if it shows.
     @MainActor
-    private func launch() -> XCUIApplication {
+    private func launch(arguments: [String] = [], before: (XCUIApplication) -> Void = { _ in }) -> XCUIApplication {
         let app = XCUIApplication()
+        app.launchArguments += arguments
+        before(app)
         app.launch()
         let guide = app.navigationBars["How Penknife Works"]
         if guide.waitForExistence(timeout: 3) {
@@ -204,6 +206,57 @@ final class PenknifeUITests: XCTestCase {
         XCTAssertTrue(guide.waitForExistence(timeout: 5))
         guide.buttons["Done"].tap()
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+    }
+
+    /// Saves a finished job's video to the simulator's real photo library.
+    /// Photos runs its change block on its own queue, so the app stops
+    /// here if that block is ever main-actor isolated again.
+    ///
+    /// The Debug-only launch argument seeds one finished Video Compressor
+    /// job with a tiny generated .mov (see UITestJobSeed in the app).
+    @MainActor
+    func testSavingAJobVideoToPhotos() throws {
+        // Accept the add-only Photos prompt when it shows. Resetting the
+        // Photos permission makes it show again on most runs; if access was
+        // already given there is no prompt and the save goes straight on.
+        let monitor = addUIInterruptionMonitor(withDescription: "Photos access") { alert in
+            let allow = alert.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] 'Allow'")).firstMatch
+            guard allow.exists else { return false }
+            allow.tap()
+            return true
+        }
+        defer { removeUIInterruptionMonitor(monitor) }
+
+        let app = launch(arguments: ["-seed-finished-video-job"]) { app in
+            app.resetAuthorizationStatus(for: .photos)
+        }
+        XCTAssertTrue(tab("Jobs", in: app).waitForExistence(timeout: 5))
+        tab("Jobs", in: app).tap()
+        XCTAssertTrue(app.navigationBars["Jobs"].waitForExistence(timeout: 5))
+
+        let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Video Compressor'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "The seeded job is missing")
+        row.tap()
+        XCTAssertTrue(app.navigationBars["Job"].waitForExistence(timeout: 5))
+
+        let save = app.buttons["Save to Photos"].firstMatch
+        if !save.waitForExistence(timeout: 5) { app.swipeUp() }
+        XCTAssertTrue(save.waitForExistence(timeout: 5))
+        save.tap()
+
+        // The monitor runs only when the test next touches the app, so tap
+        // the top of the screen, where nothing reacts, until the result
+        // shows or the app is gone.
+        let saved = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Saved 1 video to Photos'")).firstMatch
+        let denied = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'allowed to add photos'")).firstMatch
+        for _ in 0..<5 {
+            if saved.waitForExistence(timeout: 3) { break }
+            guard app.state == .runningForeground else { break }
+            XCTAssertFalse(denied.exists, "Photos add access is denied on this simulator")
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.02)).tap()
+        }
+        XCTAssertEqual(app.state, .runningForeground, "Penknife stopped while saving to Photos")
+        XCTAssertTrue(saved.exists, "The saved message did not appear")
     }
 
     /// On regular width the Tools tab shows the list and the tool side by
