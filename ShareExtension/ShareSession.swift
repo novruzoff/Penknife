@@ -9,6 +9,9 @@ import Observation
 import UIKit
 import UniformTypeIdentifiers
 import PenknifeCore
+#if DEBUG
+import os
+#endif
 
 /// Loads the items shared into the extension and works out which tools
 /// can handle them.
@@ -58,16 +61,18 @@ final class ShareSession {
 
         guard let registry else {
             state = .failed(message: String(localized: "Penknife's tools could not be loaded."))
+            ShareLog.state(state, reason: "no tool registry")
             return
         }
 
-        let providers = (extensionContext?.inputItems ?? [])
-            .compactMap { $0 as? NSExtensionItem }
-            .flatMap { $0.attachments ?? [] }
+        let items = (extensionContext?.inputItems ?? []).compactMap { $0 as? NSExtensionItem }
+        let providers = items.flatMap { $0.attachments ?? [] }
+        ShareLog.received(items: items)
 
         do {
             guard let inputs = try await inputs(from: providers) else {
                 state = .unsupported
+                ShareLog.state(state, reason: "nothing loadable selected")
                 return
             }
             let tools = registry.tools(
@@ -75,9 +80,11 @@ final class ShareSession {
                 itemCount: inputs.count
             )
             state = tools.isEmpty ? .unsupported : .ready(inputs: inputs, tools: tools)
+            ShareLog.state(state, reason: tools.isEmpty ? "no tool accepts \(inputs.count) input(s)" : "tools matched")
         } catch {
             cleanUp()
             state = .failed(message: error.localizedDescription)
+            ShareLog.state(state, reason: "loading threw \(type(of: error))")
         }
     }
 
@@ -101,15 +108,21 @@ final class ShareSession {
             SharedItemClassifier.kind(forTypeIdentifiers: $0.registeredTypeIdentifiers)
         }
         guard let selection = SharedItemClassifier.selection(forAttachmentKinds: kinds) else {
+            ShareLog.selection(nil, kinds: kinds)
             return nil
         }
+        ShareLog.selection(selection, kinds: kinds)
 
         var inputs: [ToolInput] = []
         for (position, index) in selection.indices.enumerated() {
             let provider = providers[index]
             switch selection.kind {
             case .url:
-                guard let url = try await Self.loadWebURL(from: provider) else { return nil }
+                guard let url = try await Self.loadWebURL(from: provider) else {
+                    ShareLog.note("attachment \(index): no URL could be loaded")
+                    return nil
+                }
+                ShareLog.url(url, attachment: index)
                 inputs.append(.url(url))
             case .text:
                 guard let text = try await Self.loadPlainText(from: provider) else { return nil }
@@ -128,6 +141,15 @@ final class ShareSession {
                 guard let file = try await Self.loadDocumentFile(from: provider, kind: selection.kind, into: folder) else { return nil }
                 inputs.append(selection.kind == .pdf ? .pdfFile(file) : .movieFile(file))
             }
+        }
+        if selection.kind == .url {
+            // One link can arrive as several attachments (Messages does
+            // this); see ``SharedItemClassifier/collapsedURLs(_:)``.
+            let urls = inputs.compactMap { input -> URL? in
+                if case .url(let url) = input { url } else { nil }
+            }
+            inputs = SharedItemClassifier.collapsedURLs(urls).map(ToolInput.url)
+            ShareLog.note("links: \(urls.count) loaded, \(inputs.count) kept")
         }
         return inputs
     }
@@ -348,5 +370,65 @@ extension CGImagePropertyOrientation {
         case .rightMirrored: self = .rightMirrored
         @unknown default: self = .up
         }
+    }
+}
+
+// MARK: - Diagnostics
+
+/// Debug-build logging for share problems, readable in Console under the
+/// subsystem "com.novruzoff.penknife", category "Share". It records only
+/// counts, type identifiers, and a link's scheme and host: never a path,
+/// query, file name or shared text. In Release every call is empty.
+private enum ShareLog {
+    #if DEBUG
+    private static let logger = Logger(subsystem: "com.novruzoff.penknife", category: "Share")
+    #endif
+
+    static func received(items: [NSExtensionItem]) {
+        #if DEBUG
+        let attachments = items.flatMap { $0.attachments ?? [] }
+        logger.debug("share received: \(items.count, privacy: .public) item(s), \(attachments.count, privacy: .public) attachment(s)")
+        for (index, provider) in attachments.enumerated() {
+            logger.debug("attachment \(index, privacy: .public): \(provider.registeredTypeIdentifiers.joined(separator: ", "), privacy: .public)")
+        }
+        #endif
+    }
+
+    static func selection(_ selection: SharedItemSelection?, kinds: [SharedItemKind?]) {
+        #if DEBUG
+        let described = kinds.map { $0.map { "\($0)" } ?? "unrecognized" }.joined(separator: ", ")
+        if let selection {
+            logger.debug("kinds [\(described, privacy: .public)] -> selected \(String(describing: selection.kind), privacy: .public) at \(selection.indices, privacy: .public)")
+        } else {
+            logger.debug("kinds [\(described, privacy: .public)] -> nothing selected")
+        }
+        #endif
+    }
+
+    static func url(_ url: URL, attachment: Int) {
+        #if DEBUG
+        logger.debug("attachment \(attachment, privacy: .public): link scheme \(url.scheme ?? "none", privacy: .public), host \(url.host() ?? "none", privacy: .public)")
+        #endif
+    }
+
+    static func note(_ message: @autoclosure () -> String) {
+        #if DEBUG
+        let text = message()
+        logger.debug("\(text, privacy: .public)")
+        #endif
+    }
+
+    static func state(_ state: ShareSession.State, reason: String) {
+        #if DEBUG
+        let described: String
+        switch state {
+        case .loading: described = "loading"
+        case .ready(let inputs, let tools):
+            described = "ready: \(inputs.count) input(s) of \(Set(inputs.map { "\($0.kind)" }).sorted()), tools \(tools.map(\.id.rawValue))"
+        case .unsupported: described = "unsupported"
+        case .failed: described = "failed"
+        }
+        logger.debug("final state \(described, privacy: .public) (\(reason, privacy: .public))")
+        #endif
     }
 }

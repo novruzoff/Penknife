@@ -59,6 +59,51 @@ public enum SharedItemClassifier {
         return nil
     }
 
+    /// The links of a share, reduced to what one share means.
+    ///
+    /// Some apps, such as Messages, deliver one link as several
+    /// attachments, each with its own URL, so the share would otherwise
+    /// count as several links and match no tool.
+    /// - Links that are the same after ``normalized(_:)`` become one,
+    ///   keeping the first.
+    /// - When any `http` or `https` link is shared, only the first of them
+    ///   is kept: other schemes (an app's own links, for example) are
+    ///   dropped in its favour, and several different web links become the
+    ///   first one.
+    /// - Otherwise the distinct links are returned in order.
+    public static func collapsedURLs(_ urls: [URL]) -> [URL] {
+        if let web = urls.first(where: isHTTP) {
+            return [web]
+        }
+        var seen: Set<String> = []
+        return urls.filter { seen.insert(normalized($0)).inserted }
+    }
+
+    /// A link's identity for ``collapsedURLs(_:)``: scheme and host in
+    /// lower case, the scheme's default port dropped, and an empty web
+    /// path written as "/". Path, query and fragment are kept as they are.
+    public static func normalized(_ url: URL) -> String {
+        guard var components = URLComponents(url: url, resolvingAgainstBaseURL: false) else {
+            return url.absoluteString
+        }
+        let scheme = components.scheme?.lowercased()
+        components.scheme = scheme
+        components.host = components.host?.lowercased()
+        if (scheme == "http" && components.port == 80) || (scheme == "https" && components.port == 443) {
+            components.port = nil
+        }
+        if isHTTP(url), components.path.isEmpty {
+            components.path = "/"
+        }
+        return components.string ?? url.absoluteString
+    }
+
+    /// Whether the link is `http` or `https`.
+    private static func isHTTP(_ url: URL) -> Bool {
+        let scheme = url.scheme?.lowercased()
+        return scheme == "http" || scheme == "https"
+    }
+
     /// Returns the tool input for shared plain text.
     ///
     /// Text that, after trimming whitespace and line breaks, is exactly one
