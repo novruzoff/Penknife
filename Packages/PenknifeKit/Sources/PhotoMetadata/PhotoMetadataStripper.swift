@@ -131,7 +131,8 @@ public enum PhotoMetadataStripper {
 
         let original = Appearance(properties: properties)
         let before = ImageMetadataSummary(properties: properties, metadata: metadata)
-        let originalAuxiliary = AuxiliaryData.kinds(in: source, at: index)
+        // Only which kinds are there: their data is not copied here.
+        let originalAuxiliary = AuxiliaryData.presentKinds(in: source, at: index)
 
         // Every attempt is written into a private staging folder that is
         // always deleted, because ImageIO can leave partial files behind

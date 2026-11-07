@@ -145,9 +145,62 @@ enum AuxiliaryData {
         }
     }
 
-    /// The kinds of auxiliary data the image at `index` carries.
+    /// The kinds of auxiliary data the image at `index` carries, found by
+    /// copying each one's info dictionary, data included.
     static func kinds(in source: CGImageSource, at index: Int) -> Set<AuxiliaryKind> {
         Set(present(in: source, at: index).map(\.0.kind))
+    }
+
+    // MARK: - Presence without copying
+
+    /// The kinds of auxiliary data the image at `index` carries, without
+    /// copying any of it when the file lists them.
+    ///
+    /// `CGImageSourceCopyProperties` (CGImageSource.h) describes the whole
+    /// file under `kCGImagePropertyFileContentsDictionary`. Its
+    /// `kCGImagePropertyImages` array has one dictionary per image, with
+    /// `kCGImagePropertyImageIndex`, and each lists its auxiliary images
+    /// under `kCGImagePropertyAuxiliaryData` by
+    /// `kCGImagePropertyAuxiliaryDataType` (all in CGImageProperties.h).
+    /// That list is only a description, whereas
+    /// `CGImageSourceCopyAuxiliaryDataInfoAtIndex` copies each auxiliary
+    /// image's data: 11.8 MB for the gain map of a 48 MP photo.
+    ///
+    /// When the file lists nothing for the image, or a type that is not
+    /// in ``entries``, this falls back to ``kinds(in:at:)``. That costs
+    /// nothing when there is really nothing to copy, and stays correct
+    /// when a format does not describe its auxiliary images.
+    static func presentKinds(in source: CGImageSource, at index: Int) -> Set<AuxiliaryKind> {
+        let properties = CGImageSourceCopyProperties(source, [kCGImageSourceShouldCache: false] as CFDictionary) as? [CFString: Any] ?? [:]
+        return listedKinds(in: properties, at: index) ?? kinds(in: source, at: index)
+    }
+
+    /// The kinds of auxiliary data that file properties from
+    /// `CGImageSourceCopyProperties` list for the image at `index`; `nil`
+    /// when they list none for it or list a type not in ``entries``.
+    static func listedKinds(in fileProperties: [CFString: Any], at index: Int) -> Set<AuxiliaryKind>? {
+        guard let contents = fileProperties[kCGImagePropertyFileContentsDictionary] as? [CFString: Any],
+              let images = contents[kCGImagePropertyImages] as? [[CFString: Any]]
+        else { return nil }
+        // Match the image by its index; by position only when the file
+        // gives no indexes at all.
+        let indexes = images.map { ($0[kCGImagePropertyImageIndex] as? NSNumber)?.intValue }
+        let image: [CFString: Any]? = if indexes.allSatisfy({ $0 == nil }) {
+            images.indices.contains(index) ? images[index] : nil
+        } else {
+            indexes.firstIndex(of: index).map { images[$0] }
+        }
+        guard let listed = image?[kCGImagePropertyAuxiliaryData] as? [[CFString: Any]], !listed.isEmpty else {
+            return nil
+        }
+        var kinds: Set<AuxiliaryKind> = []
+        for item in listed {
+            guard let type = item[kCGImagePropertyAuxiliaryDataType] as? String,
+                  let entry = entries.first(where: { $0.typeName == type })
+            else { return nil }
+            kinds.insert(entry.kind)
+        }
+        return kinds
     }
 
     /// The `kCGImageAuxiliaryDataInfoMetadata` value of an info dictionary,

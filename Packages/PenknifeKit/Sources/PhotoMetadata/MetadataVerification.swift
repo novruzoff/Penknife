@@ -30,10 +30,19 @@ extension PhotoMetadataStripper {
 extension AuxiliaryKind {
     /// The kinds of auxiliary data attached to the primary image of the
     /// file at `url`; empty when there are none or the file is unreadable.
+    /// Read as ``present(in:at:)`` reads them.
     public static func present(at url: URL) -> Set<AuxiliaryKind> {
         guard let source = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary),
               CGImageSourceGetCount(source) > 0
         else { return [] }
-        return AuxiliaryData.kinds(in: source, at: CGImageSourceGetPrimaryImageIndex(source))
+        return present(in: source, at: CGImageSourceGetPrimaryImageIndex(source))
+    }
+
+    /// The kinds of auxiliary data attached to the image at `index` of an
+    /// open source, read from the file's description where it lists them,
+    /// so the auxiliary images are not copied just to see that they exist
+    /// (see ``AuxiliaryData/presentKinds(in:at:)``).
+    public static func present(in source: CGImageSource, at index: Int) -> Set<AuxiliaryKind> {
+        AuxiliaryData.presentKinds(in: source, at: index)
     }
 }
