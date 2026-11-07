@@ -161,10 +161,14 @@ public enum ImageProcessor {
         var imageProperties = metadata(from: properties, removeLocation: options.removeLocation)
 
         // JPEG has no alpha channel: fill transparency with white rather
-        // than let it turn black.
+        // than let it turn black. The fill changes nothing where pixels are
+        // opaque, so it also covers a decode that merely has an alpha
+        // channel; the note is shown only when the source says it has alpha.
         let hasAlpha = (properties[kCGImagePropertyHasAlpha] as? Bool) ?? hasAlphaChannel(image)
         if outputType.conforms(to: .jpeg), hasAlpha {
             imageProperties[kCGImageDestinationBackgroundColor] = CGColor(gray: 1, alpha: 1)
+        }
+        if reportsAlphaFlattened(sourceProperties: properties, outputType: outputType) {
             flags.insert(.alphaFlattened)
         }
 
@@ -311,6 +315,15 @@ public enum ImageProcessor {
         return (5...8).contains(orientation)
             ? ImagePixelSize(width: height, height: width)
             : ImagePixelSize(width: width, height: height)
+    }
+
+    /// Whether a copy should say that transparent areas were filled: the
+    /// source records alpha (`kCGImagePropertyHasAlpha`, CGImageProperties.h)
+    /// and the output is JPEG, which cannot keep it. A source that does not
+    /// record alpha, such as a camera JPEG whose decode has an alpha channel
+    /// that is fully opaque, gets no note.
+    static func reportsAlphaFlattened(sourceProperties: [CFString: Any], outputType: UTType) -> Bool {
+        outputType.conforms(to: .jpeg) && (sourceProperties[kCGImagePropertyHasAlpha] as? Bool) == true
     }
 
     /// Whether the image's pixels include alpha.

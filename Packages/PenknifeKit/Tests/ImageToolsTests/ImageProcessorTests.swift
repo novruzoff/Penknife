@@ -163,6 +163,26 @@ func displayP3StaysDisplayP3InHEIC() async throws {
     }
 }
 
+/// The note needs both: a source that records alpha, and an output that
+/// cannot keep it.
+@Test func alphaNoteNeedsSourceAlphaAndAJPEGOutput() async throws {
+    let withAlpha: [CFString: Any] = [kCGImagePropertyHasAlpha: true]
+    #expect(ImageProcessor.reportsAlphaFlattened(sourceProperties: withAlpha, outputType: .jpeg))
+    #expect(!ImageProcessor.reportsAlphaFlattened(sourceProperties: withAlpha, outputType: .png))
+    #expect(!ImageProcessor.reportsAlphaFlattened(sourceProperties: [kCGImagePropertyHasAlpha: false], outputType: .jpeg))
+    // A source that does not say, like a camera JPEG: no note.
+    #expect(!ImageProcessor.reportsAlphaFlattened(sourceProperties: [:], outputType: .jpeg))
+
+    try await withTemporaryDirectory { directory in
+        // Transparent PNG kept as PNG: nothing was filled.
+        let transparent = try ImageFixture.write(.png, width: 40, height: 20, alpha: true, in: directory)
+        #expect(!(try process(transparent, ImageToolsOptions(format: .png), in: directory)).flags.contains(.alphaFlattened))
+        // JPEG source to JPEG: no note.
+        let jpeg = try ImageFixture.write(.jpeg, named: "Camera", in: directory)
+        #expect(!(try process(jpeg, ImageToolsOptions(format: .original), in: directory)).flags.contains(.alphaFlattened))
+    }
+}
+
 @Test(heicTrait)
 func heicToJPEG() async throws {
     try await withTemporaryDirectory { directory in
