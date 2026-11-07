@@ -10,6 +10,18 @@
     "Copy Image" : {
 
     },
+    "Copy QR code image" : {
+      "extractionState" : "manual"
+    },
+    "Copy greeting" : {
+      "extractionState" : "manual"
+    },
+    "Copy link" : {
+      "extractionState" : "manual"
+    },
+    "Copy password" : {
+      "extractionState" : "manual"
+    },
     "None of the %lld items could be saved." : {
 
     },

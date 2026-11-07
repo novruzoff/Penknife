@@ -17,7 +17,7 @@
 
     },
     "Apply ${transform} to ${text}" : {
-
+      "extractionState" : "manual"
     },
     "Build" : {
 
@@ -38,25 +38,28 @@
 
     },
     "Clean Link" : {
-
+      "extractionState" : "manual"
     },
     "Color Science" : {
 
     },
     "Compress Video" : {
-
+      "extractionState" : "manual"
     },
     "Convert Color" : {
-
+      "extractionState" : "manual"
     },
     "Convert Image" : {
-
+      "extractionState" : "manual"
     },
     "Couldn't Complete the Action" : {
 
     },
+    "Count words, characters and lines." : {
+      "extractionState" : "manual"
+    },
     "Create QR Code" : {
-
+      "extractionState" : "manual"
     },
     "Created" : {
 
@@ -98,7 +101,7 @@
 
     },
     "Generate Password" : {
-
+      "extractionState" : "manual"
     },
     "How Penknife Works" : {
 
@@ -127,17 +130,20 @@
     "Jobs Unavailable" : {
 
     },
+    "JSON Formatter" : {
+      "extractionState" : "manual"
+    },
     "Keep Penknife Close" : {
 
     },
     "Look Up DNS" : {
-
+      "extractionState" : "manual"
     },
     "Media" : {
 
     },
     "Merge PDFs" : {
-
+      "extractionState" : "manual"
     },
     "Network" : {
 
@@ -187,6 +193,9 @@
     "Pick a tool from the list." : {
 
     },
+    "Pretty-print and validate JSON." : {
+      "extractionState" : "manual"
+    },
     "Privacy" : {
 
     },
@@ -194,7 +203,10 @@
 
     },
     "Remove Location" : {
-
+      "extractionState" : "manual"
+    },
+    "Remove location and camera details from photos." : {
+      "extractionState" : "manual"
     },
     "Result" : {
 
@@ -235,6 +247,9 @@
     "State" : {
 
     },
+    "Strip Metadata" : {
+      "extractionState" : "manual"
+    },
     "Text" : {
 
     },
@@ -263,7 +278,7 @@
 
     },
     "Transform Text" : {
-
+      "extractionState" : "manual"
     },
     "Unknown" : {
 
@@ -288,6 +303,9 @@
     },
     "Waiting" : {
 
+    },
+    "Word Count" : {
+      "extractionState" : "manual"
     },
     "Working, %@" : {
 
