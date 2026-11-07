@@ -155,10 +155,11 @@ struct RunControls<Value: Sendable>: View {
                     Button(LocalizedStringResource("Cancel", bundle: .module), role: .cancel) { run.cancel() }
                 }
             } else {
+                // A standard list-row button: prominent buttons belong in
+                // the bottom toolbar, never inside a form.
                 Button(action: action) {
                     Label(title, systemImage: "play.fill")
                 }
-                .buttonStyle(.glassProminent)
                 .disabled(!isEnabled)
             }
             if let error = run.error {

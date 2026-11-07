@@ -156,12 +156,12 @@ struct VideoOptionsSections: View {
         if let info {
             Section {
                 LabeledContent(LocalizedStringResource("Estimated Size", bundle: .module)) {
-                    Text(Int64(options.estimatedBytes(for: info)), format: .byteCount(style: .file))
+                    Text("Up to \(Text(Int64(options.estimatedBytes(for: info)), format: .byteCount(style: .file)))", bundle: .module)
                 }
                 let output = options.outputSize(for: info.displaySize)
                 LabeledContent(LocalizedStringResource("New Resolution", bundle: .module), value: "\(Int(output.width)) × \(Int(output.height))")
             } footer: {
-                Text("An estimate: busy, detailed scenes can come out larger. The real size is shown in the Jobs tab when it is done. Videos are never made larger than their original resolution.", bundle: .module)
+                Text("An upper estimate from the bit rate the video is encoded at. Most videos come out smaller, often much smaller; only very busy scenes can come out larger. The real size is shown in the Jobs tab when it is done. Videos are never made larger than their original resolution.", bundle: .module)
             }
         }
     }
@@ -242,16 +242,9 @@ struct VideoCompressorScreen: View {
             if model.info != nil {
                 VideoOptionsSections(info: model.info, options: $model.options)
                 Section {
-                    Button {
-                        Task { await queue() }
-                    } label: {
-                        Label(LocalizedStringResource("Compress in Jobs", bundle: .module), systemImage: "tray.and.arrow.down")
-                    }
-                    .buttonStyle(.glassProminent)
-                    .disabled(isQueueing || queuedJob != nil)
                     if let queuedJob {
                         Label(LocalizedStringResource("Compressing in the Jobs tab.", bundle: .module), systemImage: "checkmark.circle")
-                        Button(LocalizedStringResource("Show Job", bundle: .module)) { openURL(JobLink.url(for: queuedJob)) }
+                        Button(LocalizedStringResource("Show Job", bundle: .module), systemImage: "tray") { openURL(JobLink.url(for: queuedJob)) }
                     }
                     if let jobError {
                         Label(jobError, systemImage: "exclamationmark.triangle")
@@ -262,6 +255,20 @@ struct VideoCompressorScreen: View {
             }
         }
         .navigationTitle(Text(VideoCompressorEngine.descriptor.title))
+        // The one primary action is pinned at the bottom, outside the form.
+        .toolbar(overflowing: .last) {
+            if model.info != nil {
+                ToolbarItem(placement: .bottomBar) {
+                    Button {
+                        Task { await queue() }
+                    } label: {
+                        Label(LocalizedStringResource("Compress in Jobs", bundle: .module), systemImage: "tray.and.arrow.down")
+                    }
+                    .buttonStyle(.glassProminent)
+                    .disabled(isQueueing || queuedJob != nil)
+                }
+            }
+        }
         .fileImporter(isPresented: $isShowingImporter, allowedContentTypes: [.movie]) { result in
             guard case .success(let url) = result else { return }
             queuedJob = nil
@@ -341,14 +348,6 @@ public struct VideoCompressorShareView: View {
             Section {
                 switch outcome {
                 case nil:
-                    Button {
-                        Task { await start() }
-                    } label: {
-                        Label(LocalizedStringResource("Compress in Penknife", bundle: .module), systemImage: "arrow.up.forward.app")
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.glassProminent)
-                    .disabled(model.info == nil || isHandingOff)
                     if isHandingOff { ProgressView(LocalizedStringResource("Copying Video…", bundle: .module)).frame(maxWidth: .infinity) }
                 case .notificationPosted?:
                     Label(LocalizedStringResource("Ready to finish in Penknife", bundle: .module), systemImage: "checkmark.circle")
@@ -368,6 +367,20 @@ public struct VideoCompressorShareView: View {
         .toolbar(overflowing: .last) {
             ToolbarItem(placement: .confirmationAction) {
                 Button(LocalizedStringResource("Done", bundle: .module), action: onDone)
+            }
+
+            // The primary action stays pinned at the bottom, outside the
+            // scrolling form, as in the other share screens.
+            if outcome == nil {
+                ToolbarItem(placement: .bottomBar) {
+                    Button {
+                        Task { await start() }
+                    } label: {
+                        Label(LocalizedStringResource("Compress in Penknife", bundle: .module), systemImage: "arrow.up.forward.app")
+                    }
+                    .buttonStyle(.glassProminent)
+                    .disabled(model.info == nil || isHandingOff)
+                }
             }
         }
         .task { if model.info == nil { await model.load() } }

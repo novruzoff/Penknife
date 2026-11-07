@@ -52,13 +52,7 @@ struct JobHandoffView: View {
             Section {
                 switch phase {
                 case .ready:
-                    Button {
-                        Task { await handOff() }
-                    } label: {
-                        Label("Finish in Penknife", systemImage: "arrow.up.forward.app")
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.glassProminent)
+                    EmptyView()
                 case .working:
                     ProgressView("Copying Files…")
                         .frame(maxWidth: .infinity)
@@ -72,7 +66,7 @@ struct JobHandoffView: View {
                         .foregroundStyle(.secondary)
                 case .failed(let message):
                     Label(message, systemImage: "exclamationmark.triangle")
-                    Button("Try Again") {
+                    Button("Try Again", systemImage: "arrow.clockwise") {
                         Task { await handOff() }
                     }
                 }
@@ -84,6 +78,19 @@ struct JobHandoffView: View {
             if case .handedOff = phase {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done", action: onDone)
+                }
+            }
+
+            // The primary action stays pinned at the bottom, outside the
+            // scrolling form, as in the other share screens.
+            if phase == .ready {
+                ToolbarItem(placement: .bottomBar) {
+                    Button {
+                        Task { await handOff() }
+                    } label: {
+                        Label("Finish in Penknife", systemImage: "arrow.up.forward.app")
+                    }
+                    .buttonStyle(.glassProminent)
                 }
             }
         }

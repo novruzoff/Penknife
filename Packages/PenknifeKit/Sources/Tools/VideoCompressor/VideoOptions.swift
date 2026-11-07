@@ -84,14 +84,34 @@ public struct VideoOptions: Sendable, Codable, Hashable {
         return max(rate, 100_000)
     }
 
-    /// The expected output size in bytes, from the bit rates and duration
-    /// plus about 2% for the container. A guide, not a promise: encoders
-    /// spend fewer bits on still scenes and more on busy ones.
+    /// The bit rate AAC audio is encoded at when it cannot be copied.
+    public static let encodedAudioBitRate = 128_000
+
+    /// The video bit rate ``VideoCompressor`` gives the encoder
+    /// (`AVVideoAverageBitRateKey`) for this video: ``videoBitRate(for:frameRate:sourceBitRate:)``
+    /// at the output size.
+    public func targetVideoBitRate(for info: VideoInfo) -> Double {
+        videoBitRate(for: outputSize(for: info.displaySize), frameRate: info.frameRate, sourceBitRate: info.videoBitRate)
+    }
+
+    /// The audio bit rate the output gets: AAC is copied at its own rate,
+    /// anything else is encoded at ``encodedAudioBitRate``. The source's
+    /// rate is used when known, so the estimate does not undercount; 0
+    /// without audio.
+    public func targetAudioBitRate(for info: VideoInfo) -> Double {
+        guard keepAudio, info.hasAudio else { return 0 }
+        return info.audioBitRate ?? Double(Self.encodedAudioBitRate)
+    }
+
+    /// An upper estimate of the output size in bytes: the target video bit
+    /// rate times the duration, plus the audio bit rate times the duration.
+    /// The encoder treats the video rate as a ceiling to aim under, so most
+    /// videos come out smaller, often much smaller (a short, steady 4K clip
+    /// estimated at 1.5 MB came out at 394 kB); only very busy scenes can
+    /// go over it.
     public func estimatedBytes(for info: VideoInfo) -> Int {
-        let size = outputSize(for: info.displaySize)
-        let video = videoBitRate(for: size, frameRate: info.frameRate, sourceBitRate: info.videoBitRate)
-        let audio = keepAudio && info.hasAudio ? (info.audioBitRate ?? 128_000) : 0
-        return Int((video + audio) * info.duration / 8 * 1.02)
+        let bits = (targetVideoBitRate(for: info) + targetAudioBitRate(for: info)) * info.duration
+        return Int((bits / 8).rounded(.up))
     }
 
     // MARK: - ToolOptions

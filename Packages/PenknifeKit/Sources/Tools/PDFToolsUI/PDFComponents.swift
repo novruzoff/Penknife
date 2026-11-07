@@ -126,11 +126,12 @@ struct PDFResultsSection: View {
                     Text("The new file is not password-protected.", bundle: .module)
                 }
             }
+            // Standard list-row buttons: prominent buttons belong in the
+            // bottom toolbar, never inside a form.
             Section {
                 ShareLink(items: outputs.map(\.url)) {
                     Label(LocalizedStringResource("Share", bundle: .module), systemImage: "square.and.arrow.up")
                 }
-                .buttonStyle(.glassProminent)
                 Button {
                     isShowingExporter = true
                 } label: {

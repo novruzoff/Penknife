@@ -52,7 +52,9 @@ struct JobDetailView: View {
                 LabeledContent("State") {
                     JobStateLabel(job: job)
                 }
-                if job.state == .running || job.state == .pending {
+                // Only a running job has progress; a waiting one would show
+                // an empty bar.
+                if job.state == .running {
                     ProgressView(value: job.progress)
                         .accessibilityLabel("Progress")
                         .accessibilityValue(Text(job.progress, format: .percent.precision(.fractionLength(0))))
@@ -106,6 +108,17 @@ struct JobDetailView: View {
                 }
             }
         }
+        // The one primary action is pinned at the bottom, outside the list.
+        .toolbar(overflowing: .last) {
+            if job.state == .done, !outputs.isEmpty {
+                ToolbarItem(placement: .bottomBar) {
+                    ShareLink(items: outputs) {
+                        Label("Share", systemImage: "square.and.arrow.up")
+                    }
+                    .buttonStyle(.glassProminent)
+                }
+            }
+        }
         .confirmationDialog("Delete this job and its files?", isPresented: $isConfirmingDelete, titleVisibility: .visible) {
             Button("Delete Job", role: .destructive) {
                 Task { await model.delete(job) }
@@ -130,11 +143,6 @@ struct JobDetailView: View {
     @ViewBuilder
     private func exportSection(job: Job, outputs: [URL]) -> some View {
         Section {
-            ShareLink(items: outputs) {
-                Label("Share", systemImage: "square.and.arrow.up")
-            }
-            .buttonStyle(.glassProminent)
-
             Button {
                 isShowingExporter = true
             } label: {

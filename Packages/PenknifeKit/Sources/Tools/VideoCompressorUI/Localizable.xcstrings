@@ -10,7 +10,7 @@
     "720p" : {
 
     },
-    "An estimate: busy, detailed scenes can come out larger. The real size is shown in the Jobs tab when it is done. Videos are never made larger than their original resolution." : {
+    "An upper estimate from the bit rate the video is encoded at. Most videos come out smaller, often much smaller; only very busy scenes can come out larger. The real size is shown in the Jobs tab when it is done. Videos are never made larger than their original resolution." : {
 
     },
     "Balanced" : {
@@ -125,6 +125,9 @@
 
     },
     "The video stays on this iPhone." : {
+
+    },
+    "Up to %@" : {
 
     },
     "Video" : {

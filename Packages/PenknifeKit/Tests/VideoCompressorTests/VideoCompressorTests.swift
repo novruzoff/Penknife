@@ -142,6 +142,41 @@ func outputSizesFitNeverUpscaleAndAreEven(source: CGSize, resolution: VideoOptio
     #expect(VideoOptions(quality: .high).videoBitRate(for: size, frameRate: 30, sourceBitRate: 1_000_000) == 1_000_000)
 }
 
+/// The estimate is the encoder's target video rate times the duration,
+/// plus the audio rate times the duration: nothing added, nothing guessed.
+@Test func theEstimateIsTheTargetBitRatesTimesTheDuration() {
+    // The reported case: 4K HEVC, 4 s, 3.7 MB, 30 fps, AAC at 96 kbit/s.
+    let info = VideoInfo(
+        url: URL(fileURLWithPath: "/tmp/clip.mov"), duration: 4, displaySize: CGSize(width: 3840, height: 2160),
+        frameRate: 30, videoBitRate: 7_200_000, audioBitRate: 96_000, hasAudio: true, isHDR: false, byteSize: 3_700_000
+    )
+    let options = VideoOptions(quality: .balanced, resolution: .p1080)
+    // Balanced HEVC at 1080p30: 0.05 bits per pixel per frame.
+    let video = 0.05 * 1920 * 1080 * 30
+    #expect(options.targetVideoBitRate(for: info) == video)
+    #expect(options.targetAudioBitRate(for: info) == 96_000)
+    #expect(options.estimatedBytes(for: info) == Int(((video + 96_000) * 4 / 8).rounded(.up)))
+
+    // Without audio, only the video counts.
+    var silent = options
+    silent.keepAudio = false
+    #expect(silent.estimatedBytes(for: info) == Int((video * 4 / 8).rounded(.up)))
+
+    // Audio of unknown rate counts at the rate it would be encoded at.
+    let unknownAudio = VideoInfo(
+        url: info.url, duration: 4, displaySize: info.displaySize, frameRate: 30, videoBitRate: nil,
+        audioBitRate: nil, hasAudio: true, isHDR: false, byteSize: 0
+    )
+    #expect(options.targetAudioBitRate(for: unknownAudio) == Double(VideoOptions.encodedAudioBitRate))
+
+    // The target never exceeds the source's own video rate.
+    let lowRate = VideoInfo(
+        url: info.url, duration: 4, displaySize: info.displaySize, frameRate: 30, videoBitRate: 1_000_000,
+        audioBitRate: nil, hasAudio: false, isHDR: false, byteSize: 0
+    )
+    #expect(options.estimatedBytes(for: lowRate) == 500_000)
+}
+
 @Test func theEstimateIsCloseToTheResult() async throws {
     try await withFolder { folder in
         // Camera-like frames: pure noise is a worst case no camera makes,

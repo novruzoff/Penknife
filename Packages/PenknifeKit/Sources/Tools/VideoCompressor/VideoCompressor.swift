@@ -102,7 +102,8 @@ public enum VideoCompressor {
             guard reader.canAdd(videoOutput) else { throw VideoCompressorError.notAVideo(name: name) }
             reader.add(videoOutput)
 
-            let bitRate = options.videoBitRate(for: display, frameRate: info.frameRate, sourceBitRate: info.videoBitRate)
+            // The same rate the size estimate is based on.
+            let bitRate = options.targetVideoBitRate(for: info)
             var compression: [String: Any] = [
                 AVVideoAverageBitRateKey: bitRate,
                 AVVideoExpectedSourceFrameRateKey: info.frameRate > 0 ? info.frameRate : 30,
@@ -159,7 +160,7 @@ public enum VideoCompressor {
                         AVFormatIDKey: kAudioFormatMPEG4AAC,
                         AVSampleRateKey: basic?.mSampleRate ?? 44_100,
                         AVNumberOfChannelsKey: min(Int(basic?.mChannelsPerFrame ?? 2), 2),
-                        AVEncoderBitRateKey: 128_000,
+                        AVEncoderBitRateKey: VideoOptions.encodedAudioBitRate,
                     ])
                 }
                 output.alwaysCopiesSampleData = false
