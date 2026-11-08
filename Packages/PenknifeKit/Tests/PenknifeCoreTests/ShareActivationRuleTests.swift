@@ -4,8 +4,9 @@ import Testing
 // The share extension's activation rule (ShareExtension/Info.plist),
 // evaluated the way the system does: against the shared extension items'
 // attachments and their registered type identifiers. It must accept up to
-// 1 web link, text, up to 10 images, up to 20 PDFs and 1 movie, and never
-// everything.
+// 4 web links (one link often arrives as several attachments, which the
+// share session collapses), text, up to 10 images, up to 20 PDFs and 1
+// movie, and never everything.
 
 /// The predicate string from the extension's Info.plist in this repository.
 private func activationRule() throws -> NSPredicate {
@@ -29,6 +30,8 @@ private func share(_ attachments: [[String]]) -> [String: Any] {
 
 private let webURL = ["public.url"]
 private let safariPage = ["public.url", "public.plain-text"]
+/// One link shared from Messages, as logged on a device.
+private let messagesLink = ["com.apple.linkpresentation.metadata", "public.url", "public.utf8-plain-text"]
 private let text = ["public.plain-text"]
 private let richText = ["public.rtf"]
 private let jpeg = ["public.jpeg"]
@@ -46,8 +49,11 @@ private func repeated(_ types: [String], _ count: Int) -> [[String]] {
 @Test(arguments: [
     ("one link", [webURL], true),
     ("a Safari page", [safariPage], true),
-    ("two links", [webURL, webURL], false),
-    ("text", [text], true),
+    ("a link from Messages", [messagesLink], true),
+    ("two links in one item", [webURL, webURL], true),
+    ("four links", repeated(webURL, 4), true),
+    ("five links", repeated(webURL, 5), false),
+    ("text only", [text], true),
     ("rich text only, which Penknife cannot read", [richText], false),
     ("rich text with a plain-text copy", [richText + text], true),
     ("several text attachments", repeated(text, 5), true),
