@@ -181,3 +181,109 @@ private func makeStore() throws -> (SettingsStore, UserDefaults, String) {
     #expect(loaded.resize == .percent(100))
     #expect(loaded.compression == .quality(0))
 }
+
+// MARK: - Previous results while updating
+
+/// Lets the first processor call through and holds later ones until opened.
+private actor LaterRunGate {
+    private var calls = 0
+    private var isOpen = false
+    private var heldWaiters: [CheckedContinuation<Void, Never>] = []
+    private var enteredWaiters: [CheckedContinuation<Void, Never>] = []
+
+    func enter() async {
+        calls += 1
+        guard calls > 1 else { return }
+        enteredWaiters.forEach { $0.resume() }
+        enteredWaiters = []
+        guard !isOpen else { return }
+        await withCheckedContinuation { heldWaiters.append($0) }
+    }
+
+    /// Returns once a later call is being held.
+    func waitUntilHeld() async {
+        guard calls < 2 else { return }
+        await withCheckedContinuation { enteredWaiters.append($0) }
+    }
+
+    func open() {
+        isOpen = true
+        heldWaiters.forEach { $0.resume() }
+        heldWaiters = []
+    }
+}
+
+/// After an option change, each row and the Total row keep the previous
+/// numbers, marked as updating, until the new run publishes; nothing stale
+/// can be shared or saved meanwhile.
+@MainActor
+@Test func previousResultsAndTotalsStayUntilTheNewRunPublishes() async throws {
+    try await withTemporaryDirectory { directory in
+        let gate = LaterRunGate()
+        let model = try await makeModel(in: directory) { input, options, folder, budget, usedNames in
+            await gate.enter()
+            return try ImageProcessor.process(input, options: options, outputDirectory: folder, pixelBudget: budget, usedNames: &usedNames)
+        }
+        await model.process()
+        let first = try #require(model.items.first?.result)
+        let firstTotals = try #require(model.totals)
+        #expect(model.shownTotals?.isUpdating == false)
+        #expect(model.items.first?.isUpdating == false)
+
+        model.options.format = .png
+
+        // Shown dimmed: the previous copy's numbers and totals.
+        let item = try #require(model.items.first)
+        #expect(item.result == nil)
+        #expect(item.previousResult?.outputURL == first.outputURL)
+        #expect(item.shownResult?.format == first.format)
+        #expect(item.isUpdating)
+        let stale = try #require(model.shownTotals)
+        #expect(stale.isUpdating)
+        #expect(stale.original == firstTotals.original)
+        #expect(stale.output == firstTotals.output)
+        // Never shared or saved: the actions read only current copies.
+        #expect(model.totals == nil)
+        #expect(model.outputFiles.isEmpty)
+        #expect(!model.allProcessed)
+
+        // Still shown while the new run converts.
+        let run = Task { await model.process() }
+        await gate.waitUntilHeld()
+        #expect(model.items.first?.isUpdating == true)
+        #expect(model.shownTotals?.isUpdating == true)
+
+        await gate.open()
+        await run.value
+
+        // The new copy replaces the previous one.
+        let updated = try #require(model.items.first)
+        #expect(updated.result?.format == .png)
+        #expect(updated.previousResult == nil)
+        #expect(!updated.isUpdating)
+        #expect(model.shownTotals?.isUpdating == false)
+        #expect(model.shownTotals?.output == model.totals?.output)
+        model.tearDown()
+    }
+}
+
+@MainActor
+@Test func aFailedImageShowsItsErrorNotThePreviousCopy() async throws {
+    try await withTemporaryDirectory { directory in
+        let model = try await makeModel(in: directory)
+        await model.process()
+        #expect(model.items.first?.result != nil)
+
+        // The source disappears, so the next run fails for it.
+        try FileManager.default.removeItem(at: try #require(model.items.first?.file))
+        model.options.format = .png
+        #expect(model.items.first?.isUpdating == true)
+        await model.process()
+
+        let item = try #require(model.items.first)
+        #expect(item.errorMessage != nil)
+        #expect(item.shownResult == nil)
+        #expect(model.shownTotals == nil)
+        model.tearDown()
+    }
+}

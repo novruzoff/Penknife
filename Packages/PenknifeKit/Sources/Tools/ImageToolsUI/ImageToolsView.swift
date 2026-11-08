@@ -65,8 +65,8 @@ struct ImageToolsScreen: View {
                             model.remove(item)
                         }
                     }
-                    if let totals = model.totals {
-                        ImageToolsTotalsRow(original: totals.original, output: totals.output)
+                    if let totals = model.shownTotals {
+                        ImageToolsTotalsRow(original: totals.original, output: totals.output, isUpdating: totals.isUpdating)
                     }
                 } header: {
                     Text("Images", bundle: .module)

@@ -16,7 +16,10 @@ import UIKit
 /// - Outputs always match the current images and options. Any change
 ///   deletes them at once, and a run that started before the change never
 ///   publishes: each run records ``generation`` and discards its results
-///   when it has moved on.
+///   when it has moved on. Until the new copies arrive, each row and the
+///   Total row keep showing the previous numbers, marked as updating
+///   (``Item/previousResult``, ``shownTotals``), so the form keeps its
+///   height instead of collapsing and growing again.
 /// - Images are processed off the main actor, one at a time.
 ///
 /// Runs never overlap. Cancelling a run's task stops it at the processor's
@@ -76,10 +79,21 @@ final class ImageToolsModel {
         var pixelSize: ImagePixelSize? { sourceInfo?.pixelSize }
         /// The converted copy for the current options, once written.
         var result: ImageToolsResult?
+        /// The copy made before the last change, kept only to show while
+        /// the new one is made, so the row keeps its size and the form does
+        /// not jump. Its file has been deleted: it is never shared or saved.
+        var previousResult: ImageToolsResult?
         /// Why the image could not be converted.
         var errorMessage: String?
 
         var name: String { file.lastPathComponent }
+
+        /// What the row shows: the current copy, or the previous one while
+        /// the current one is being made.
+        var shownResult: ImageToolsResult? { result ?? previousResult }
+
+        /// Whether the row shows a previous copy that is being replaced.
+        var isUpdating: Bool { result == nil && previousResult != nil }
     }
 
     /// Identifies the inputs of a run; a change starts a new run.
@@ -222,8 +236,22 @@ final class ImageToolsModel {
     /// image has a copy.
     var totals: (original: Int, output: Int)? {
         guard allProcessed else { return nil }
-        let results = items.compactMap(\.result)
-        return (results.reduce(0) { $0 + $1.originalByteSize }, results.reduce(0) { $0 + $1.byteSize })
+        return Self.sum(items.compactMap(\.result))
+    }
+
+    /// The totals the Total row shows: ``totals``, or while new copies are
+    /// made, the totals of the copies they replace, marked as updating.
+    /// `nil` when some image has neither.
+    var shownTotals: (original: Int, output: Int, isUpdating: Bool)? {
+        guard !items.isEmpty else { return nil }
+        let shown = items.compactMap(\.shownResult)
+        guard shown.count == items.count else { return nil }
+        let sum = Self.sum(shown)
+        return (sum.original, sum.output, !allProcessed)
+    }
+
+    private static func sum(_ results: [ImageToolsResult]) -> (original: Int, output: Int) {
+        (results.reduce(0) { $0 + $1.originalByteSize }, results.reduce(0) { $0 + $1.byteSize })
     }
 
     // MARK: - Adding and removing images
@@ -392,9 +420,11 @@ final class ImageToolsModel {
             switch result {
             case .success(let result):
                 items[index].result = result
+                items[index].previousResult = nil
                 items[index].errorMessage = nil
             case .failure(let error):
                 items[index].result = nil
+                items[index].previousResult = nil
                 items[index].errorMessage = error.localizedDescription
             }
         }
@@ -413,6 +443,8 @@ final class ImageToolsModel {
         // Only a quality change waits to settle; ``options`` sets it again.
         waitsForQualityToSettle = false
         for index in items.indices {
+            // Shown dimmed until the new copy replaces it.
+            items[index].previousResult = items[index].result ?? items[index].previousResult
             items[index].result = nil
             items[index].errorMessage = nil
         }

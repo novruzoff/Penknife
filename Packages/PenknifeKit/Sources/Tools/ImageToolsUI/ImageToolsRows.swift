@@ -7,6 +7,10 @@ import UniformTypeIdentifiers
 /// One image in an Image Tools list: a thumbnail, the new pixel size and
 /// format, bytes before and after, and every flag that applies.
 ///
+/// After an option change the row keeps the previous copy's numbers,
+/// dimmed and marked "Updating", until the new copy replaces them, so the
+/// row keeps its height.
+///
 /// Numbers are never truncated: lines wrap at large Dynamic Type sizes.
 /// The row is one VoiceOver element that reads all of it.
 struct ImageToolsItemRow: View {
@@ -21,21 +25,31 @@ struct ImageToolsItemRow: View {
             thumbnail
 
             VStack(alignment: .leading, spacing: 4) {
-                Text(verbatim: item.name)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-
-                if let result = item.result {
-                    Text(sizeLine(result))
-                        .font(.subheadline)
-                    Text(bytesLine(result))
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                    ForEach(flagLines(result), id: \.self) { line in
-                        Text(line)
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
+                // The marker shares the name's line, so it adds no height.
+                HStack(alignment: .firstTextBaseline) {
+                    Text(verbatim: item.name)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    if item.isUpdating {
+                        Spacer(minLength: 8)
+                        UpdatingMarker()
                     }
+                }
+
+                if let result = item.shownResult {
+                    Group {
+                        Text(sizeLine(result))
+                            .font(.subheadline)
+                        Text(bytesLine(result))
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                        ForEach(flagLines(result), id: \.self) { line in
+                            Text(line)
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .opacity(item.isUpdating ? UpdatingMarker.dimmedOpacity : 1)
                 } else if isProcessing, item.errorMessage == nil {
                     ProgressView()
                         .controlSize(.small)
@@ -130,18 +144,26 @@ struct ImageToolsItemRow: View {
     }
 }
 
-/// The total bytes before and after for the whole batch.
+/// The total bytes before and after for the whole batch; while new copies
+/// are made, the previous totals, dimmed and marked "Updating".
 struct ImageToolsTotalsRow: View {
     let original: Int
     let output: Int
+    var isUpdating = false
 
     var body: some View {
         LabeledContent {
             Text(summary)
                 .multilineTextAlignment(.trailing)
                 .fixedSize(horizontal: false, vertical: true)
+                .opacity(isUpdating ? UpdatingMarker.dimmedOpacity : 1)
         } label: {
-            Text("Total", bundle: .module)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Total", bundle: .module)
+                if isUpdating {
+                    UpdatingMarker()
+                }
+            }
         }
         .accessibilityElement(children: .combine)
     }
@@ -156,6 +178,24 @@ struct ImageToolsTotalsRow: View {
             return String(localized: "\(before) to \(after), \((-change).formatted(.percent.precision(.fractionLength(0)))) smaller", bundle: .module)
         }
         return String(localized: "\(before) to \(after), \(change.formatted(.percent.precision(.fractionLength(0)))) larger", bundle: .module)
+    }
+}
+
+/// Marks numbers that belong to the previous options and are about to be
+/// replaced.
+struct UpdatingMarker: View {
+    /// How far the replaced numbers are dimmed.
+    static let dimmedOpacity = 0.45
+
+    var body: some View {
+        Label {
+            Text("Updating", bundle: .module)
+        } icon: {
+            ProgressView()
+                .controlSize(.mini)
+        }
+        .font(.footnote)
+        .foregroundStyle(.secondary)
     }
 }
 

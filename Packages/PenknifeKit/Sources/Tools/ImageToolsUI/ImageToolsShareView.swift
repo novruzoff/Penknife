@@ -91,8 +91,8 @@ public struct ImageToolsShareView: View {
                             saveOutcome: item.result.flatMap { saver.outcomes[$0.outputURL] }
                         )
                     }
-                    if let totals = model.totals {
-                        ImageToolsTotalsRow(original: totals.original, output: totals.output)
+                    if let totals = model.shownTotals {
+                        ImageToolsTotalsRow(original: totals.original, output: totals.output, isUpdating: totals.isUpdating)
                     }
                     PhotoSaveStatusRows(saver: saver)
                     if let exportMessage {
