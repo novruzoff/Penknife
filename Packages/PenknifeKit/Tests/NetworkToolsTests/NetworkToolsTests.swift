@@ -108,6 +108,8 @@ private func inspector(_ replies: [String: StubProtocol.Reply], resolver: FakeRe
     ("2606:4700:4700::1111", "2606:4700:4700::1111", nil),
     ("93.184.215.14", "93.184.215.14", nil),
     ("xn--bcher-kva.example", "xn--bcher-kva.example", nil),
+    // Internationalized names are read in their ASCII form.
+    ("bücher.example", "xn--bcher-kva.example", nil),
 ] as [(String, String, Int?)])
 func validHostsAreRead(text: String, host: String, port: Int?) throws {
     let input = try HostInput(text)
@@ -115,12 +117,12 @@ func validHostsAreRead(text: String, host: String, port: Int?) throws {
     #expect(input.port == port)
 }
 
-@Test(arguments: ["", "   ", "exa mple.com", "-bad.example", "a..b.example", "example.com:99999", "example.com:abc", "bücher.example"])
+@Test(arguments: ["", "   ", "exa mple.com", "-bad.example", "a..b.example", "example.com:99999", "example.com:abc", "router"])
 func invalidHostsAreRejected(text: String) {
     #expect(throws: NetworkToolsError.self) { try HostInput(text) }
 }
 
-@Test(arguments: ["localhost", "printer.local", "router", "192.168.1.1", "10.0.0.5", "172.20.1.1", "169.254.3.4", "127.0.0.1", "::1", "fe80::1", "fd00::5", "224.0.0.251"])
+@Test(arguments: ["localhost", "printer.local", "192.168.1.1", "10.0.0.5", "172.20.1.1", "169.254.3.4", "127.0.0.1", "::1", "fe80::1", "fd00::5", "224.0.0.251"])
 func localHostsAreRefused(text: String) {
     do {
         _ = try HostInput(text)
@@ -423,4 +425,66 @@ import AppIntents
     await #expect(throws: NetworkToolsError.self) {
         _ = try await LookUpDNSIntent(host: "printer.local", type: .a, lookup: lookup).perform()
     }
+}
+
+// MARK: - Validation before running
+
+/// What each kind of entry gives: a full address, "Enter a full address",
+/// or the local-network refusal, which only valid local names and private
+/// or loopback addresses get.
+private enum Expected: Sendable, CustomStringConvertible {
+    case valid(String)
+    case notFullAddress
+    case local
+
+    var description: String {
+        switch self {
+        case .valid(let host): "valid \(host)"
+        case .notFullAddress: "not a full address"
+        case .local: "local"
+        }
+    }
+}
+
+@Test(arguments: [
+    ("hello", Expected.notFullAddress),
+    ("apple", .notFullAddress),
+    ("apple.com", .valid("apple.com")),
+    ("sub.example.co.uk", .valid("sub.example.co.uk")),
+    ("192.168.1.1", .local),
+    ("8.8.8.8", .valid("8.8.8.8")),
+    ("::1", .local),
+    ("2001:4860:4860::8888", .valid("2001:4860:4860::8888")),
+    ("  apple.com ", .valid("apple.com")),
+    ("http://example.com", .valid("example.com")),
+    ("exa mple.com", .notFullAddress),
+    ("münchen.de", .valid("xn--mnchen-3ya.de")),
+] as [(String, Expected)])
+private func hostEntriesAreValidatedBeforeRunning(text: String, expected: Expected) {
+    let problem = HostInput.problem(with: text)
+    switch expected {
+    case .valid(let host):
+        #expect(problem == nil, "\(text)")
+        #expect((try? HostInput(text))?.host == host, "\(text)")
+    case .notFullAddress:
+        guard case .invalidHost? = problem else {
+            Issue.record("Expected invalidHost for \(text), got \(String(describing: problem))")
+            return
+        }
+        #expect(problem?.errorDescription == "Enter a full address, like apple.com.")
+    case .local:
+        guard case .localHost? = problem else {
+            Issue.record("Expected localHost for \(text), got \(String(describing: problem))")
+            return
+        }
+    }
+}
+
+@Test func theHTTPSInspectorRefusesHTTPBeforeRunning() {
+    #expect(HTTPInspector.problem(with: "http://example.com") == .insecureHTTP)
+    #expect(HTTPInspector.problem(with: "https://apple.com/path") == nil)
+    #expect(HTTPInspector.problem(with: "apple.com") == nil)
+    #expect(HTTPInspector.problem(with: "münchen.de") == nil)
+    #expect(HTTPInspector.problem(with: "https://hello") == .invalidHost("hello"))
+    #expect(HTTPInspector.problem(with: "https://192.168.1.1") == .localHost("192.168.1.1"))
 }

@@ -232,41 +232,36 @@ struct VideoCompressorScreen: View {
                 if let problem = model.problem {
                     Label(problem, systemImage: "exclamationmark.triangle")
                 }
-                if let name = model.file?.lastPathComponent {
-                    Text(name).lineLimit(2).truncationMode(.middle)
+                if let file = model.file {
+                    FileRow(name: file.lastPathComponent, detail: model.info.map(Self.detail), systemImage: "film")
                 }
-            } footer: {
-                Text("The video stays on this iPhone.", bundle: .module)
             }
 
             if model.info != nil {
                 VideoOptionsSections(info: model.info, options: $model.options)
-                Section {
-                    if let queuedJob {
-                        Label(LocalizedStringResource("Compressing in the Jobs tab.", bundle: .module), systemImage: "checkmark.circle")
-                        Button(LocalizedStringResource("Show Job", bundle: .module), systemImage: "tray") { openURL(JobLink.url(for: queuedJob)) }
+                if queuedJob != nil || jobError != nil {
+                    Section {
+                        if let queuedJob {
+                            Label(LocalizedStringResource("Compressing in the Jobs tab.", bundle: .module), systemImage: "checkmark.circle")
+                            Button(LocalizedStringResource("Show Job", bundle: .module), systemImage: "tray") { openURL(JobLink.url(for: queuedJob)) }
+                        }
+                        if let jobError {
+                            Label(jobError, systemImage: "exclamationmark.triangle")
+                        }
                     }
-                    if let jobError {
-                        Label(jobError, systemImage: "exclamationmark.triangle")
-                    }
-                } footer: {
-                    Text("Compressing takes a while, so it runs as a job. You can leave this screen; the result is in the Jobs tab, ready to save to Photos or Files.", bundle: .module)
                 }
             }
         }
         .navigationTitle(Text(VideoCompressorEngine.descriptor.title))
-        // The one primary action is pinned at the bottom, outside the form.
-        .toolbar(overflowing: .last) {
+        // The one primary action, pinned above the tab bar.
+        .primaryActionBar(isShareSheet: false) {
             if model.info != nil {
-                ToolbarItem(placement: .bottomBar) {
-                    Button {
-                        Task { await queue() }
-                    } label: {
-                        Label(LocalizedStringResource("Compress in Jobs", bundle: .module), systemImage: "tray.and.arrow.down")
-                    }
-                    .buttonStyle(.glassProminent)
-                    .disabled(isQueueing || queuedJob != nil)
+                Button {
+                    Task { await queue() }
+                } label: {
+                    Label(LocalizedStringResource("Compress in Jobs", bundle: .module), systemImage: "tray.and.arrow.down")
                 }
+                .disabled(isQueueing || queuedJob != nil)
             }
         }
         .fileImporter(isPresented: $isShowingImporter, allowedContentTypes: [.movie]) { result in
@@ -293,6 +288,13 @@ struct VideoCompressorScreen: View {
             settings[VideoCompressorSettings.optionsKey] = model.options
             queuedJob = nil
         }
+    }
+
+    /// "0:42 · 24.6 MB": the video's length and size.
+    private static func detail(_ info: VideoInfo) -> Text {
+        let length = Duration.seconds(info.duration).formatted(.time(pattern: .minuteSecond))
+        let size = Int64(info.byteSize).formatted(.byteCount(style: .file))
+        return Text(verbatim: "\(length) · \(size)")
     }
 
     /// Copies the video into a new job and starts it.

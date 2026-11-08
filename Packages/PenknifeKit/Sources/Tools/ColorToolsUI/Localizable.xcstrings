@@ -13,6 +13,9 @@
     "AAA, normal text" : {
 
     },
+    "Add to Palette" : {
+
+    },
     "Average 3 × 3 Pixels" : {
 
     },
@@ -37,6 +40,9 @@
     "Color Picker can use one shared image." : {
 
     },
+    "Colors" : {
+
+    },
     "Contrast" : {
 
     },
@@ -49,10 +55,19 @@
     "Copy %@ code" : {
 
     },
+    "Copy HEX" : {
+
+    },
     "Copy contrast result" : {
 
     },
     "Display P3" : {
+
+    },
+    "Display P3, fits in sRGB" : {
+
+    },
+    "Display P3, outside sRGB" : {
 
     },
     "Done" : {
@@ -64,16 +79,10 @@
     "Fail" : {
 
     },
-    "Fits in sRGB" : {
-
-    },
     "For a Display P3 color outside sRGB, HEX, RGB, HSL and HSB show the nearest sRGB color; OKLCH and Display P3 show the exact color." : {
 
     },
     "For example #FF8800, #F80, rgb(255, 136, 0) or hsl(32, 100%, 50%)." : {
-
-    },
-    "HEX" : {
 
     },
     "HEX, RGB or HSL" : {
@@ -83,9 +92,6 @@
 
     },
     "HSL" : {
-
-    },
-    "Large text is at least 18 pt, or 14 pt bold. Colors are measured in sRGB; transparent text is blended over the background." : {
 
     },
     "Large text looks like this." : {
@@ -101,9 +107,6 @@
 
     },
     "Needs %@" : {
-
-    },
-    "No" : {
 
     },
     "No Image" : {
@@ -133,9 +136,6 @@
     "Pick from a Photo" : {
 
     },
-    "Preview" : {
-
-    },
     "Preview of the text color on the background color" : {
 
     },
@@ -143,9 +143,6 @@
 
     },
     "Remove Photo" : {
-
-    },
-    "Save to Palette" : {
 
     },
     "Saved colors appear here." : {
@@ -218,9 +215,6 @@
 
     },
     "WCAG 2 Result" : {
-
-    },
-    "Yes" : {
 
     },
     "fail" : {

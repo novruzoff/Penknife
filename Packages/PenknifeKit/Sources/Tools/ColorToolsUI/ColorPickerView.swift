@@ -45,12 +45,11 @@ struct ColorPickerScreen: View {
         Form {
             photoSection
             entrySection
-            ColorValuesSection(description: model.description)
+            ColorValuesSection(description: model.description) {
+                settings[ColorPickerSettings.paletteKey] = Palette.adding(model.color, to: settings[ColorPickerSettings.paletteKey])
+            }
 
             Section {
-                Button(LocalizedStringResource("Save to Palette", bundle: .module), systemImage: "plus.circle") {
-                    settings[ColorPickerSettings.paletteKey] = Palette.adding(model.color, to: settings[ColorPickerSettings.paletteKey])
-                }
                 NavigationLink {
                     ContrastCheckerView(
                         text: binding(ColorPickerSettings.contrastTextKey),

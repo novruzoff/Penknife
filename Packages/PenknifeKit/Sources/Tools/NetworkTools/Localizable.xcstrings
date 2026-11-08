@@ -14,9 +14,6 @@
     "\"%@\" is on your local network or this iPhone. Network Tools only checks internet hosts, so it never needs access to your local network." : {
 
     },
-    "\"%@\" isn't a valid host name." : {
-
-    },
     "\"%@\" wasn't found. Check the spelling; the domain may not exist." : {
 
     },
@@ -45,6 +42,9 @@
 
     },
     "DNS records for %@" : {
+
+    },
+    "Enter a full address, like apple.com." : {
 
     },
     "Enter a host name, such as example.com." : {

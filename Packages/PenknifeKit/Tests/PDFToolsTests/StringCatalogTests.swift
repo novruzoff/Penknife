@@ -11,7 +11,8 @@ import Testing
 @MainActor
 @Test func pdfToolsUIStringsComeFromItsCatalog() async throws {
     let catalog = try ModuleCatalog.english("Sources/Tools/PDFToolsUI/Localizable.xcstrings")
-    #expect(try ModuleCatalog.format(catalog, "%@ → %@", "2 MB", "1 MB") == "2 MB → 1 MB")
+    // A result's pages and sizes, before and after, on one line.
+    #expect(try ModuleCatalog.format(catalog, "^[%lld page](inflect: true) · %@ → %@", 3, "2 MB", "1 MB") == "^[3 page](inflect: true) · 2 MB → 1 MB")
     try await withFolder { folder in
         let a = try PDFFixture.write(named: "A.pdf", pages: [("A", PDFFixture.letter)], in: folder)
         let b = try PDFFixture.write(named: "B.pdf", pages: [("B", PDFFixture.letter)], in: folder)

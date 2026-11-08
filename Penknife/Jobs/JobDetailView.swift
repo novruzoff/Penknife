@@ -5,6 +5,7 @@
 
 import SwiftUI
 import UIKit
+import UniformTypeIdentifiers
 import PenknifeCore
 import PenknifeUI
 
@@ -49,9 +50,9 @@ struct JobDetailView: View {
         return Form {
             Section {
                 LabeledContent("Tool", value: model.toolTitle(for: job))
-                LabeledContent("State") {
-                    JobStateLabel(job: job)
-                }
+                // Plain text: a Label as a form row's value is laid out as a
+                // row of its own, which left a tall empty area in this row.
+                LabeledContent("State", value: job.stateDescription)
                 // Only a running job has progress; a waiting one would show
                 // an empty bar.
                 if job.state == .running {
@@ -65,10 +66,6 @@ struct JobDetailView: View {
                 if let error = job.errorSummary {
                     Label(error, systemImage: "exclamationmark.triangle")
                         .foregroundStyle(.red)
-                }
-            } footer: {
-                if job.state == .pending {
-                    Text("Jobs run one at a time while Penknife is open, and can keep going for a while after you leave it.")
                 }
             }
 
@@ -108,14 +105,11 @@ struct JobDetailView: View {
                 }
             }
         }
-        // The one primary action is pinned at the bottom, outside the list.
-        .toolbar(overflowing: .last) {
+        // The one primary action, pinned above the tab bar.
+        .primaryActionBar(isShareSheet: false) {
             if job.state == .done, !outputs.isEmpty {
-                ToolbarItem(placement: .bottomBar) {
-                    ShareLink(items: outputs) {
-                        Label("Share", systemImage: "square.and.arrow.up")
-                    }
-                    .buttonStyle(.glassProminent)
+                ShareLink(items: outputs) {
+                    Label("Share", systemImage: "square.and.arrow.up")
                 }
             }
         }
@@ -181,14 +175,24 @@ struct JobDetailView: View {
         }
     }
 
+    /// The standard file row: icon, name, and the size under the name.
     private func fileRow(_ file: Job.File) -> some View {
-        LabeledContent {
-            Text(Int64(file.byteSize), format: .byteCount(style: .file))
-        } label: {
-            Text(file.name)
-                .lineLimit(2)
-                .truncationMode(.middle)
-        }
+        FileRow(
+            name: file.name,
+            detail: Text(verbatim: Int64(file.byteSize).formatted(.byteCount(style: .file))),
+            systemImage: Self.symbol(for: file)
+        )
+        .accessibilityElement(children: .combine)
+    }
+
+    /// A symbol for the file's kind.
+    private static func symbol(for file: Job.File) -> String {
+        guard let type = UTType(file.contentType) else { return "doc" }
+        if type.conforms(to: .movie) { return "film" }
+        if type.conforms(to: .image) { return "photo" }
+        if type.conforms(to: .pdf) { return "doc.richtext" }
+        if type.conforms(to: .text) { return "doc.plaintext" }
+        return "doc"
     }
 
     /// "40% smaller" or "12% larger".

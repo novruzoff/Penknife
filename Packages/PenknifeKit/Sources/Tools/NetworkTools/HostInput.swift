@@ -24,8 +24,8 @@ public enum NetworkToolsError: Error, Equatable, LocalizedError {
         switch self {
         case .emptyHost:
             String(localized: "Enter a host name, such as example.com.", bundle: .module)
-        case .invalidHost(let host):
-            String(localized: "\"\(host)\" isn't a valid host name.", bundle: .module)
+        case .invalidHost:
+            String(localized: "Enter a full address, like apple.com.", bundle: .module)
         case .insecureHTTP:
             String(localized: "Plain http:// isn't allowed. iOS App Transport Security blocks unencrypted connections, so Penknife only inspects https:// addresses.", bundle: .module)
         case .localHost(let host):
@@ -63,9 +63,16 @@ public struct HostInput: Sendable, Equatable {
 
     /// Reads `text`, which may be a bare host, "host:port" or a URL.
     ///
-    /// - Throws: ``NetworkToolsError/emptyHost``, ``NetworkToolsError/invalidHost(_:)``,
-    ///   or ``NetworkToolsError/localHost(_:)`` for names and addresses on
-    ///   the local network.
+    /// A host is an IPv4 or IPv6 address, or a name with at least one dot
+    /// and valid labels. An internationalized name is turned into its
+    /// ASCII (xn--) form, so "münchen.de" works as typed. A single word,
+    /// such as "apple", is not a full address.
+    ///
+    /// - Throws: ``NetworkToolsError/emptyHost``, ``NetworkToolsError/invalidHost(_:)``
+    ///   for anything that is not a full address, or
+    ///   ``NetworkToolsError/localHost(_:)`` only for valid names and
+    ///   addresses on the local network (`localhost`, `.local` names,
+    ///   private, link-local and loopback addresses).
     public init(_ text: String) throws(NetworkToolsError) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { throw .emptyHost }
@@ -95,8 +102,16 @@ public struct HostInput: Sendable, Equatable {
             }
         }
 
+        // A host taken from a URL comes percent-encoded ("m%C3%BCnchen.de").
+        if host.contains("%"), let decoded = host.removingPercentEncoding { host = decoded }
         host = host.lowercased()
         if host.hasSuffix(".") { host.removeLast() }
+        if !host.allSatisfy(\.isASCII) {
+            guard let ascii = Self.asciiName(host) else { throw .invalidHost(trimmed) }
+            host = ascii
+        }
+        // The one local name without a dot.
+        if host == "localhost" { throw .localHost(host) }
         guard Self.isValid(host) else { throw .invalidHost(trimmed) }
         if let port, !(1...65_535).contains(port) { throw .invalidHost(trimmed) }
         if AddressPolicy.isLocalName(host) || IPAddress(host).map({ !AddressPolicy.isInternet($0) }) == true {
@@ -106,18 +121,38 @@ public struct HostInput: Sendable, Equatable {
         self.port = port
     }
 
-    /// Letters, digits, hyphens and dots in labels of 1 to 63 characters,
-    /// or an IP address. Internationalized names must be typed in their
-    /// ASCII (xn--) form.
+    /// An IP address, or at least two labels of 1 to 63 letters, digits
+    /// and hyphens, separated by dots. Internationalized names are checked
+    /// in their ASCII (xn--) form, from ``asciiName(_:)``.
     static func isValid(_ host: String) -> Bool {
         if IPAddress(host) != nil { return true }
         guard host.count <= 253 else { return false }
         let labels = host.split(separator: ".", omittingEmptySubsequences: false)
-        guard labels.count >= 1 else { return false }
+        guard labels.count >= 2 else { return false }
         return labels.allSatisfy { label in
             (1...63).contains(label.count)
                 && label.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-") }
                 && !label.hasPrefix("-") && !label.hasSuffix("-")
+        }
+    }
+
+    /// The ASCII (IDNA, xn--) form of an internationalized name, or `nil`
+    /// when it cannot be one, e.g. because it holds a space.
+    static func asciiName(_ host: String) -> String? {
+        var components = URLComponents()
+        components.host = host
+        guard let encoded = components.encodedHost?.lowercased(), !encoded.contains("%") else { return nil }
+        return encoded
+    }
+
+    /// Why `text` can't be checked, or `nil` when it can. Screens call it
+    /// as the user types, so Run is only offered for a full address.
+    public static func problem(with text: String) -> NetworkToolsError? {
+        do {
+            _ = try HostInput(text)
+            return nil
+        } catch {
+            return error
         }
     }
 }

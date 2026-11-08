@@ -5,35 +5,41 @@ import PenknifeUI
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// The files a screen works on: name, pages and size, problems, and a
-/// password prompt for locked PDFs. Rows can be reordered and deleted.
-struct PDFItemsSection: View {
+/// The files a screen works on, with the rows that add more first: each
+/// file's name, pages and size, problems, and a password prompt for locked
+/// PDFs. Rows are deleted by swiping. Reorderable lists show a drag handle
+/// at the end of each row and can be reordered by touching and holding a
+/// row, then dragging (`onMove`); VoiceOver users get Move Up and Move Down
+/// actions.
+struct PDFItemsSection<AddRows: View>: View {
     @Bindable var model: PDFWorkModel
     let title: LocalizedStringResource
-    var footer: LocalizedStringResource?
     var allowsReorder = true
+    let addRows: AddRows
 
     @State private var unlocking: PDFWorkModel.Item?
     @State private var password = ""
     @State private var wrongPassword = false
 
+    init(model: PDFWorkModel, title: LocalizedStringResource, allowsReorder: Bool = true, @ViewBuilder addRows: () -> AddRows) {
+        self.model = model
+        self.title = title
+        self.allowsReorder = allowsReorder
+        self.addRows = addRows()
+    }
+
+    private var isReorderable: Bool { allowsReorder && model.items.count > 1 }
+
     var body: some View {
         Section {
+            addRows
             ForEach(model.items) { item in
                 row(item)
             }
             .onDelete { model.remove(at: $0) }
             .onMove(perform: allowsReorder ? { model.move(from: $0, to: $1) } : nil)
         } header: {
-            HStack {
-                Text(title)
-                Spacer()
-                if allowsReorder, model.items.count > 1 {
-                    EditButton()
-                }
-            }
-        } footer: {
-            if let footer { Text(footer) }
+            Text(title)
         }
         .alert(LocalizedStringResource("Enter Password", bundle: .module), isPresented: Binding { unlocking != nil } set: { if !$0 { unlocking = nil } }) {
             SecureField(LocalizedStringResource("Password", bundle: .module), text: $password)
@@ -57,41 +63,61 @@ struct PDFItemsSection: View {
     }
 
     private func row(_ item: PDFWorkModel.Item) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Label {
-                Text(item.name)
-                    .lineLimit(2)
-                    .truncationMode(.middle)
-            } icon: {
-                Image(systemName: item.isPDF ? "doc.richtext" : "photo")
-            }
-            HStack {
-                if let info = item.info {
-                    Text("^[\(info.pageCount) page](inflect: true)", bundle: .module)
+        HStack(spacing: 12) {
+            FileRow(name: item.name, detail: detail(item), systemImage: item.isPDF ? "doc.richtext" : "photo") {
+                if let problem = item.problem {
+                    Label(problem, systemImage: "exclamationmark.triangle")
+                        .font(.subheadline)
+                        .foregroundStyle(.red)
                 }
-                Spacer()
-                Text(Int64(item.byteSize), format: .byteCount(style: .file))
-            }
-            .font(.subheadline)
-            .foregroundStyle(.secondary)
-            if let problem = item.problem {
-                Label(problem, systemImage: "exclamationmark.triangle")
-                    .font(.subheadline)
-                    .foregroundStyle(.red)
-            }
-            if item.needsPassword {
-                Button(LocalizedStringResource("Enter Password", bundle: .module), systemImage: "lock") {
-                    unlocking = item
+                if item.needsPassword {
+                    Button(LocalizedStringResource("Enter Password", bundle: .module), systemImage: "lock") {
+                        unlocking = item
+                    }
+                    .buttonStyle(.borderless)
                 }
-                .buttonStyle(.borderless)
+            }
+            if isReorderable {
+                Image(systemName: "line.3.horizontal")
+                    .foregroundStyle(.tertiary)
+                    .accessibilityHidden(true)
             }
         }
         .accessibilityElement(children: .combine)
+        .accessibilityActions {
+            if isReorderable, let index = model.items.firstIndex(where: { $0.id == item.id }) {
+                if index > 0 {
+                    Button(LocalizedStringResource("Move Up", bundle: .module)) {
+                        model.move(from: [index], to: index - 1)
+                    }
+                }
+                if index < model.items.count - 1 {
+                    Button(LocalizedStringResource("Move Down", bundle: .module)) {
+                        model.move(from: [index], to: index + 2)
+                    }
+                }
+            }
+        }
+    }
+
+    /// "3 pages · 1.2 MB" for a PDF, the size alone for an image.
+    private func detail(_ item: PDFWorkModel.Item) -> Text {
+        let size = Int64(item.byteSize).formatted(.byteCount(style: .file))
+        if let pages = item.info?.pageCount {
+            return Text("^[\(pages) page](inflect: true) · \(size)", bundle: .module)
+        }
+        return Text(verbatim: size)
     }
 }
 
-/// What a run made: every file with its size, before and after, notes, and
-/// Share and Save to Files.
+extension PDFItemsSection where AddRows == EmptyView {
+    init(model: PDFWorkModel, title: LocalizedStringResource, allowsReorder: Bool = true) {
+        self.init(model: model, title: title, allowsReorder: allowsReorder) { EmptyView() }
+    }
+}
+
+/// What a run made: progress while it runs, then every file with its pages
+/// and size, and Share and Save to Files.
 struct PDFResultsSection: View {
     let model: PDFWorkModel
     let operation: PDFOperation
@@ -119,16 +145,8 @@ struct PDFResultsSection: View {
                     Label(LocalizedStringResource("\(name): \(model.failures[name] ?? "")", bundle: .module), systemImage: "exclamationmark.triangle")
                         .foregroundStyle(.red)
                 }
-            } header: {
-                Text("Result", bundle: .module)
-            } footer: {
-                if outputs.contains(where: { $0.result?.flags.contains(.passwordRemoved) == true }) {
-                    Text("The new file is not password-protected.", bundle: .module)
-                }
-            }
-            // Standard list-row buttons: prominent buttons belong in the
-            // bottom toolbar, never inside a form.
-            Section {
+                // List-row buttons: the screen's one prominent button is its
+                // operation, pinned at the bottom.
                 ShareLink(items: outputs.map(\.url)) {
                     Label(LocalizedStringResource("Share", bundle: .module), systemImage: "square.and.arrow.up")
                 }
@@ -140,6 +158,8 @@ struct PDFResultsSection: View {
                 if let exportMessage {
                     Label(exportMessage, systemImage: "folder")
                 }
+            } header: {
+                Text("Result", bundle: .module)
             }
             .fileExporter(isPresented: $isShowingExporter, items: outputs.map { ExportedFile(url: $0.url) }) { result in
                 switch result {
@@ -153,38 +173,46 @@ struct PDFResultsSection: View {
     }
 
     private func outputRow(_ output: PDFWorkModel.Output) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(output.url.lastPathComponent)
-                .lineLimit(2)
-                .truncationMode(.middle)
+        FileRow(
+            name: output.url.lastPathComponent,
+            detail: detail(output),
+            systemImage: output.result == nil ? "photo" : "doc.richtext"
+        ) {
             if let result = output.result {
-                LabeledContent(LocalizedStringResource("Pages", bundle: .module)) {
-                    Text(verbatim: result.originalPageCount == result.pageCount
-                        ? "\(result.pageCount)"
-                        : "\(result.originalPageCount) → \(result.pageCount)")
-                }
-                LabeledContent(LocalizedStringResource("Size", bundle: .module)) {
-                    Text("\(Text(Int64(result.originalByteSize), format: .byteCount(style: .file))) → \(Text(Int64(result.byteSize), format: .byteCount(style: .file)))", bundle: .module)
-                }
                 if result.flags.contains(.notSmaller) {
-                    Label(LocalizedStringResource("This PDF was already compact: the new copy isn't smaller, so keep the original.", bundle: .module), systemImage: "info.circle")
-                        .font(.footnote)
+                    note(LocalizedStringResource("This PDF was already compact: the new copy isn't smaller, so keep the original.", bundle: .module), systemImage: "info.circle")
                 }
                 if result.flags.contains(.rasterized) {
-                    Label(LocalizedStringResource("Pages were flattened to images: text can't be selected or searched.", bundle: .module), systemImage: "info.circle")
-                        .font(.footnote)
+                    note(LocalizedStringResource("Pages were flattened to images: text can't be selected or searched.", bundle: .module), systemImage: "info.circle")
+                }
+                if result.flags.contains(.passwordRemoved) {
+                    note(LocalizedStringResource("The new file is not password-protected.", bundle: .module), systemImage: "lock.open")
                 }
                 ForEach(result.skipped.keys.sorted(), id: \.self) { name in
-                    Label(LocalizedStringResource("Left out \(name): \(result.skipped[name] ?? "")", bundle: .module), systemImage: "exclamationmark.triangle")
-                        .font(.footnote)
-                }
-            } else {
-                LabeledContent(LocalizedStringResource("Size", bundle: .module)) {
-                    Text(Int64(output.byteSize), format: .byteCount(style: .file))
+                    note(LocalizedStringResource("Left out \(name): \(result.skipped[name] ?? "")", bundle: .module), systemImage: "exclamationmark.triangle")
                 }
             }
         }
         .accessibilityElement(children: .combine)
+    }
+
+    /// "12 pages · 1.4 MB → 820 kB" for a PDF, the size for an image.
+    private func detail(_ output: PDFWorkModel.Output) -> Text {
+        guard let result = output.result else {
+            return Text(verbatim: Int64(output.byteSize).formatted(.byteCount(style: .file)))
+        }
+        let size = Int64(result.byteSize).formatted(.byteCount(style: .file))
+        guard result.originalByteSize != result.byteSize else {
+            return Text("^[\(result.pageCount) page](inflect: true) · \(size)", bundle: .module)
+        }
+        let original = Int64(result.originalByteSize).formatted(.byteCount(style: .file))
+        return Text("^[\(result.pageCount) page](inflect: true) · \(original) → \(size)", bundle: .module)
+    }
+
+    private func note(_ text: LocalizedStringResource, systemImage: String) -> some View {
+        Label(text, systemImage: systemImage)
+            .font(.footnote)
+            .foregroundStyle(.secondary)
     }
 }
 

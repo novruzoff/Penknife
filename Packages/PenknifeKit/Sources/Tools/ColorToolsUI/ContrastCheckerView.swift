@@ -19,15 +19,22 @@ struct ContrastCheckerView: View {
 
     private var result: ContrastResult { ContrastResult(text: text, background: background) }
 
+    /// Two sections: the colors, with Swap; then the result, with the
+    /// preview.
     var body: some View {
         Form {
-            Section {
-                preview
-            } header: {
-                Text("Preview", bundle: .module)
+            Section(LocalizedStringResource("Colors", bundle: .module)) {
+                colorRows(LocalizedStringResource("Text", bundle: .module), color: $text, entry: $textEntry)
+                colorRows(LocalizedStringResource("Background", bundle: .module), color: $background, entry: $backgroundEntry)
+                Button(LocalizedStringResource("Swap Colors", bundle: .module), systemImage: "arrow.up.arrow.down") {
+                    let previous = text
+                    text = background
+                    background = previous
+                }
             }
 
             Section {
+                preview
                 CopyableRow(CopyButton(text: summary, accessibilityLabel: LocalizedStringResource("Copy contrast result", bundle: .module))) {
                     LabeledContent(LocalizedStringResource("Contrast", bundle: .module)) {
                         Text(ratioText)
@@ -41,19 +48,6 @@ struct ContrastCheckerView: View {
                 levelRow(LocalizedStringResource("AAA, large text", bundle: .module), passes: result.passesAAALarge, needs: "4.5:1")
             } header: {
                 Text("WCAG 2 Result", bundle: .module)
-            } footer: {
-                Text("Large text is at least 18 pt, or 14 pt bold. Colors are measured in sRGB; transparent text is blended over the background.", bundle: .module)
-            }
-
-            colorSection(LocalizedStringResource("Text", bundle: .module), color: $text, entry: $textEntry)
-            colorSection(LocalizedStringResource("Background", bundle: .module), color: $background, entry: $backgroundEntry)
-
-            Section {
-                Button(LocalizedStringResource("Swap Colors", bundle: .module), systemImage: "arrow.up.arrow.down") {
-                    let previous = text
-                    text = background
-                    background = previous
-                }
             }
         }
         .navigationTitle(LocalizedStringResource("Contrast Checker", bundle: .module))
@@ -112,14 +106,19 @@ struct ContrastCheckerView: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func colorSection(_ title: LocalizedStringResource, color: Binding<ColorValue>, entry: Binding<String>) -> some View {
-        Section {
-            ColorPicker(selection: Binding {
+    /// One color's rows: its picker with the value, a field for typing one,
+    /// and the main screen's color as a quick choice.
+    @ViewBuilder
+    private func colorRows(_ title: LocalizedStringResource, color: Binding<ColorValue>, entry: Binding<String>) -> some View {
+        ColorPicker(selection: Binding {
                 color.wrappedValue.cgColor
             } set: { newValue in
                 if let value = ColorValue(cgColor: newValue) { color.wrappedValue = value }
             }, supportsOpacity: true) {
-                LabeledContent(title, value: ColorDescription(color.wrappedValue).hex)
+                LabeledContent(title) {
+                    Text(ColorDescription(color.wrappedValue).hex)
+                        .monospacedDigit()
+                }
             }
             TextField(LocalizedStringResource("HEX, RGB or HSL", bundle: .module), text: entry)
                 .autocorrectionDisabled()
@@ -135,8 +134,5 @@ struct ContrastCheckerView: View {
             Button(LocalizedStringResource("Use Picked Color", bundle: .module)) {
                 color.wrappedValue = current
             }
-        } header: {
-            Text(title)
-        }
     }
 }

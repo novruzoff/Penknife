@@ -165,37 +165,13 @@ struct JobStatusSymbol: View {
     }
 }
 
-/// The job's state as a short label with an icon.
-struct JobStateLabel: View {
-    let job: Job
-
-    var body: some View {
-        switch job.state {
-        case .pending:
-            Label("Waiting", systemImage: "clock")
-        case .running:
-            Label {
-                Text("Working, \(Text(job.progress, format: .percent.precision(.fractionLength(0))))")
-            } icon: {
-                Image(systemName: "gearshape.2")
-            }
-        case .done:
-            Label("Done", systemImage: "checkmark.circle")
-        case .failed:
-            Label("Failed", systemImage: "exclamationmark.triangle")
-        case .cancelled:
-            Label("Cancelled", systemImage: "xmark.circle")
-        }
-    }
-}
-
 extension Job {
     /// The outputs' size once done; otherwise the inputs'.
     var displayByteSize: Int {
         state == .done ? outputByteSize : inputByteSize
     }
 
-    /// The state in words, as ``JobStateLabel`` shows it.
+    /// The state in words, for the detail screen and VoiceOver.
     var stateDescription: String {
         switch state {
         case .pending: String(localized: "Waiting")

@@ -273,9 +273,91 @@ final class PenknifeUITests: XCTestCase {
         XCTAssertTrue(row.label.contains("kB"), row.label)
     }
 
+    /// The finished job's detail has no empty space between State and
+    /// Created. The gap was inside the State row itself (a Label as its
+    /// value made the cell about 116 pt tall, against 52 pt for the rows
+    /// around it), so the check compares row heights as well as order.
+    @MainActor
+    func testJobDetailHasNoEmptyRowAfterState() throws {
+        let app = launch(arguments: ["-seed-finished-video-job"])
+        XCTAssertTrue(tab("Jobs", in: app).waitForExistence(timeout: 5))
+        tab("Jobs", in: app).tap()
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Seed Video.mov'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        row.tap()
+        XCTAssertTrue(app.navigationBars["Job"].waitForExistence(timeout: 5))
+
+        // The form's rows, top to bottom.
+        let cells = app.collectionViews.firstMatch.cells.allElementsBoundByIndex
+            .filter(\.exists)
+            .sorted { $0.frame.minY < $1.frame.minY }
+        let descriptions = cells.map { cell in
+            "\(Int(cell.frame.minY))–\(Int(cell.frame.maxY)): [\(cell.staticTexts.allElementsBoundByIndex.map(\.label).joined(separator: " | "))]"
+        }.joined(separator: "\n")
+        let tool = try XCTUnwrap(cells.firstIndex { $0.staticTexts["Tool"].exists }, descriptions)
+        let state = try XCTUnwrap(cells.firstIndex { $0.staticTexts["State"].exists }, descriptions)
+        let created = try XCTUnwrap(cells.firstIndex { $0.staticTexts["Created"].exists }, descriptions)
+
+        // Created is the very next row after State, with no gap between them.
+        XCTAssertEqual(created, state + 1, descriptions)
+        XCTAssertLessThanOrEqual(cells[created].frame.minY - cells[state].frame.maxY, 1, descriptions)
+        // The State row is as tall as the one-line rows around it.
+        XCTAssertLessThanOrEqual(cells[state].frame.height, cells[tool].frame.height + 4, descriptions)
+        XCTAssertTrue(cells[state].staticTexts["State, Done"].exists || cells[state].staticTexts["Done"].exists, descriptions)
+    }
+
+    /// An app screen's primary action is pinned above the tab bar, never
+    /// under it: the finished job's Share.
+    @MainActor
+    func testPrimaryActionSitsAboveTheTabBar() throws {
+        let app = launch(arguments: ["-seed-finished-video-job"])
+        XCTAssertTrue(tab("Jobs", in: app).waitForExistence(timeout: 5))
+        tab("Jobs", in: app).tap()
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Seed Video.mov'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        row.tap()
+        XCTAssertTrue(app.navigationBars["Job"].waitForExistence(timeout: 5))
+
+        let share = app.buttons["Share"].firstMatch
+        XCTAssertTrue(share.waitForExistence(timeout: 5))
+        XCTAssertTrue(share.isHittable)
+        let tabBar = app.tabBars.firstMatch
+        if tabBar.exists {
+            XCTAssertLessThanOrEqual(share.frame.maxY, tabBar.frame.minY + 1, "Share \(share.frame) overlaps the tab bar \(tabBar.frame)")
+        }
+        // Wide, not a toolbar icon.
+        XCTAssertGreaterThan(share.frame.width, app.windows.firstMatch.frame.width * 0.6)
+    }
+
+    /// A host that isn't a full address is caught as it is typed: one
+    /// message under the field, and Look Up waits.
+    @MainActor
+    func testNetworkToolsAsksForAFullAddress() throws {
+        let app = launch()
+        XCTAssertTrue(tab("Tools", in: app).waitForExistence(timeout: 5))
+        tab("Tools", in: app).tap()
+        openTool("Network Tools", in: app)
+        app.staticTexts["DNS Lookup"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["DNS Lookup"].waitForExistence(timeout: 5))
+
+        let field = app.textFields["example.com"].firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        field.typeText("hello")
+        let message = app.staticTexts["Enter a full address, like apple.com."]
+        XCTAssertTrue(message.waitForExistence(timeout: 5))
+        let lookUp = app.buttons["Look Up"].firstMatch
+        XCTAssertTrue(lookUp.exists)
+        XCTAssertFalse(lookUp.isEnabled)
+
+        field.typeText(".com")
+        XCTAssertTrue(message.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(lookUp.isEnabled)
+    }
+
     /// Copy buttons are icons at the end of their value's row, and the
-    /// Color Picker's values show "Fits in sRGB" among them, with no
-    /// "Nearest sRGB" row.
+    /// Color Picker's HEX value, its copy icon and Add to Palette share one
+    /// header row.
     @MainActor
     func testCopyIconsSitOnTheirValueRows() throws {
         let app = launch()
@@ -296,9 +378,16 @@ final class PenknifeUITests: XCTestCase {
             app.swipeUp()
         }
         XCTAssertTrue(copyHex.isHittable, "No Copy HEX button")
-        let hexLabels = app.staticTexts.matching(identifier: "HEX").allElementsBoundByIndex
-        XCTAssertTrue(hexLabels.contains { abs($0.frame.midY - copyHex.frame.midY) < copyHex.frame.height }, "Copy HEX is not on the HEX row")
-        XCTAssertTrue(app.staticTexts["Fits in sRGB"].exists)
+        // One header row: the HEX value's copy icon and Add to Palette side
+        // by side, with the color space under the value; no separate HEX
+        // or "Fits in sRGB" rows.
+        let addToPalette = app.buttons["Add to Palette"].firstMatch
+        XCTAssertTrue(addToPalette.exists)
+        XCTAssertLessThan(abs(addToPalette.frame.midY - copyHex.frame.midY), 4, "Add to Palette is not on the HEX row")
+        XCTAssertGreaterThan(addToPalette.frame.minX, copyHex.frame.minX)
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label == 'sRGB' OR label BEGINSWITH 'Display P3,'")).firstMatch.exists)
+        XCTAssertFalse(app.staticTexts["HEX"].exists)
+        XCTAssertFalse(app.staticTexts["Fits in sRGB"].exists)
         XCTAssertFalse(app.staticTexts["Nearest sRGB"].exists)
     }
 

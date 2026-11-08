@@ -52,17 +52,17 @@ public struct ColorPickerShareView: View {
                     Text("Tap the photo to pick a color, or touch and hold, then drag, to use the magnifier.", bundle: .module)
                 }
 
-                ColorValuesSection(description: model.description)
+                ColorValuesSection(description: model.description, onAddToPalette: store.map { store in
+                    {
+                        store.set(Palette.adding(model.color, to: store.value(for: ColorPickerSettings.paletteKey)), for: ColorPickerSettings.paletteKey)
+                        savedMessage = String(localized: "Saved. The palette is in Color Picker in the Penknife app.", bundle: .module)
+                    }
+                })
 
-                if let store {
+                // Shown only after adding, as confirmation.
+                if let savedMessage {
                     Section {
-                        Button(LocalizedStringResource("Save to Palette", bundle: .module), systemImage: "plus.circle") {
-                            store.set(Palette.adding(model.color, to: store.value(for: ColorPickerSettings.paletteKey)), for: ColorPickerSettings.paletteKey)
-                            savedMessage = String(localized: "Saved. The palette is in Color Picker in the Penknife app.", bundle: .module)
-                        }
-                        if let savedMessage {
-                            Label(savedMessage, systemImage: "checkmark.circle")
-                        }
+                        Label(savedMessage, systemImage: "checkmark.circle")
                     }
                 }
             }

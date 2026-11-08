@@ -127,23 +127,37 @@ struct EditPagesScreen: View {
 
     private var item: PDFWorkModel.Item? { model.pdfItems.first }
 
+    /// Sections: the PDF (with Add while there is none), its pages and the
+    /// page actions, then the result. Saving is the pinned primary button,
+    /// with the page count.
     var body: some View {
         Form {
-            if !isShareSheet, model.items.isEmpty {
-                Section {
+            PDFItemsSection(model: model, title: LocalizedStringResource("PDF", bundle: .module), allowsReorder: false) {
+                if !isShareSheet, model.items.isEmpty {
                     PDFAddButtons(model: model, contentTypes: [.pdf], allowsMultiple: false)
                 }
             }
-            if let item {
-                PDFItemsSection(model: model, title: LocalizedStringResource("PDF", bundle: .module), allowsReorder: false)
-                if item.isReady, item.info != nil {
-                    pagesSection
-                    actionsSection(item)
-                }
+            if let item, item.isReady, item.info != nil {
+                pagesSection
+                actionsSection(item)
             }
             PDFResultsSection(model: model, operation: .editPages)
         }
         .navigationTitle(LocalizedStringResource("Edit Pages", bundle: .module))
+        .primaryActionBar(isShareSheet: isShareSheet) {
+            if let item, item.isReady, item.info != nil {
+                Button {
+                    save(item, pages: editor.pages, suffix: "-edited")
+                } label: {
+                    Label {
+                        Text("Save New PDF (^[\(editor.pages.count) Page](inflect: true))", bundle: .module)
+                    } icon: {
+                        Image(systemName: "square.and.arrow.down")
+                    }
+                }
+                .disabled(!editor.hasChanges || editor.pages.isEmpty || model.isWorking)
+            }
+        }
         .task(id: item.map { "\($0.id)-\($0.isReady)-\($0.info?.pageCount ?? 0)" }) {
             guard let item, item.isReady, let info = item.info else { return }
             await editor.load(item.source, pageCount: info.pageCount)
@@ -186,8 +200,6 @@ struct EditPagesScreen: View {
                 }
                 .font(.subheadline)
             }
-        } footer: {
-            Text("Tap pages to select them.", bundle: .module)
         }
     }
 
@@ -208,12 +220,6 @@ struct EditPagesScreen: View {
                 save(item, pages: editor.selectedPages, suffix: "-extracted")
             }
             .disabled(editor.selection.isEmpty || model.isWorking)
-            Button(LocalizedStringResource("Save as New PDF", bundle: .module), systemImage: "square.and.arrow.down") {
-                save(item, pages: editor.pages, suffix: "-edited")
-            }
-            .disabled(!editor.hasChanges || editor.pages.isEmpty || model.isWorking)
-        } footer: {
-            Text("The original PDF is never changed; a new one is made.", bundle: .module)
         }
     }
 

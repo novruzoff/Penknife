@@ -141,36 +141,62 @@ struct ReportActions: View {
     }
 }
 
-/// The Run and Cancel buttons, and the error of the last run.
+/// While a check runs, its progress and Cancel; afterwards, the error of
+/// the last run. The Run button itself is the screen's primary action
+/// (``RunButton``), pinned at the bottom.
 struct RunControls<Value: Sendable>: View {
+    let run: NetworkRun<Value>
+
+    var body: some View {
+        if run.isRunning || run.error != nil {
+            Section {
+                if run.isRunning {
+                    HStack {
+                        ProgressView()
+                            .accessibilityLabel(LocalizedStringResource("Running", bundle: .module))
+                        Spacer()
+                        Button(LocalizedStringResource("Cancel", bundle: .module), role: .cancel) { run.cancel() }
+                    }
+                }
+                if let error = run.error {
+                    Label(error, systemImage: "exclamationmark.triangle")
+                        .foregroundStyle(.red)
+                }
+            }
+        }
+    }
+}
+
+/// A check's Run button, the screen's primary action.
+struct RunButton<Value: Sendable>: View {
     let run: NetworkRun<Value>
     let title: LocalizedStringResource
     let isEnabled: Bool
     let action: () -> Void
 
     var body: some View {
-        Section {
-            if run.isRunning {
-                HStack {
-                    ProgressView()
-                        .accessibilityLabel(LocalizedStringResource("Running", bundle: .module))
-                    Spacer()
-                    Button(LocalizedStringResource("Cancel", bundle: .module), role: .cancel) { run.cancel() }
-                }
-            } else {
-                // A standard list-row button: prominent buttons belong in
-                // the bottom toolbar, never inside a form.
-                Button(action: action) {
-                    Label(title, systemImage: "play.fill")
-                }
-                .disabled(!isEnabled)
-            }
-            if let error = run.error {
-                Label(error, systemImage: "exclamationmark.triangle")
-                    .foregroundStyle(.red)
-            }
+        Button(action: action) {
+            Label(title, systemImage: "play.fill")
+        }
+        .disabled(!isEnabled || run.isRunning)
+    }
+}
+
+/// Why the address typed can't be checked, shown once under its field.
+struct HostProblemRow: View {
+    let problem: NetworkToolsError?
+
+    var body: some View {
+        if let message = problem?.errorDescription {
+            Label(message, systemImage: "exclamationmark.triangle")
+                .foregroundStyle(.red)
         }
     }
+}
+
+/// The problem with a typed address, or `nil` while the field is empty.
+func hostProblem(_ text: String, check: (String) -> NetworkToolsError?) -> NetworkToolsError? {
+    text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : check(text)
 }
 
 /// A host text field without autocorrection or capitals.
@@ -204,17 +230,27 @@ final class HTTPInspectorDraft {
 
 struct HTTPInspectorScreen: View {
     @Bindable var draft: HTTPInspectorDraft
+    var isShareSheet = false
     private var run: NetworkRun<HTTPInspection> { draft.run }
+
+    /// An http:// address or a host that isn't a full internet address,
+    /// shown once under the field; Run waits until it is fixed.
+    private var problem: NetworkToolsError? {
+        hostProblem(draft.address, check: HTTPInspector.problem(with:))
+    }
+
+    private var canRun: Bool {
+        !draft.address.trimmingCharacters(in: .whitespaces).isEmpty && problem == nil
+    }
 
     var body: some View {
         Form {
             Section {
                 HostField(title: LocalizedStringResource("https://example.com", bundle: .module), text: $draft.address)
-                    .onSubmit(start)
-            } footer: {
-                Text("Only https:// addresses: iOS App Transport Security blocks unencrypted http. The page itself isn't downloaded, only its response headers.", bundle: .module)
+                    .onSubmit { if canRun { start() } }
+                HostProblemRow(problem: problem)
             }
-            RunControls(run: run, title: LocalizedStringResource("Run", bundle: .module), isEnabled: !draft.address.trimmingCharacters(in: .whitespaces).isEmpty, action: start)
+            RunControls(run: run)
             if let result = run.value {
                 summary(result)
                 if !result.redirects.isEmpty {
@@ -250,6 +286,9 @@ struct HTTPInspectorScreen: View {
             }
         }
         .navigationTitle(LocalizedStringResource("HTTPS Inspector", bundle: .module))
+        .primaryActionBar(isShareSheet: isShareSheet) {
+            RunButton(run: run, title: LocalizedStringResource("Run", bundle: .module), isEnabled: canRun, action: start)
+        }
     }
 
     private func start() {
@@ -274,16 +313,12 @@ struct HTTPInspectorScreen: View {
     }
 
     private func timingSection(_ timing: HTTPInspection.Timing) -> some View {
-        Section {
+        Section(LocalizedStringResource("Timing", bundle: .module)) {
             timingRow(LocalizedStringResource("DNS", bundle: .module), timing.dns)
             timingRow(LocalizedStringResource("Connect", bundle: .module), timing.connect)
             timingRow(LocalizedStringResource("TLS Handshake", bundle: .module), timing.tls)
             timingRow(LocalizedStringResource("First Byte", bundle: .module), timing.firstByte)
             timingRow(LocalizedStringResource("Total", bundle: .module), timing.total)
-        } header: {
-            Text("Timing", bundle: .module)
-        } footer: {
-            Text("From the final request. A dash means that step wasn't needed, for example a reused connection.", bundle: .module)
         }
     }
 
@@ -331,13 +366,23 @@ final class DNSLookupDraft {
 
 struct DNSLookupScreen: View {
     @Bindable var draft: DNSLookupDraft
+    var isShareSheet = false
     private var run: NetworkRun<[DNSTypeResult]> { draft.run }
+
+    private var problem: NetworkToolsError? {
+        hostProblem(draft.host, check: HostInput.problem(with:))
+    }
+
+    private var canRun: Bool {
+        !draft.host.trimmingCharacters(in: .whitespaces).isEmpty && problem == nil && !draft.types.isEmpty
+    }
 
     var body: some View {
         Form {
             Section {
                 HostField(title: LocalizedStringResource("example.com", bundle: .module), text: $draft.host)
-                    .onSubmit(start)
+                    .onSubmit { if canRun { start() } }
+                HostProblemRow(problem: problem)
             }
             Section(LocalizedStringResource("Record Types", bundle: .module)) {
                 ForEach(DNSRecordType.allCases, id: \.self) { type in
@@ -348,7 +393,7 @@ struct DNSLookupScreen: View {
                     })
                 }
             }
-            RunControls(run: run, title: LocalizedStringResource("Look Up", bundle: .module), isEnabled: !draft.host.trimmingCharacters(in: .whitespaces).isEmpty && !draft.types.isEmpty, action: start)
+            RunControls(run: run)
             if let results = run.value {
                 ForEach(results) { result in
                     Section(result.type.rawValue) {
@@ -373,6 +418,9 @@ struct DNSLookupScreen: View {
             }
         }
         .navigationTitle(LocalizedStringResource("DNS Lookup", bundle: .module))
+        .primaryActionBar(isShareSheet: isShareSheet) {
+            RunButton(run: run, title: LocalizedStringResource("Look Up", bundle: .module), isEnabled: canRun, action: start)
+        }
     }
 
     private func start() {
@@ -408,20 +456,27 @@ struct TCPLatencyScreen: View {
     @Bindable var draft: TCPLatencyDraft
     private var run: NetworkRun<TCPLatencyResult> { draft.run }
 
+    private var problem: NetworkToolsError? {
+        hostProblem(draft.host, check: HostInput.problem(with:))
+    }
+
+    private var canRun: Bool {
+        !draft.host.trimmingCharacters(in: .whitespaces).isEmpty && problem == nil
+    }
+
     var body: some View {
         Form {
             Section {
                 HostField(title: LocalizedStringResource("example.com", bundle: .module), text: $draft.host)
+                HostProblemRow(problem: problem)
                 LabeledContent(LocalizedStringResource("Port", bundle: .module)) {
                     TextField(LocalizedStringResource("443", bundle: .module), text: $draft.port)
                         .keyboardType(.numberPad)
                         .multilineTextAlignment(.trailing)
                         .accessibilityLabel(LocalizedStringResource("Port", bundle: .module))
                 }
-            } footer: {
-                Text("This is not ping: iOS apps can't send ICMP packets. Penknife times \(TCPLatency.sampleCount) TCP connections to the port instead, which includes the network round trip and the server's answer.", bundle: .module)
             }
-            RunControls(run: run, title: LocalizedStringResource("Run", bundle: .module), isEnabled: !draft.host.trimmingCharacters(in: .whitespaces).isEmpty, action: start)
+            RunControls(run: run)
             if let result = run.value {
                 Section(LocalizedStringResource("Samples", bundle: .module)) {
                     ForEach(Array(result.samples.enumerated()), id: \.offset) { index, sample in
@@ -443,6 +498,9 @@ struct TCPLatencyScreen: View {
             }
         }
         .navigationTitle(LocalizedStringResource("TCP Latency", bundle: .module))
+        .primaryActionBar(isShareSheet: false) {
+            RunButton(run: run, title: LocalizedStringResource("Run", bundle: .module), isEnabled: canRun, action: start)
+        }
     }
 
     private func start() {
@@ -472,9 +530,7 @@ struct NetworkStatusScreen: View {
 
     var body: some View {
         Form {
-            RunControls(run: run, title: LocalizedStringResource("Check Now", bundle: .module), isEnabled: true) {
-                run.start { await NetworkStatusSnapshot.current() }
-            }
+            RunControls(run: run)
             if let status = run.value {
                 Section(LocalizedStringResource("Connection", bundle: .module)) {
                     LabeledContent(LocalizedStringResource("Status", bundle: .module), value: status.statusTitle)
@@ -489,6 +545,11 @@ struct NetworkStatusScreen: View {
             }
         }
         .navigationTitle(LocalizedStringResource("Network Status", bundle: .module))
+        .primaryActionBar(isShareSheet: false) {
+            RunButton(run: run, title: LocalizedStringResource("Check Now", bundle: .module), isEnabled: true) {
+                run.start { await NetworkStatusSnapshot.current() }
+            }
+        }
     }
 }
 
@@ -522,9 +583,9 @@ public struct NetworkToolsShareView: View {
         Group {
             switch input {
             case .url:
-                HTTPInspectorScreen(draft: https)
+                HTTPInspectorScreen(draft: https, isShareSheet: true)
             case .text:
-                DNSLookupScreen(draft: dns)
+                DNSLookupScreen(draft: dns, isShareSheet: true)
             default:
                 ContentUnavailableView(LocalizedStringResource("Nothing to Check", bundle: .module), systemImage: "network", description: Text("Network Tools works with a link or a host name.", bundle: .module))
             }

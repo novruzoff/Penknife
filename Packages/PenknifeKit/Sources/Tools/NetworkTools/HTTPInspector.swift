@@ -162,6 +162,19 @@ public struct HTTPInspector: Sendable {
         return url
     }
 
+    /// Why `text` can't be inspected, or `nil` when it can: an http://
+    /// address, or a host that isn't a full internet address. Screens call
+    /// it as the user types, before Run.
+    public static func problem(with text: String) -> NetworkToolsError? {
+        do {
+            let url = try url(from: text)
+            _ = try HostInput(url.host() ?? "")
+            return nil
+        } catch {
+            return error
+        }
+    }
+
     public func inspect(_ text: String) async throws(NetworkToolsError) -> HTTPInspection {
         let url = try Self.url(from: text)
         let host = try HostInput(url.host() ?? "")

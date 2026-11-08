@@ -68,9 +68,6 @@
     "First Byte" : {
 
     },
-    "From the final request. A dash means that step wasn't needed, for example a reused connection." : {
-
-    },
     "HTTPS Inspector" : {
 
     },
@@ -134,9 +131,6 @@
     "On" : {
 
     },
-    "Only https:// addresses: iOS App Transport Security blocks unencrypted http. The page itself isn't downloaded, only its response headers." : {
-
-    },
     "Other Names" : {
 
     },
@@ -189,9 +183,6 @@
 
     },
     "TTL %u s" : {
-
-    },
-    "This is not ping: iOS apps can't send ICMP packets. Penknife times %lld TCP connections to the port instead, which includes the network round trip and the server's answer." : {
 
     },
     "Timing" : {

@@ -2,41 +2,52 @@ import ColorTools
 import PenknifeUI
 import SwiftUI
 
-/// The color as HEX, RGB, HSL, HSB, OKLCH and Display P3, each copyable,
-/// whether it fits in sRGB, and SwiftUI and UIKit snippets.
+/// The color: a header row with the swatch, its HEX value (copyable), its
+/// color space and whether it fits in sRGB, and an Add to Palette button;
+/// then RGB, HSL, HSB, OKLCH and Display P3, each copyable, and SwiftUI and
+/// UIKit snippets.
 ///
 /// Every row is always there and the footer never changes, so picking a
 /// new color while dragging changes values, never the layout: rows that
-/// came and went with each sample made the form jump.
+/// came and went with each sample made the form jump. Values use the system
+/// font with fixed-width digits, so numbers don't shift as they change.
 struct ColorValuesSection: View {
     let description: ColorDescription
+    /// Adds the color to the palette; `nil` hides the button.
+    var onAddToPalette: (() -> Void)?
 
     var body: some View {
         Section {
             HStack(spacing: 12) {
-                RoundedRectangle(cornerRadius: 8)
-                    .fill(description.color.swiftUIColor)
-                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.separator))
-                    .frame(width: 56, height: 56)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading) {
-                    Text(description.hex)
-                        .font(.title2.monospaced())
-                    Text(description.color.space == .displayP3 ? "Display P3" : "sRGB")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                HStack(spacing: 12) {
+                    RoundedRectangle(cornerRadius: 8)
+                        .fill(description.color.swiftUIColor)
+                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.separator))
+                        .frame(width: 56, height: 56)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(description.hex)
+                            .font(.title2)
+                            .monospacedDigit()
+                            .textSelection(.enabled)
+                        Text(spaceLine)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .accessibilityElement(children: .combine)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+                CopyButton(text: description.hex, accessibilityLabel: LocalizedStringResource("Copy HEX", bundle: .module))
+                if let onAddToPalette {
+                    Button(action: onAddToPalette) {
+                        Label(LocalizedStringResource("Add to Palette", bundle: .module), systemImage: "plus.circle")
+                    }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.borderless)
                 }
             }
-            .accessibilityElement(children: .combine)
 
-            LabeledContent(
-                LocalizedStringResource("Fits in sRGB", bundle: .module),
-                value: description.isOutsideSRGB
-                    ? String(localized: "No", bundle: .module)
-                    : String(localized: "Yes", bundle: .module)
-            )
-
-            valueRow(LocalizedStringResource("HEX", bundle: .module), description.hex)
             valueRow(LocalizedStringResource("RGB", bundle: .module), description.rgb)
             valueRow(LocalizedStringResource("HSL", bundle: .module), description.hsl)
             valueRow(LocalizedStringResource("HSB", bundle: .module), description.hsb)
@@ -56,11 +67,19 @@ struct ColorValuesSection: View {
         }
     }
 
+    /// "sRGB", "Display P3, fits in sRGB" or "Display P3, outside sRGB".
+    private var spaceLine: String {
+        guard description.color.space == .displayP3 else { return "sRGB" }
+        return description.isOutsideSRGB
+            ? String(localized: "Display P3, outside sRGB", bundle: .module)
+            : String(localized: "Display P3, fits in sRGB", bundle: .module)
+    }
+
     private func valueRow(_ title: LocalizedStringResource, _ value: String) -> some View {
         CopyableRow(CopyButton(text: value, accessibilityLabel: LocalizedStringResource("Copy \(String(localized: title))", bundle: .module))) {
             LabeledContent(title) {
                 Text(value)
-                    .monospaced()
+                    .monospacedDigit()
                     .textSelection(.enabled)
             }
         }
