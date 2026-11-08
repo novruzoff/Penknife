@@ -118,8 +118,10 @@ final class ShareSession {
             let provider = providers[index]
             switch selection.kind {
             case .url:
-                guard let url = try await Self.loadWebURL(from: provider) else {
-                    ShareLog.note("attachment \(index): no URL could be loaded")
+                // See SharedLinkLoader for the forms a link arrives in.
+                let loaded = await SharedLinkLoader.load(from: provider)
+                guard let url = loaded.url else {
+                    ShareLog.note("attachment \(index): no URL could be loaded (\(loaded.problems.joined(separator: "; ")))")
                     return nil
                 }
                 ShareLog.url(url, attachment: index)
@@ -325,16 +327,6 @@ final class ShareSession {
 
     // MARK: - Links and text
 
-    /// Loads the provider's web URL representation as a `URL`.
-    private static func loadWebURL(from provider: NSItemProvider) async throws -> URL? {
-        let identifier = provider.registeredTypeIdentifiers.first { identifier in
-            UTType(identifier).map(SharedItemClassifier.isWebURL) ?? false
-        }
-        guard let identifier else { return nil }
-        let item = try await provider.loadItem(forTypeIdentifier: identifier)
-        return item as? URL
-    }
-
     /// Loads the provider's plain-text representation, which apps deliver
     /// as a `String`, an attributed string or UTF-8 `Data`.
     private static func loadPlainText(from provider: NSItemProvider) async throws -> String? {
@@ -387,9 +379,9 @@ private enum ShareLog {
     static func received(items: [NSExtensionItem]) {
         #if DEBUG
         let attachments = items.flatMap { $0.attachments ?? [] }
-        logger.debug("share received: \(items.count, privacy: .public) item(s), \(attachments.count, privacy: .public) attachment(s)")
+        logger.notice("share received: \(items.count, privacy: .public) item(s), \(attachments.count, privacy: .public) attachment(s)")
         for (index, provider) in attachments.enumerated() {
-            logger.debug("attachment \(index, privacy: .public): \(provider.registeredTypeIdentifiers.joined(separator: ", "), privacy: .public)")
+            logger.notice("attachment \(index, privacy: .public): \(provider.registeredTypeIdentifiers.joined(separator: ", "), privacy: .public)")
         }
         #endif
     }
@@ -398,23 +390,23 @@ private enum ShareLog {
         #if DEBUG
         let described = kinds.map { $0.map { "\($0)" } ?? "unrecognized" }.joined(separator: ", ")
         if let selection {
-            logger.debug("kinds [\(described, privacy: .public)] -> selected \(String(describing: selection.kind), privacy: .public) at \(selection.indices, privacy: .public)")
+            logger.notice("kinds [\(described, privacy: .public)] -> selected \(String(describing: selection.kind), privacy: .public) at \(selection.indices, privacy: .public)")
         } else {
-            logger.debug("kinds [\(described, privacy: .public)] -> nothing selected")
+            logger.notice("kinds [\(described, privacy: .public)] -> nothing selected")
         }
         #endif
     }
 
     static func url(_ url: URL, attachment: Int) {
         #if DEBUG
-        logger.debug("attachment \(attachment, privacy: .public): link scheme \(url.scheme ?? "none", privacy: .public), host \(url.host() ?? "none", privacy: .public)")
+        logger.notice("attachment \(attachment, privacy: .public): link scheme \(url.scheme ?? "none", privacy: .public), host \(url.host() ?? "none", privacy: .public)")
         #endif
     }
 
     static func note(_ message: @autoclosure () -> String) {
         #if DEBUG
         let text = message()
-        logger.debug("\(text, privacy: .public)")
+        logger.notice("\(text, privacy: .public)")
         #endif
     }
 
@@ -428,7 +420,7 @@ private enum ShareLog {
         case .unsupported: described = "unsupported"
         case .failed: described = "failed"
         }
-        logger.debug("final state \(described, privacy: .public) (\(reason, privacy: .public))")
+        logger.notice("final state \(described, privacy: .public) (\(reason, privacy: .public))")
         #endif
     }
 }
