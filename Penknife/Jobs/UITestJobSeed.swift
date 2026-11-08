@@ -9,19 +9,46 @@ import AVFoundation
 import Foundation
 import OSLog
 import PenknifeCore
+import UserNotifications
 
 /// UI-test support, compiled into Debug builds only.
 ///
 /// With the ``argument`` launch argument the app starts with exactly one
 /// finished Video Compressor job whose output is a tiny generated `.mov`,
 /// so a UI test can save a real video to Photos without going through the
-/// share extension. Without the argument nothing here runs.
+/// share extension. With ``notificationArgument`` as well, the job's
+/// "Ready to finish" notification is scheduled a few seconds later, so a
+/// test can leave the app and tap it. Without the arguments nothing here
+/// runs.
 nonisolated enum UITestJobSeed {
     /// The launch argument that asks for the seeded job.
     static let argument = "-seed-finished-video-job"
 
+    /// The launch argument that also schedules the job's notification.
+    static let notificationArgument = "-schedule-job-notification"
+
+    /// How long after seeding the notification is delivered.
+    static let notificationDelay: TimeInterval = 12
+
     static var isRequested: Bool {
         ProcessInfo.processInfo.arguments.contains(argument)
+    }
+
+    static var isNotificationRequested: Bool {
+        ProcessInfo.processInfo.arguments.contains(notificationArgument)
+    }
+
+    /// Asks for notification permission, then schedules the job's
+    /// notification with the link a real handoff posts.
+    static func scheduleNotification(for jobID: UUID) async throws {
+        let center = UNUserNotificationCenter.current()
+        _ = try await center.requestAuthorization(options: [.alert, .sound])
+        let content = UNMutableNotificationContent()
+        content.title = "Ready to finish in Penknife"
+        content.body = "Tap to finish Video Compressor in the Penknife app."
+        content.userInfo = [JobHandoff.linkUserInfoKey: JobLink.url(for: jobID).absoluteString]
+        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: notificationDelay, repeats: false)
+        try await center.add(UNNotificationRequest(identifier: "ui-test-job-\(jobID.uuidString)", content: content, trigger: trigger))
     }
 
     /// Replaces every job in `store` with one finished job.
@@ -29,7 +56,8 @@ nonisolated enum UITestJobSeed {
     /// The job is built and finished in a separate store inside the real
     /// one's folder, then moved into place, so the app's runner never sees
     /// it pending and never runs it.
-    static func seed(into store: FileJobStore) async throws {
+    @discardableResult
+    static func seed(into store: FileJobStore) async throws -> UUID {
         let manager = FileManager.default
         for job in await store.listing().jobs {
             try? await store.delete(job.id)
@@ -66,6 +94,7 @@ nonisolated enum UITestJobSeed {
             at: scratchRoot.appending(path: job.id.uuidString, directoryHint: .isDirectory),
             to: store.root.appending(path: job.id.uuidString, directoryHint: .isDirectory)
         )
+        return job.id
     }
 
     /// Writes a one-second, 128 × 128 H.264 movie of ten grey frames.
@@ -115,7 +144,10 @@ extension JobsModel {
     func seedForUITestsIfRequested() async {
         guard UITestJobSeed.isRequested, let store else { return }
         do {
-            try await UITestJobSeed.seed(into: store)
+            let jobID = try await UITestJobSeed.seed(into: store)
+            if UITestJobSeed.isNotificationRequested {
+                try await UITestJobSeed.scheduleNotification(for: jobID)
+            }
         } catch {
             Logger(subsystem: "com.novruzoff.penknife", category: "UITestJobSeed")
                 .error("Seeding the finished video job failed: \(error)")

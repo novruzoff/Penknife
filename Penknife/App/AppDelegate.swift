@@ -31,17 +31,24 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         return true
     }
 
+    // Both delegate methods are main-actor isolated, like the rest of this
+    // class. For the async forms Swift calls UIKit's completion handler
+    // where the method returns; a `nonisolated` method returned on a
+    // background thread, and UIKit's snapshot update in that handler
+    // asserts the main thread, which ended the app when a notification
+    // was tapped (crash report of 2026-11-08 00:10).
+
     /// Shows the banner even while Penknife is open.
-    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
+    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
         [.banner, .list, .sound]
     }
 
     /// A tap on the notification opens its job.
-    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
         guard let string = response.notification.request.content.userInfo[JobHandoff.linkUserInfoKey] as? String,
               let url = URL(string: string)
         else { return }
-        await MainActor.run { self.receive(url) }
+        receive(url)
     }
 
     private func receive(_ url: URL) {
