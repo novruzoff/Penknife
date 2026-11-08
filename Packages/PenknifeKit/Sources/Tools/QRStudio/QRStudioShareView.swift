@@ -52,15 +52,17 @@ public struct QRStudioShareView: View {
                         QRCodeImageView(image: code.preview, accessibilityLabel: payload.imageAccessibilityLabel)
                             .padding(.vertical)
 
-                        ShareLink(
-                            item: QRCodePNG(string: string, correction: Self.correction),
-                            preview: SharePreview("QR Code", image: Image(uiImage: code.copyImage))
-                        ) {
-                            Label(LocalizedStringResource("Share", bundle: .module), systemImage: "square.and.arrow.up")
+                        // Share, with the copy icon at the end of its row.
+                        CopyableRow(CopyButton(image: code.copyImage, accessibilityLabel: LocalizedStringResource("Copy QR code image", bundle: .module))) {
+                            ShareLink(
+                                item: QRCodePNG(string: string, correction: Self.correction),
+                                preview: SharePreview("QR Code", image: Image(uiImage: code.copyImage))
+                            ) {
+                                Label(LocalizedStringResource("Share", bundle: .module), systemImage: "square.and.arrow.up")
+                            }
+                            .buttonStyle(.borderless)
+                            .accessibilityLabel(LocalizedStringResource("Share QR code image", bundle: .module))
                         }
-                        .accessibilityLabel(LocalizedStringResource("Share QR code image", bundle: .module))
-
-                        CopyButton(image: code.copyImage, accessibilityLabel: LocalizedStringResource("Copy QR code image", bundle: .module))
                     case .failure(let error)?:
                         Label(error.localizedDescription, systemImage: "exclamationmark.triangle")
                     case nil:
@@ -82,6 +84,9 @@ public struct QRStudioShareView: View {
                 )
             }
         }
+        // The photo or code inside keeps clear of a fold, measured on the
+        // form itself so scrolling never changes it.
+        .measuresFoldForContent()
         .navigationTitle(Text(QRStudioEngine.descriptor.title))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(overflowing: .last) {

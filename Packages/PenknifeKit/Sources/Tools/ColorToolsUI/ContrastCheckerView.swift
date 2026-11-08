@@ -28,16 +28,17 @@ struct ContrastCheckerView: View {
             }
 
             Section {
-                LabeledContent(LocalizedStringResource("Contrast", bundle: .module)) {
-                    Text(ratioText)
-                        .font(.title2.monospacedDigit().bold())
+                CopyableRow(CopyButton(text: summary, accessibilityLabel: LocalizedStringResource("Copy contrast result", bundle: .module))) {
+                    LabeledContent(LocalizedStringResource("Contrast", bundle: .module)) {
+                        Text(ratioText)
+                            .font(.title2.monospacedDigit().bold())
+                    }
+                    .accessibilityElement(children: .combine)
                 }
-                .accessibilityElement(children: .combine)
                 levelRow(LocalizedStringResource("AA, normal text", bundle: .module), passes: result.passesAANormal, needs: "4.5:1")
                 levelRow(LocalizedStringResource("AA, large text", bundle: .module), passes: result.passesAALarge, needs: "3:1")
                 levelRow(LocalizedStringResource("AAA, normal text", bundle: .module), passes: result.passesAAANormal, needs: "7:1")
                 levelRow(LocalizedStringResource("AAA, large text", bundle: .module), passes: result.passesAAALarge, needs: "4.5:1")
-                CopyButton(text: summary, accessibilityLabel: LocalizedStringResource("Copy contrast result", bundle: .module))
             } header: {
                 Text("WCAG 2 Result", bundle: .module)
             } footer: {

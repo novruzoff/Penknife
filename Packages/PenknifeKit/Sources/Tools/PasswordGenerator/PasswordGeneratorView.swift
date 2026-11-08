@@ -66,14 +66,20 @@ public struct PasswordGeneratorView: View {
         case .success(let value):
             Section {
                 // Not selectable, so long-press Copy and text selection
-                // cannot put the value on the clipboard without the
-                // sensitive, local-only, expiring copy below. VoiceOver
-                // still reads it through the label and value.
-                Text(verbatim: value)
-                    .font(.title2.monospaced())
-                    .textSelection(.disabled)
-                    .accessibilityLabel(mode == .password ? "Generated password" : "Generated passphrase")
-                    .accessibilityValue(Text(verbatim: value))
+                // cannot put the value on the clipboard: the only way to
+                // copy it is the sensitive, local-only, expiring copy icon
+                // at the end of its row. VoiceOver still reads it through
+                // the label and value.
+                CopyableRow(CopyButton(
+                    sensitiveText: value,
+                    accessibilityLabel: mode == .password ? "Copy password" : "Copy passphrase"
+                )) {
+                    Text(verbatim: value)
+                        .font(.title2.monospaced())
+                        .textSelection(.disabled)
+                        .accessibilityLabel(mode == .password ? "Generated password" : "Generated passphrase")
+                        .accessibilityValue(Text(verbatim: value))
+                }
 
                 LabeledContent(LocalizedStringResource("Strength", bundle: .module)) {
                     Text(strengthDescription)
@@ -85,12 +91,6 @@ public struct PasswordGeneratorView: View {
                     Label(LocalizedStringResource("Regenerate", bundle: .module), systemImage: "arrow.clockwise")
                 }
                 .accessibilityLabel(mode == .password ? "Generate a new password" : "Generate a new passphrase")
-
-                // The only way to copy the value.
-                CopyButton(
-                    sensitiveText: value,
-                    accessibilityLabel: mode == .password ? "Copy password" : "Copy passphrase"
-                )
             } footer: {
                 // Describes CopyButton(sensitiveText:), which copies with
                 // Pasteboard.copySensitive and its default expiry.

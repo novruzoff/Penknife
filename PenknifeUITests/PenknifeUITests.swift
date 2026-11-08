@@ -259,6 +259,71 @@ final class PenknifeUITests: XCTestCase {
         XCTAssertTrue(saved.exists, "The saved message did not appear")
     }
 
+    /// A job reads as one row: file name, tool, size, time and state, in one
+    /// VoiceOver label.
+    @MainActor
+    func testJobRowReadsAsOneLine() throws {
+        let app = launch(arguments: ["-seed-finished-video-job"])
+        XCTAssertTrue(tab("Jobs", in: app).waitForExistence(timeout: 5))
+        tab("Jobs", in: app).tap()
+        XCTAssertTrue(app.navigationBars["Jobs"].waitForExistence(timeout: 5))
+
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Seed Video.mov, Video Compressor, ' AND label ENDSWITH ', Done'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "The job row's label: \(app.buttons.allElementsBoundByIndex.map(\.label))")
+        XCTAssertTrue(row.label.contains("kB"), row.label)
+    }
+
+    /// Copy buttons are icons at the end of their value's row, and the
+    /// Color Picker's values show "Fits in sRGB" among them, with no
+    /// "Nearest sRGB" row.
+    @MainActor
+    func testCopyIconsSitOnTheirValueRows() throws {
+        let app = launch()
+        XCTAssertTrue(tab("Tools", in: app).waitForExistence(timeout: 5))
+        tab("Tools", in: app).tap()
+
+        openTool("Password Generator", in: app)
+        let password = app.staticTexts["Generated password"].firstMatch
+        let copyPassword = app.buttons["Copy password"].firstMatch
+        XCTAssertTrue(password.waitForExistence(timeout: 5))
+        XCTAssertTrue(copyPassword.exists)
+        assertSameRow(copyPassword, password)
+        goBack(from: "Password Generator", in: app)
+
+        openTool("Color Picker", in: app)
+        let copyHex = app.buttons["Copy HEX"].firstMatch
+        for _ in 0..<4 where !(copyHex.exists && copyHex.isHittable) {
+            app.swipeUp()
+        }
+        XCTAssertTrue(copyHex.isHittable, "No Copy HEX button")
+        let hexLabels = app.staticTexts.matching(identifier: "HEX").allElementsBoundByIndex
+        XCTAssertTrue(hexLabels.contains { abs($0.frame.midY - copyHex.frame.midY) < copyHex.frame.height }, "Copy HEX is not on the HEX row")
+        XCTAssertTrue(app.staticTexts["Fits in sRGB"].exists)
+        XCTAssertFalse(app.staticTexts["Nearest sRGB"].exists)
+    }
+
+    /// Opens a tool from the Tools list by its title.
+    @MainActor
+    private func openTool(_ title: String, in app: XCUIApplication) {
+        XCTAssertTrue(app.navigationBars["Penknife"].waitForExistence(timeout: 5))
+        let row = app.staticTexts[title].firstMatch
+        for _ in 0..<3 where !(row.exists && row.isHittable) {
+            app.swipeUp()
+        }
+        XCTAssertTrue(row.isHittable, "No row for \(title)")
+        row.tap()
+        XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 5), "\(title) did not open")
+    }
+
+    /// Fails unless `button` is vertically within `value`'s row.
+    @MainActor
+    private func assertSameRow(_ button: XCUIElement, _ value: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        let row = value.frame.insetBy(dx: 0, dy: -12)
+        XCTAssertTrue(row.minY <= button.frame.midY && button.frame.midY <= row.maxY,
+                      "\(button.label) at \(button.frame) is not on the row of \(value.frame)", file: file, line: line)
+        XCTAssertGreaterThan(button.frame.minX, value.frame.minX, "The copy icon is not at the trailing end", file: file, line: line)
+    }
+
     /// On regular width the Tools tab shows the list and the tool side by
     /// side. Landscape gives regular width only on some displays (such as
     /// an unfolded iPhone Duo); elsewhere the test is skipped. Unfolding

@@ -22,10 +22,10 @@ public struct LinkCleanerShareView: View {
     public var body: some View {
         Form {
             Section(LocalizedStringResource("Clean Link", bundle: .module)) {
-                Text(result.cleaned.absoluteString)
-                    .textSelection(.enabled)
-
-                CopyButton(url: result.cleaned, accessibilityLabel: LocalizedStringResource("Copy clean link", bundle: .module))
+                CopyableRow(CopyButton(url: result.cleaned, accessibilityLabel: LocalizedStringResource("Copy clean link", bundle: .module))) {
+                    Text(result.cleaned.absoluteString)
+                        .textSelection(.enabled)
+                }
             }
 
             // What was stripped, so the user can see the change.

@@ -124,15 +124,18 @@ struct NetworkToolsHome: View {
     }
 }
 
-/// Copy and Share for a check's text report.
+/// Share and Copy for a check's text report, on one row: Share, with the
+/// copy icon at its trailing end.
 struct ReportActions: View {
     let report: String
 
     var body: some View {
         Section {
-            CopyButton(text: report, accessibilityLabel: LocalizedStringResource("Copy result", bundle: .module))
-            ShareLink(item: report) {
-                Label(LocalizedStringResource("Share", bundle: .module), systemImage: "square.and.arrow.up")
+            CopyableRow(CopyButton(text: report, accessibilityLabel: LocalizedStringResource("Copy result", bundle: .module))) {
+                ShareLink(item: report) {
+                    Label(LocalizedStringResource("Share", bundle: .module), systemImage: "square.and.arrow.up")
+                }
+                .buttonStyle(.borderless)
             }
         }
     }

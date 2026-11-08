@@ -36,6 +36,15 @@ public enum ReservedRegionLayout {
         return insets
     }
 
+    /// Insets that keep content of `bounds` clear of every tall region, a
+    /// vertical fold, that crosses it: left or right only. Wide regions are
+    /// left out on purpose: content in a scrolling container moves up and
+    /// down, so insets above or below it would change at every scroll step
+    /// and make the content jump.
+    public static func foldInsets(for bounds: CGRect, avoiding regions: [CGRect]) -> EdgeInsets {
+        insets(for: bounds, avoiding: regions.filter { $0.height >= $0.width })
+    }
+
     /// The number of grid columns of at least `minimumWidth` that fit in
     /// `width`. When a fold divides the area, an odd count above one is
     /// lowered by one, so the columns split evenly on either side.
@@ -47,19 +56,46 @@ public enum ReservedRegionLayout {
 }
 
 extension View {
-    /// Keeps this view clear of the fold and of hardware-covered areas on
-    /// devices that report reserved regions (iOS 27.1 and later): the
-    /// content moves wholly to one side of any region that crosses it. On
-    /// iOS 26 and on devices without such regions nothing changes.
+    /// Keeps this view clear of the fold of a folding display, as measured
+    /// by the nearest container that applies ``measuresFoldForContent()``:
+    /// the view moves wholly to one side of a vertical fold. The view never
+    /// measures anything itself, so it can sit inside a scrolling form
+    /// without its padding changing as the form scrolls. Without such a
+    /// container, on iOS 26, and on displays without a fold nothing changes.
     public func keepsClearOfReservedRegions() -> some View {
-        modifier(ReservedRegionAvoidance())
+        modifier(FoldPadding())
+    }
+
+    /// Measures the fold (iOS 27.1 and later) on this view and passes it to
+    /// the views inside that use ``keepsClearOfReservedRegions()``.
+    ///
+    /// Apply it to a view that does not move as content scrolls, such as a
+    /// `Form` itself: its frame is measured, never the scrolling content.
+    /// Only fold (division) regions count; areas covered by hardware, such
+    /// as the Dynamic Island, are left to the system's safe areas.
+    public func measuresFoldForContent() -> some View {
+        modifier(FoldMeasurement())
     }
 }
 
-private struct ReservedRegionAvoidance: ViewModifier {
+extension EnvironmentValues {
+    /// The insets that keep content clear of the fold, set by
+    /// ``SwiftUICore/View/measuresFoldForContent()``.
+    @Entry var foldInsets = EdgeInsets()
+}
+
+private struct FoldPadding: ViewModifier {
+    @Environment(\.foldInsets) private var insets
+
+    func body(content: Content) -> some View {
+        content.padding(insets)
+    }
+}
+
+private struct FoldMeasurement: ViewModifier {
     func body(content: Content) -> some View {
         if #available(iOS 27.1, *) {
-            content.modifier(ReservedRegionAvoidanceModern())
+            content.modifier(FoldMeasurementModern())
         } else {
             content
         }
@@ -67,27 +103,25 @@ private struct ReservedRegionAvoidance: ViewModifier {
 }
 
 @available(iOS 27.1, *)
-private struct ReservedRegionAvoidanceModern: ViewModifier {
+private struct FoldMeasurementModern: ViewModifier {
     @State private var insets = EdgeInsets()
 
     func body(content: Content) -> some View {
         content
-            .padding(insets)
-            // Measured on the padded view, whose frame does not depend on
-            // the insets, so the measurement never feeds back.
+            .environment(\.foldInsets, insets)
             .onGeometryChange(for: EdgeInsets.self) { proxy in
-                ReservedRegionLayout.insets(for: CGRect(origin: .zero, size: proxy.size), avoiding: activeRegions(in: proxy))
+                ReservedRegionLayout.foldInsets(for: CGRect(origin: .zero, size: proxy.size), avoiding: activeFolds(in: proxy))
             } action: { newInsets in
                 insets = newInsets
             }
     }
 }
 
-/// The active division and occlusion regions in the proxy's own space,
-/// each grown by its suggested margins.
+/// The active fold (division) regions in the proxy's own space, each grown
+/// by its suggested margins.
 @available(iOS 27.1, *)
-func activeRegions(in proxy: GeometryProxy) -> [CGRect] {
-    (proxy.reservedRegions(kind: .division) + proxy.reservedRegions(kind: .occlusion))
+func activeFolds(in proxy: GeometryProxy) -> [CGRect] {
+    proxy.reservedRegions(kind: .division)
         .filter(\.isActive)
         .map { region in
             let frame = region.frame, margins = region.margins

@@ -49,7 +49,7 @@ public struct ColorPickerShareView: View {
                         ColorSamplerArea(model: model, sampler: sampler)
                     }
                 } footer: {
-                    Text("Tap or drag on the photo.", bundle: .module)
+                    Text("Tap the photo to pick a color, or touch and hold, then drag, to use the magnifier.", bundle: .module)
                 }
 
                 ColorValuesSection(description: model.description)
@@ -67,6 +67,9 @@ public struct ColorPickerShareView: View {
                 }
             }
         }
+        // The photo or code inside keeps clear of a fold, measured on the
+        // form itself so scrolling never changes it.
+        .measuresFoldForContent()
         .navigationTitle(Text(ColorPickerEngine.descriptor.title))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(overflowing: .last) {

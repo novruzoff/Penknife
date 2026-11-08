@@ -77,13 +77,57 @@ public struct CopyButton: View {
         } label: {
             Label(title, systemImage: "doc.on.doc")
         }
+        // An icon at the end of the value's row (see ``CopyableRow``); the
+        // title stays for the large content viewer, and VoiceOver reads the
+        // accessibility label, "Copy <name>". Borderless, so in a form only
+        // the icon reacts, not the whole row.
+        .labelStyle(.iconOnly)
+        .buttonStyle(.borderless)
         .accessibilityLabel(Text(accessibilityLabel))
         .sensoryFeedback(.success, trigger: copyCount)
     }
 }
 
+/// A value with its copy button at the trailing end of the same row.
+///
+/// At accessibility text sizes the button moves under the value, so the
+/// value keeps the full width and is never cut. The layout is chosen by
+/// text size only, never by the value's length, so it does not switch as
+/// the value changes.
+public struct CopyableRow<Value: View>: View {
+    private let button: CopyButton
+    private let value: Value
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// - Parameters:
+    ///   - button: The copy button, with its "Copy <name>" label.
+    ///   - value: The value as shown, e.g. a `LabeledContent` or a `Text`.
+    public init(_ button: CopyButton, @ViewBuilder value: () -> Value) {
+        self.button = button
+        self.value = value()
+    }
+
+    public var body: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 8) {
+                value
+                button
+            }
+        } else {
+            HStack(spacing: 12) {
+                value
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                button
+            }
+        }
+    }
+}
+
 #Preview {
     Form {
+        CopyableRow(CopyButton(text: "Hello, world!", accessibilityLabel: LocalizedStringResource("Copy greeting", bundle: .module))) {
+            Text(verbatim: "Hello, world!")
+        }
         CopyButton(text: "Hello, world!", accessibilityLabel: LocalizedStringResource("Copy greeting", bundle: .module))
         CopyButton(sensitiveText: "correct-horse-battery", accessibilityLabel: LocalizedStringResource("Copy password", bundle: .module))
         CopyButton(url: URL(string: "https://example.com")!, accessibilityLabel: LocalizedStringResource("Copy link", bundle: .module))

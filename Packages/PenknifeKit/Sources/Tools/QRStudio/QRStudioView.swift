@@ -117,6 +117,9 @@ struct QRStudioScreen: View {
                 scanSections
             }
         }
+        // The photo or code inside keeps clear of a fold, measured on the
+        // form itself so scrolling never changes it.
+        .measuresFoldForContent()
         .navigationTitle(Text(QRStudioEngine.descriptor.title))
         .confirmationDialog(
             LocalizedStringResource("Open Link?", bundle: .module),
@@ -258,15 +261,17 @@ struct QRStudioScreen: View {
                     QRCodeImageView(image: rendered.preview, accessibilityLabel: payload.imageAccessibilityLabel)
                         .padding(.vertical)
 
-                    ShareLink(
-                        item: QRCodePNG(string: payload.encodedString, correction: draft.correction),
-                        preview: SharePreview("QR Code", image: Image(uiImage: rendered.copyImage))
-                    ) {
-                        Label(LocalizedStringResource("Share", bundle: .module), systemImage: "square.and.arrow.up")
+                    // Share, with the copy icon at the end of its row.
+                    CopyableRow(CopyButton(image: rendered.copyImage, accessibilityLabel: LocalizedStringResource("Copy QR code image", bundle: .module))) {
+                        ShareLink(
+                            item: QRCodePNG(string: payload.encodedString, correction: draft.correction),
+                            preview: SharePreview("QR Code", image: Image(uiImage: rendered.copyImage))
+                        ) {
+                            Label(LocalizedStringResource("Share", bundle: .module), systemImage: "square.and.arrow.up")
+                        }
+                        .buttonStyle(.borderless)
+                        .accessibilityLabel(LocalizedStringResource("Share QR code image", bundle: .module))
                     }
-                    .accessibilityLabel(LocalizedStringResource("Share QR code image", bundle: .module))
-
-                    CopyButton(image: rendered.copyImage, accessibilityLabel: LocalizedStringResource("Copy QR code image", bundle: .module))
                 case .failure(let error):
                     Label(error.localizedDescription, systemImage: "exclamationmark.triangle")
                 }
@@ -359,9 +364,10 @@ struct QRStudioScreen: View {
     private func scanResultRows(_ payload: QRPayload, raw: String) -> some View {
         switch payload {
         case .url(let url):
-            Text(verbatim: url.absoluteString)
-                .textSelection(.enabled)
-            CopyButton(url: url, accessibilityLabel: LocalizedStringResource("Copy link", bundle: .module))
+            CopyableRow(CopyButton(url: url, accessibilityLabel: LocalizedStringResource("Copy link", bundle: .module))) {
+                Text(verbatim: url.absoluteString)
+                    .textSelection(.enabled)
+            }
             Button {
                 linkToOpen = url
             } label: {
@@ -369,26 +375,30 @@ struct QRStudioScreen: View {
             }
             .accessibilityLabel(LocalizedStringResource("Open link", bundle: .module))
         case .text(let text):
-            Text(verbatim: text)
-                .textSelection(.enabled)
-            CopyButton(text: text, accessibilityLabel: LocalizedStringResource("Copy text", bundle: .module))
+            CopyableRow(CopyButton(text: text, accessibilityLabel: LocalizedStringResource("Copy text", bundle: .module))) {
+                Text(verbatim: text)
+                    .textSelection(.enabled)
+            }
         case .wifi(let ssid, let password, let security, let hidden):
             LabeledContent(LocalizedStringResource("Network", bundle: .module), value: ssid)
             LabeledContent(LocalizedStringResource("Security", bundle: .module)) { Text(security.title) }
             if let password {
-                LabeledContent(LocalizedStringResource("Password", bundle: .module), value: password)
-                    .textSelection(.enabled)
-                CopyButton(sensitiveText: password, accessibilityLabel: LocalizedStringResource("Copy Wi-Fi password", bundle: .module))
+                CopyableRow(CopyButton(sensitiveText: password, accessibilityLabel: LocalizedStringResource("Copy Wi-Fi password", bundle: .module))) {
+                    LabeledContent(LocalizedStringResource("Password", bundle: .module), value: password)
+                        .textSelection(.enabled)
+                }
             }
             if hidden {
                 LabeledContent(LocalizedStringResource("Hidden", bundle: .module), value: String(localized: "Yes", bundle: .module))
             }
         case .contact(let name, let phone, let email, let organization):
-            LabeledContent(LocalizedStringResource("Name", bundle: .module), value: name)
+            // The whole card is copied from its first row.
+            CopyableRow(CopyButton(text: raw, accessibilityLabel: LocalizedStringResource("Copy contact card", bundle: .module))) {
+                LabeledContent(LocalizedStringResource("Name", bundle: .module), value: name)
+            }
             if let phone { LabeledContent(LocalizedStringResource("Phone", bundle: .module), value: phone) }
             if let email { LabeledContent(LocalizedStringResource("Email", bundle: .module), value: email) }
             if let organization { LabeledContent(LocalizedStringResource("Organization", bundle: .module), value: organization) }
-            CopyButton(text: raw, accessibilityLabel: LocalizedStringResource("Copy contact card", bundle: .module))
         }
     }
 

@@ -41,3 +41,14 @@ private let bounds = CGRect(x: 0, y: 0, width: 800, height: 600)
 func gridColumnsAreEvenWhenAFoldDividesThem(width: Double, divided: Bool, expected: Int) {
     #expect(ReservedRegionLayout.columnCount(width: width, minimumWidth: 96, spacing: 12, divided: divided) == expected)
 }
+
+@Test func foldInsetsUseOnlyTallRegions() {
+    // A vertical fold moves content left or right, as before.
+    let fold = CGRect(x: 380, y: 0, width: 10, height: 600)
+    #expect(ReservedRegionLayout.foldInsets(for: bounds, avoiding: [fold]) == EdgeInsets(top: 0, leading: 390, bottom: 0, trailing: 0))
+    // A wide region, such as a horizontal fold or a sensor housing, would
+    // add insets above or below that change as the content scrolls: ignored.
+    let wide = CGRect(x: 0, y: 250, width: 800, height: 8)
+    #expect(ReservedRegionLayout.foldInsets(for: bounds, avoiding: [wide]) == EdgeInsets())
+    #expect(ReservedRegionLayout.foldInsets(for: bounds, avoiding: [wide, fold]) == EdgeInsets(top: 0, leading: 390, bottom: 0, trailing: 0))
+}

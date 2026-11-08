@@ -106,10 +106,10 @@ struct LinkCleanerScreen: View {
             if let result {
                 // Output: the cleaned link with copy and share actions.
                 Section(LocalizedStringResource("Clean Link", bundle: .module)) {
-                    Text(result.cleaned.absoluteString)
-                        .textSelection(.enabled)
-
-                    CopyButton(url: result.cleaned, accessibilityLabel: LocalizedStringResource("Copy clean link", bundle: .module))
+                    CopyableRow(CopyButton(url: result.cleaned, accessibilityLabel: LocalizedStringResource("Copy clean link", bundle: .module))) {
+                        Text(result.cleaned.absoluteString)
+                            .textSelection(.enabled)
+                    }
 
                     ShareLink(item: result.cleaned) {
                         Label(LocalizedStringResource("Share", bundle: .module), systemImage: "square.and.arrow.up")

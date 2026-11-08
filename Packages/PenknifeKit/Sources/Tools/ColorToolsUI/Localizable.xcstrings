@@ -67,6 +67,9 @@
     "Fits in sRGB" : {
 
     },
+    "For a Display P3 color outside sRGB, HEX, RGB, HSL and HSB show the nearest sRGB color; OKLCH and Display P3 show the exact color." : {
+
+    },
     "For example #FF8800, #F80, rgb(255, 136, 0) or hsl(32, 100%, 50%)." : {
 
     },
@@ -95,9 +98,6 @@
 
     },
     "Move Up" : {
-
-    },
-    "Nearest sRGB" : {
 
     },
     "Needs %@" : {
@@ -163,10 +163,10 @@
     "Swipe up or down to move the picked point left or right." : {
 
     },
-    "Tap or drag on the photo." : {
+    "Tap the photo to pick a color, or touch and hold, then drag, to use the magnifier." : {
 
     },
-    "Tap or drag on the photo. The photo stays on this iPhone." : {
+    "Tap the photo to pick a color, or touch and hold, then drag, to use the magnifier. The photo stays on this iPhone." : {
 
     },
     "Text" : {
@@ -181,9 +181,6 @@
           }
         }
       }
-    },
-    "This Display P3 color is outside sRGB. HEX, RGB, HSL and HSB show the nearest sRGB color, %@; OKLCH and Display P3 show the exact color." : {
-
     },
     "This photo is large, so colors are read from a copy at %@ × %@ px, where each pixel blends several original ones." : {
       "localizations" : {

@@ -66,6 +66,9 @@ struct ColorPickerScreen: View {
                 model.setColor(color)
             }
         }
+        // The photo or code inside keeps clear of a fold, measured on the
+        // form itself so scrolling never changes it.
+        .measuresFoldForContent()
         .navigationTitle(Text(ColorPickerEngine.descriptor.title))
         .fileImporter(isPresented: $isShowingFileImporter, allowedContentTypes: [.image]) { result in
             guard case .success(let url) = result else { return }
@@ -123,7 +126,7 @@ struct ColorPickerScreen: View {
             Text("Pick from a Photo", bundle: .module)
         } footer: {
             if model.sampler != nil {
-                Text("Tap or drag on the photo. The photo stays on this iPhone.", bundle: .module)
+                Text("Tap the photo to pick a color, or touch and hold, then drag, to use the magnifier. The photo stays on this iPhone.", bundle: .module)
             }
         }
     }

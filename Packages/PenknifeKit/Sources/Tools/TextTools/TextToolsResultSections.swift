@@ -66,8 +66,9 @@ struct TextToolsResultSections: View {
                     Text("Empty result", bundle: .module)
                         .foregroundStyle(.secondary)
                 } else {
-                    MonospacedText(text)
-                    CopyButton(text: text, accessibilityLabel: LocalizedStringResource("Copy result", bundle: .module))
+                    CopyableRow(CopyButton(text: text, accessibilityLabel: LocalizedStringResource("Copy result", bundle: .module))) {
+                        MonospacedText(text)
+                    }
                     ShareLink(item: text) {
                         Label(LocalizedStringResource("Share", bundle: .module), systemImage: "square.and.arrow.up")
                     }
@@ -80,8 +81,9 @@ struct TextToolsResultSections: View {
 
         case .hash(let digest, let algorithm):
             Section {
-                MonospacedText(digest)
-                CopyButton(text: digest, accessibilityLabel: LocalizedStringResource("Copy hash", bundle: .module))
+                CopyableRow(CopyButton(text: digest, accessibilityLabel: LocalizedStringResource("Copy hash", bundle: .module))) {
+                    MonospacedText(digest)
+                }
             } header: {
                 Text(algorithm.title)
             } footer: {
@@ -114,8 +116,9 @@ private struct JWTSections: View {
         }
 
         Section(LocalizedStringResource("Payload", bundle: .module)) {
-            MonospacedText(token.payloadJSON)
-            CopyButton(text: token.payloadJSON, accessibilityLabel: LocalizedStringResource("Copy payload", bundle: .module))
+            CopyableRow(CopyButton(text: token.payloadJSON, accessibilityLabel: LocalizedStringResource("Copy payload", bundle: .module))) {
+                MonospacedText(token.payloadJSON)
+            }
         }
 
         Section {

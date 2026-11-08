@@ -2,8 +2,10 @@ import ColorTools
 import PenknifeUI
 import SwiftUI
 
-/// The photo to pick from: tap or drag to pick, with a magnifying loupe
-/// while dragging. VoiceOver users move the point with the adjustable
+/// The photo to pick from. A tap picks at once; touching and holding for a
+/// moment, then dragging, moves the point with a magnifying loupe. A quick
+/// swipe that starts on the photo scrolls the form, so a large photo never
+/// traps scrolling. VoiceOver users move the point with the adjustable
 /// action (left and right) and the Move Up and Move Down actions.
 struct PixelSamplerView: View {
     let sampler: PixelSampler
@@ -12,13 +14,16 @@ struct PixelSamplerView: View {
     let onPick: (CGPoint) -> Void
     let onNudge: (_ dx: Double, _ dy: Double) -> Void
 
-    @State private var isDragging = false
+    /// Whether a press-and-drag is moving the point; ends with the touch.
+    @GestureState private var isDragging = false
 
     /// How far one VoiceOver step moves the point.
     private static let step = 0.01
     /// The loupe's diameter in points and how many pixels it shows across.
     private static let loupeSize: CGFloat = 112
     private static let loupePixels = 11
+    /// How long a touch is held before dragging moves the point.
+    private static let pressDuration = 0.25
 
     var body: some View {
         let aspect = CGFloat(sampler.width) / CGFloat(sampler.height)
@@ -46,13 +51,20 @@ struct PixelSamplerView: View {
                     }
                     .frame(width: proxy.size.width, height: proxy.size.height)
                     .contentShape(Rectangle())
+                    .onTapGesture(coordinateSpace: .local) { location in
+                        onPick(Self.point(location, in: proxy.size))
+                    }
                     .gesture(
-                        DragGesture(minimumDistance: 0)
-                            .onChanged { value in
-                                isDragging = true
-                                onPick(CGPoint(x: value.location.x / proxy.size.width, y: value.location.y / proxy.size.height))
+                        LongPressGesture(minimumDuration: Self.pressDuration)
+                            .sequenced(before: DragGesture(minimumDistance: 0))
+                            .updating($isDragging) { value, state, _ in
+                                if case .second(true, _) = value { state = true }
                             }
-                            .onEnded { _ in isDragging = false }
+                            .onChanged { value in
+                                if case .second(true, let drag?) = value {
+                                    onPick(Self.point(drag.location, in: proxy.size))
+                                }
+                            }
                     )
                 }
             }
@@ -72,6 +84,11 @@ struct PixelSamplerView: View {
             }
             .accessibilityAction(named: "Move Up") { onNudge(0, -Self.step) }
             .accessibilityAction(named: "Move Down") { onNudge(0, Self.step) }
+    }
+
+    /// `location` as a fraction of `size`, the form ``onPick`` takes.
+    private static func point(_ location: CGPoint, in size: CGSize) -> CGPoint {
+        CGPoint(x: location.x / size.width, y: location.y / size.height)
     }
 
     /// A ring that shows on light and dark photos.
