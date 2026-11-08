@@ -91,6 +91,11 @@ final class JobsModel {
         registry.descriptor(for: job.toolID).map { String(localized: $0.title) } ?? job.toolID.rawValue
     }
 
+    /// The tool's symbol for a job, or a generic one when the tool is gone.
+    func toolSymbol(for job: Job) -> String {
+        registry.descriptor(for: job.toolID)?.systemImage ?? "gearshape"
+    }
+
     /// The URLs of a done job's outputs.
     func outputURLs(of job: Job) -> [URL] {
         store?.outputURLs(of: job) ?? []

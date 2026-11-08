@@ -42,7 +42,7 @@ struct JobsView: View {
             Section {
                 ForEach(model.listing.jobs) { job in
                     NavigationLink(value: job.id) {
-                        JobRow(job: job, toolTitle: model.toolTitle(for: job))
+                        JobRow(job: job, toolTitle: model.toolTitle(for: job), toolSymbol: model.toolSymbol(for: job))
                     }
                 }
             } footer: {
@@ -79,41 +79,89 @@ struct JobsView: View {
     }
 }
 
-/// One job: the tool, its state with progress, and its size.
+/// One job as a standard list row: the tool's symbol, the file's name,
+/// "Video Compressor · 394 kB · 2 days ago" under it, and the state at the
+/// trailing end. VoiceOver reads it as one element that includes the state.
 struct JobRow: View {
     let job: Job
     let toolTitle: String
+    let toolSymbol: String
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(toolTitle)
-                    .font(.headline)
-                Spacer()
-                Text(job.createdAt, format: .relative(presentation: .named))
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
-            if let name = job.inputs.first?.name {
-                Text(name)
-                    .font(.subheadline)
+        HStack(spacing: 12) {
+            Image(systemName: toolSymbol)
+                .font(.title3)
+                .foregroundStyle(.tint)
+                .frame(width: 28)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: title)
                     .lineLimit(1)
                     .truncationMode(.middle)
-            }
-            if job.state == .running {
-                ProgressView(value: job.progress)
-                    .accessibilityLabel("Progress")
-                    .accessibilityValue(Text(job.progress, format: .percent.precision(.fractionLength(0))))
-            }
-            HStack {
-                JobStateLabel(job: job)
-                Spacer()
-                Text(Int64(job.displayByteSize), format: .byteCount(style: .file))
+                Text("\(toolTitle) · \(size) · \(Text(job.createdAt, format: .relative(presentation: .named)))")
+                    .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
-            .font(.subheadline)
+
+            Spacer(minLength: 8)
+
+            JobStatusSymbol(job: job)
         }
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: accessibilityText))
+    }
+
+    /// The first file's name, or the tool when a job has no named file.
+    private var title: String {
+        job.inputs.first?.name ?? toolTitle
+    }
+
+    private var size: String {
+        Int64(job.displayByteSize).formatted(.byteCount(style: .file))
+    }
+
+    /// "Seed Video.mov, Video Compressor, 2 kB, 4 hours ago, Done".
+    private var accessibilityText: String {
+        [title, toolTitle, size, job.createdAt.formatted(.relative(presentation: .named)), job.stateDescription]
+            .joined(separator: ", ")
+    }
+}
+
+/// The job's state as one symbol: a small ring that fills while it runs,
+/// otherwise done, waiting, failed or cancelled. Hidden from VoiceOver,
+/// which reads the state in the row's label.
+struct JobStatusSymbol: View {
+    let job: Job
+
+    var body: some View {
+        Group {
+            switch job.state {
+            case .done:
+                Image(systemName: "checkmark.circle.fill")
+                    .foregroundStyle(.green)
+            case .running:
+                ZStack {
+                    Circle()
+                        .stroke(.quaternary, lineWidth: 3)
+                    Circle()
+                        .trim(from: 0, to: job.progress)
+                        .stroke(.tint, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                }
+                .frame(width: 18, height: 18)
+            case .pending:
+                Image(systemName: "clock")
+                    .foregroundStyle(.secondary)
+            case .failed:
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.red)
+            case .cancelled:
+                Image(systemName: "xmark.circle")
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .font(.title3)
+        .accessibilityHidden(true)
     }
 }
 
@@ -145,6 +193,17 @@ extension Job {
     /// The outputs' size once done; otherwise the inputs'.
     var displayByteSize: Int {
         state == .done ? outputByteSize : inputByteSize
+    }
+
+    /// The state in words, as ``JobStateLabel`` shows it.
+    var stateDescription: String {
+        switch state {
+        case .pending: String(localized: "Waiting")
+        case .running: String(localized: "Working, \(progress.formatted(.percent.precision(.fractionLength(0))))")
+        case .done: String(localized: "Done")
+        case .failed: String(localized: "Failed")
+        case .cancelled: String(localized: "Cancelled")
+        }
     }
 }
 
