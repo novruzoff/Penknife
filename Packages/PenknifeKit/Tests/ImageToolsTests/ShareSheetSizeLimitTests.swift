@@ -7,19 +7,28 @@ import UniformTypeIdentifiers
 @testable import ImageTools
 @testable import ImageToolsUI
 
-// The share extension's 16 MP limit: full-size iPhone photos must succeed
-// with untouched settings, each image over the limit uses the largest
-// power-of-two reduction that fits (so ImageIO decodes it subsampled), the
-// replacement size lasts one session, and the saved options and the app
-// keep full size.
+// The share extension's per-format limits (PNG and TIFF 6 MP, HEIC 8 MP,
+// JPEG 12.5 MP): photos shared with untouched settings must succeed, each
+// image over the limit uses the largest power-of-two reduction that fits
+// (so ImageIO decodes it subsampled), the replacement size lasts one
+// session, and the saved options and the app keep full size. The tests of
+// the reduction itself use a fixed sample budget of 16 MP.
 
+private let photo8MP = ImagePixelSize(width: 3264, height: 2448)
 private let photo12MP = ImagePixelSize(width: 4032, height: 3024)
 private let photo24MP = ImagePixelSize(width: 5712, height: 4284)
 private let photo48MP = ImagePixelSize(width: 8064, height: 6048)
 
-/// Half of each photo's edges: what the share sheet uses for 24 and 48 MP.
+/// Half of each photo's edges: what a 16 MP budget uses for 24 and 48 MP.
 private let half24MP = ImageToolsOptions.Resize.longEdge(2856)
 private let half48MP = ImageToolsOptions.Resize.longEdge(4032)
+
+/// The budget the reduction tests use, independent of the format table.
+private let sampleBudget = 16_000_000
+
+private func sampleLimit(_ sizes: [ImagePixelSize]) -> ShareSheetSizeLimit {
+    ShareSheetSizeLimit(sizes: sizes, pixelBudget: sampleBudget)
+}
 
 /// A large image written quickly: one fill, so no per-pixel drawing.
 private func writeLargeImage(_ type: UTType, size: ImagePixelSize, name: String = "Photo", orientation: Int = 1, in directory: URL) throws -> URL {
@@ -41,9 +50,38 @@ private func writeLargeImage(_ type: UTType, size: ImagePixelSize, name: String 
 
 // MARK: - The limit's values
 
-@Test func theLimitIsSixteenMegapixels() {
-    #expect(ImageProcessor.shareExtensionPixelBudget == 16_000_000)
+@Test func eachFormatHasItsOwnBudget() {
+    #expect(ShareSheetSizeLimit.budget(forOutput: .png) == 6_000_000)
+    #expect(ShareSheetSizeLimit.budget(forOutput: .tiff) == 6_000_000)
+    #expect(ShareSheetSizeLimit.budget(forOutput: .heic) == 8_000_000)
+    #expect(ShareSheetSizeLimit.budget(forOutput: .jpeg) == 12_500_000)
+    // The overall cap is the largest, JPEG's.
+    #expect(ImageProcessor.shareExtensionPixelBudget == 12_500_000)
     #expect(ShareSheetSizeLimit(sizes: []).pixelBudget == ImageProcessor.shareExtensionPixelBudget)
+}
+
+@Test func theBudgetFollowsTheFormatsWritten() {
+    #expect(ShareSheetSizeLimit.budget(for: .png, sourceTypes: [.jpeg]) == 6_000_000)
+    #expect(ShareSheetSizeLimit.budget(for: .heic, sourceTypes: [.png]) == 8_000_000)
+    #expect(ShareSheetSizeLimit.budget(for: .jpeg, sourceTypes: [.heic, .png]) == 12_500_000)
+    // "Original" keeps each format, so the smallest budget among them.
+    #expect(ShareSheetSizeLimit.budget(for: .original, sourceTypes: [.jpeg]) == 12_500_000)
+    #expect(ShareSheetSizeLimit.budget(for: .original, sourceTypes: [.jpeg, .heic]) == 8_000_000)
+    #expect(ShareSheetSizeLimit.budget(for: .original, sourceTypes: [.jpeg, .png]) == 6_000_000)
+    // Unknown sources: a fixed format still knows its budget; "Original"
+    // takes the smallest.
+    #expect(ShareSheetSizeLimit.budget(for: .jpeg, sourceTypes: []) == 12_500_000)
+    #expect(ShareSheetSizeLimit.budget(for: .original, sourceTypes: []) == 6_000_000)
+}
+
+@Test func aTwelveMegapixelPhotoKeepsItsFullSizeOnlyAsJPEG() {
+    // 4032 × 3024 is 12.19 MP: within JPEG's budget, over HEIC's and PNG's.
+    let jpeg = ShareSheetSizeLimit(sizes: [photo12MP], pixelBudget: ShareSheetSizeLimit.budget(forOutput: .jpeg))
+    #expect(jpeg.effectiveOptions(for: ImageToolsOptions(), size: photo12MP).resize == .none)
+    for type in [UTType.heic, .png] {
+        let limit = ShareSheetSizeLimit(sizes: [photo12MP], pixelBudget: ShareSheetSizeLimit.budget(forOutput: type))
+        #expect(limit.effectiveOptions(for: ImageToolsOptions(), size: photo12MP).resize == .longEdge(2016), "\(type)")
+    }
 }
 
 // MARK: - Power-of-two reductions
@@ -66,7 +104,7 @@ private func writeLargeImage(_ type: UTType, size: ImagePixelSize, name: String 
     (ImagePixelSize(width: 5713, height: 4285), 2, 2856, 2142),
 ] as [(ImagePixelSize, Int, Int, Int)])
 func fallbackUsesTheLargestPowerOfTwoReductionThatFits(size: ImagePixelSize, divisor: Int, width: Int, height: Int) {
-    let limit = ShareSheetSizeLimit(sizes: [size])
+    let limit = sampleLimit([size])
     #expect(limit.fallbackDivisor(for: size) == divisor)
     let resize = limit.fallbackResize(for: size)
     #expect(resize == .longEdge(size.longEdge / divisor))
@@ -111,7 +149,7 @@ func fallbackUsesTheLargestPowerOfTwoReductionThatFits(size: ImagePixelSize, div
     (photo48MP, .fit(width: 8000, height: 8000), half48MP),
 ] as [(ImagePixelSize, ImageToolsOptions.Resize, ImageToolsOptions.Resize?)])
 func effectiveOptionsInTheExtension(size: ImagePixelSize, resize: ImageToolsOptions.Resize, replacement: ImageToolsOptions.Resize?) {
-    let limit = ShareSheetSizeLimit(sizes: [size])
+    let limit = sampleLimit([size])
     let options = ImageToolsOptions(resize: resize)
     let effective = limit.effectiveOptions(for: options, size: size)
 
@@ -126,12 +164,12 @@ func effectiveOptionsInTheExtension(size: ImagePixelSize, resize: ImageToolsOpti
     let options = ImageToolsOptions(format: .png, resize: .none, compression: .targetSize(bytes: 1000), removeLocation: false)
     var expected = options
     expected.resize = half48MP
-    #expect(ShareSheetSizeLimit(sizes: [photo48MP]).effectiveOptions(for: options, size: photo48MP) == expected)
+    #expect(sampleLimit([photo48MP]).effectiveOptions(for: options, size: photo48MP) == expected)
 }
 
 @Test func outOfRangeValuesAreJudgedAsTheProcessorWillSeeThem() {
     // Sanitized to 100%, which is full size.
-    let limit = ShareSheetSizeLimit(sizes: [photo48MP])
+    let limit = sampleLimit([photo48MP])
     #expect(limit.effectiveOptions(for: ImageToolsOptions(resize: .percent(500)), size: photo48MP).resize == half48MP)
 }
 
@@ -139,7 +177,7 @@ func effectiveOptionsInTheExtension(size: ImagePixelSize, resize: ImageToolsOpti
 /// and each large one gets its own reduction.
 @Test func aMixedBatchIsReducedPerImage() {
     let huge = ImagePixelSize(width: 12000, height: 9000)
-    let limit = ShareSheetSizeLimit(sizes: [photo12MP, photo24MP, photo48MP, huge])
+    let limit = sampleLimit([photo12MP, photo24MP, photo48MP, huge])
     let options = ImageToolsOptions()
     #expect(limit.isFallbackUsed(for: options))
     #expect(limit.effectiveOptions(for: options, size: photo12MP).resize == .none)
@@ -150,30 +188,36 @@ func effectiveOptionsInTheExtension(size: ImagePixelSize, resize: ImageToolsOpti
 
 @Test func unknownSizesLeaveTheOptionsAlone() {
     // The processor still has the final say for an unreadable file.
-    let limit = ShareSheetSizeLimit(sizes: [])
+    let limit = sampleLimit([])
     #expect(limit.effectiveOptions(for: ImageToolsOptions(), size: nil).resize == .none)
     #expect(limit.fallbackNotice(for: ImageToolsOptions()) == nil)
 }
 
-@Test func noticesStateTheRealNumbers() throws {
-    let single = try #require(ShareSheetSizeLimit(sizes: [photo48MP]).fallbackNotice(for: ImageToolsOptions()))
-    #expect(single.contains("4032 × 3024 px"))
-    #expect(single.contains("16 MP"))
-    #expect(single.contains("app"))
+@Test func noticesStateTheSizesButNoMegapixels() throws {
+    let catalog = try ModuleCatalog.english("Sources/Tools/ImageTools/Localizable.xcstrings")
+
+    let single = try #require(sampleLimit([photo48MP]).fallbackNotice(for: ImageToolsOptions()))
+    #expect(single == (try ModuleCatalog.format(catalog, "Using %@ × %@ px here so it fits in the share sheet's memory. Full size is available in the app.", "4032", "3024")))
+    #expect(single == "Using 4032 × 3024 px here so it fits in the share sheet's memory. Full size is available in the app.")
 
     // A 12 MP photo is not reduced, so only one image is named.
-    let oneOfTwo = try #require(ShareSheetSizeLimit(sizes: [photo12MP, photo24MP]).fallbackNotice(for: ImageToolsOptions()))
+    let oneOfTwo = try #require(sampleLimit([photo12MP, photo24MP]).fallbackNotice(for: ImageToolsOptions()))
     #expect(oneOfTwo.contains("2856 × 2142 px"))
 
-    let halves = try #require(ShareSheetSizeLimit(sizes: [photo24MP, photo48MP]).fallbackNotice(for: ImageToolsOptions()))
-    #expect(halves.contains("half their width and height here"))
-    #expect(halves.contains("16 MP"))
+    let halves = try #require(sampleLimit([photo24MP, photo48MP]).fallbackNotice(for: ImageToolsOptions()))
+    #expect(halves == (try ModuleCatalog.format(catalog, "Large images use half their width and height here so they fit in the share sheet's memory. Full size is available in the app.")))
 
-    let mixed = try #require(ShareSheetSizeLimit(sizes: [photo48MP, ImagePixelSize(width: 12000, height: 9000)]).fallbackNotice(for: ImageToolsOptions()))
-    #expect(mixed.contains("half their width and height or less"))
+    let mixed = try #require(sampleLimit([photo48MP, ImagePixelSize(width: 12000, height: 9000)]).fallbackNotice(for: ImageToolsOptions()))
+    #expect(mixed == (try ModuleCatalog.format(catalog, "Large images use half their width and height or less here so they fit in the share sheet's memory. Full size is available in the app.")))
 
-    #expect(ShareSheetSizeLimit(sizes: [photo48MP]).fallbackNotice(for: ImageToolsOptions(resize: .percent(50))) == nil)
-    #expect(ShareSheetSizeLimit(sizes: [photo48MP]).appOnlyNotice.contains("16 MP"))
+    #expect(sampleLimit([photo48MP]).fallbackNotice(for: ImageToolsOptions(resize: .percent(50))) == nil)
+    let appOnly = sampleLimit([photo48MP]).appOnlyNotice
+    #expect(appOnly == (try ModuleCatalog.format(catalog, "Sizes marked App Only don't fit in the share sheet's memory for these images. Full size is available in the app.")))
+
+    // No notice names a megapixel limit.
+    for notice in [single, oneOfTwo, halves, mixed, appOnly] {
+        #expect(!notice.contains("MP"))
+    }
 }
 
 // MARK: - Reading sizes
@@ -200,22 +244,26 @@ private func withStore<T>(_ body: (SettingsStore) async throws -> T) async throw
 
 /// A real full-size photo with untouched settings, as the share screen
 /// creates its model.
+/// With default options ("Original" format) a photo keeps its format, so
+/// JPEG uses the 12.5 MP budget and HEIC the 8 MP one: 24 MP is halved
+/// (6.1 MP) in both, and 48 MP is halved as JPEG (12.2 MP) but quartered
+/// as HEIC (3 MP).
 @MainActor
-@Test(arguments: [(photo24MP, UTType.jpeg), (photo48MP, .jpeg)])
-func fullSizePhotoSharedWithDefaultsSucceeds(size: ImagePixelSize, type: UTType) async throws {
-    try await checkDefaultShare(size: size, type: type)
+@Test(arguments: [(photo24MP, UTType.jpeg, 2), (photo48MP, .jpeg, 2)])
+func fullSizePhotoSharedWithDefaultsSucceeds(size: ImagePixelSize, type: UTType, divisor: Int) async throws {
+    try await checkDefaultShare(size: size, type: type, divisor: divisor)
 }
 
 @MainActor
-@Test(heicTrait, arguments: [photo24MP, photo48MP])
-func fullSizeHEICSharedWithDefaultsSucceeds(size: ImagePixelSize) async throws {
-    try await checkDefaultShare(size: size, type: .heic)
+@Test(heicTrait, arguments: [(photo24MP, 2), (photo48MP, 4)])
+func fullSizeHEICSharedWithDefaultsSucceeds(size: ImagePixelSize, divisor: Int) async throws {
+    try await checkDefaultShare(size: size, type: .heic, divisor: divisor)
 }
 
-/// Shares one photo with default options: it comes out at exactly half
-/// its width and height.
+/// Shares one photo with default options: it comes out at exactly its
+/// width and height divided by `divisor`.
 @MainActor
-private func checkDefaultShare(size: ImagePixelSize, type: UTType) async throws {
+private func checkDefaultShare(size: ImagePixelSize, type: UTType, divisor: Int) async throws {
     try await withTemporaryDirectory { directory in
         let photo = try writeLargeImage(type, size: size, in: directory)
         let model = ImageToolsModel(
@@ -228,8 +276,8 @@ private func checkDefaultShare(size: ImagePixelSize, type: UTType) async throws 
         let item = try #require(model.items.first)
         #expect(item.errorMessage == nil)
         let result = try #require(item.result)
-        #expect(result.pixelWidth == size.width / 2)
-        #expect(result.pixelHeight == size.height / 2)
+        #expect(result.pixelWidth == size.width / divisor)
+        #expect(result.pixelHeight == size.height / divisor)
         #expect(result.flags.contains(.resized))
         #expect(model.allProcessed)
         #expect(model.sizeLimit?.isFallbackUsed(for: model.options) == true)
@@ -251,8 +299,8 @@ private func checkDefaultShare(size: ImagePixelSize, type: UTType) async throws 
     }
 }
 
-/// A 12 MP and a 48 MP photo shared together: the 12 MP one keeps its
-/// full size and only the 48 MP one is halved.
+/// A 12 MP and a 48 MP JPEG shared together: the 12 MP one keeps its full
+/// size and only the 48 MP one is halved.
 @MainActor
 @Test func mixedBatchSharedWithDefaultsReducesOnlyTheLargePhoto() async throws {
     try await withTemporaryDirectory { directory in
@@ -274,7 +322,23 @@ private func checkDefaultShare(size: ImagePixelSize, type: UTType) async throws 
 }
 
 @MainActor
-@Test func twelveMegapixelPhotoKeepsItsFullSizeInTheExtension() async throws {
+@Test func aPhotoWithinItsFormatsBudgetKeepsItsFullSizeInTheExtension() async throws {
+    try await withTemporaryDirectory { directory in
+        let photo = try writeLargeImage(.jpeg, size: photo8MP, in: directory)
+        let model = ImageToolsModel(files: [photo], workParent: directory.appending(path: "Work"), pixelBudget: ImageProcessor.shareExtensionPixelBudget)
+        await model.process()
+
+        let result = try #require(model.items.first?.result)
+        #expect(result.pixelWidth == 3264)
+        #expect(!result.flags.contains(.resized))
+        #expect(model.sizeLimit?.isFallbackUsed(for: model.options) == false)
+        model.tearDown()
+    }
+}
+
+/// A 12 MP iPhone JPEG shared with untouched settings keeps its full size.
+@MainActor
+@Test func twelveMegapixelJPEGKeepsItsFullSizeInTheExtension() async throws {
     try await withTemporaryDirectory { directory in
         let photo = try writeLargeImage(.jpeg, size: photo12MP, in: directory)
         let model = ImageToolsModel(files: [photo], workParent: directory.appending(path: "Work"), pixelBudget: ImageProcessor.shareExtensionPixelBudget)
@@ -282,14 +346,36 @@ private func checkDefaultShare(size: ImagePixelSize, type: UTType) async throws 
 
         let result = try #require(model.items.first?.result)
         #expect(result.pixelWidth == 4032)
+        #expect(result.pixelHeight == 3024)
         #expect(!result.flags.contains(.resized))
         #expect(model.sizeLimit?.isFallbackUsed(for: model.options) == false)
         model.tearDown()
     }
 }
 
-/// The share screen saves ``ImageToolsModel/options`` when they change, so
-/// a session that replaces the size must leave them exactly as loaded.
+/// An 8 MP photo converted to PNG uses PNG's 6 MP budget: halved.
+@MainActor
+@Test func pngUsesItsSmallerBudget() async throws {
+    try await withTemporaryDirectory { directory in
+        let photo = try writeLargeImage(.jpeg, size: photo8MP, in: directory)
+        let model = ImageToolsModel(
+            files: [photo],
+            options: ImageToolsOptions(format: .png),
+            workParent: directory.appending(path: "Work"),
+            pixelBudget: ImageProcessor.shareExtensionPixelBudget
+        )
+        await model.process()
+
+        #expect(model.sizeLimit?.pixelBudget == 6_000_000)
+        let result = try #require(model.items.first?.result)
+        #expect(result.pixelWidth == 1632)
+        #expect(result.format == .png)
+        model.tearDown()
+    }
+}
+
+/// The share screen saves ``ImageToolsModel/options`` after a successful
+/// run, so a session that replaces the size must leave them as chosen.
 @MainActor
 @Test func storedOptionIsUnchangedAfterAnExtensionSession() async throws {
     try await withStore { store in
@@ -326,12 +412,13 @@ private func checkDefaultShare(size: ImagePixelSize, type: UTType) async throws 
         let photo = try writeLargeImage(.jpeg, size: photo48MP, in: directory)
         let model = ImageToolsModel(files: [photo], workParent: directory.appending(path: "Work"), pixelBudget: ImageProcessor.shareExtensionPixelBudget)
         await model.process()
+        #expect(model.items.first?.result?.pixelWidth == 4032)
 
-        // What the screen would save after this change.
+        // PNG's smaller budget allows only a quarter of 48 MP (3 MP).
         model.options.format = .png
         #expect(model.options.resize == .none)
         await model.process()
-        #expect(model.items.first?.result?.pixelWidth == 4032)
+        #expect(model.items.first?.result?.pixelWidth == 2016)
         #expect(model.items.first?.result?.format == .png)
         model.tearDown()
     }

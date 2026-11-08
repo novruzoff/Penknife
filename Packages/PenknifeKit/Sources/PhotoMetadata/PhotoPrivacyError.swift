@@ -31,6 +31,11 @@ public enum PhotoPrivacyError: Error, Equatable, LocalizedError {
     /// An input was not an image file.
     case unsupportedInput(SharedItemKind)
 
+    /// Cleaning the image needs it decoded and encoded again, and it is
+    /// larger than the share sheet's memory allows for that; the app can
+    /// clean it. Thrown before anything is decoded.
+    case needsAppToClean(name: String)
+
     public var errorDescription: String? {
         switch self {
         case .unreadableFile(let name):
@@ -47,6 +52,8 @@ public enum PhotoPrivacyError: Error, Equatable, LocalizedError {
             String(localized: "Photo Privacy needs between 1 and \(Self.maxImages) images, but received \(count).", bundle: .module)
         case .unsupportedInput(let kind):
             String(localized: "Photo Privacy only accepts images, but received \(kind.rawValue).", bundle: .module)
+        case .needsAppToClean(let name):
+            String(localized: "\"\(name)\" has to be encoded again to remove all metadata, which needs more memory than the share sheet has. Finish in Penknife to clean it at full size.", bundle: .module)
         }
     }
 }

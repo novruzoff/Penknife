@@ -29,9 +29,10 @@ public struct ImageToolsEngine: ToolEngine {
     ///
     /// `options` holds ``ImageToolsOptions`` as JSON under
     /// ``ImageToolsOptions/toolOptionsKey``; missing or unreadable options
-    /// use the defaults. In the share extension, a size over
-    /// ``ImageProcessor/shareExtensionPixelBudget`` is replaced for this
-    /// run, per image, as ``ShareSheetSizeLimit`` describes.
+    /// use the defaults. In the share extension, a size over the output
+    /// format's budget (``ShareSheetSizeLimit/budget(for:sourceTypes:)``)
+    /// is replaced for this run, per image, as ``ShareSheetSizeLimit``
+    /// describes.
     ///
     /// One image that fails does not stop the others: the successful files
     /// are returned in input order, one as ``ToolOutput/file(_:contentType:)``
@@ -60,9 +61,14 @@ public struct ImageToolsEngine: ToolEngine {
         let results: [Result<ImageToolsResult, any Error>]
         if context.host == .shareExtension {
             // Each image over the budget gets its own power-of-two
-            // reduction; images that fit keep the chosen size.
-            let sizes = Dictionary(files.map { ($0, ImageProcessor.pixelSize(of: $0)) }, uniquingKeysWith: { first, _ in first })
-            let limit = ShareSheetSizeLimit(sizes: sizes.values.compactMap(\.self))
+            // reduction; images that fit keep the chosen size. The budget
+            // depends on the formats written.
+            let infos = Dictionary(files.map { ($0, ImageProcessor.sourceInfo(of: $0)) }, uniquingKeysWith: { first, _ in first })
+            let sizes = infos.mapValues { $0?.pixelSize }
+            let limit = ShareSheetSizeLimit(
+                sizes: sizes.values.compactMap(\.self),
+                pixelBudget: ShareSheetSizeLimit.budget(for: imageOptions.sanitized.format, sourceTypes: infos.values.compactMap { $0?.type })
+            )
             results = ImageProcessor.process(
                 files,
                 optionsForFile: { limit.effectiveOptions(for: imageOptions, size: sizes[$0] ?? nil) },

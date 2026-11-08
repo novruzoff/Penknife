@@ -4,6 +4,9 @@
     "\"%@\" could not be opened." : {
 
     },
+    "\"%@\" has to be encoded again to remove all metadata, which needs more memory than the share sheet has. Finish in Penknife to clean it at full size." : {
+
+    },
     "\"%@\" is a RAW photo. Photo Privacy works with JPEG, HEIC, PNG and other standard images; export the photo in one of those formats first." : {
 
     },

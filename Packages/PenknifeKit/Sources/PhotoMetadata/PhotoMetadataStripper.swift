@@ -107,6 +107,15 @@ public struct StripResult: Sendable, Equatable {
 /// which auxiliary data was kept. A Live Photo is cleaned as its still
 /// image only; its video is not part of the copy.
 public enum PhotoMetadataStripper {
+    /// The largest image, in pixels, the share extension decodes and
+    /// encodes again (step 3). Measured with ImageIO, a full-quality HEIC
+    /// re-encode peaks near 138 MB at 12 MP and 495 MB at 48 MP, above the
+    /// extension's limit of about 120 MB, while the lossless copy (step 1)
+    /// stays under 40 MB even at 48 MP. A larger image that needs a
+    /// re-encode is finished in the app, never reduced: a privacy tool's
+    /// copy keeps the original's size.
+    public static let shareExtensionReencodePixelLimit = 4_000_000
+
     /// Writes a cleaned copy of the image at `input` into
     /// `outputDirectory`.
     ///
@@ -115,10 +124,20 @@ public enum PhotoMetadataStripper {
     /// that name is taken, a number is added; existing files, including
     /// the original, are never overwritten.
     ///
+    /// - Parameter maxReencodePixels: The largest image to decode and encode
+    ///   again when the lossless copy does not pass, or `nil` for no limit.
+    ///   The share extension passes ``shareExtensionReencodePixelLimit``.
+    ///   The decision is made after the lossless attempt, which decodes
+    ///   nothing, and before any decode: whether that attempt passes
+    ///   depends on the format (JPEG passes; HEIC with an XMP item, PNG and
+    ///   GIF need the re-encode), and the size comes from the file's
+    ///   properties.
     /// - Throws: ``PhotoPrivacyError`` when the input cannot be read or is
     ///   not a supported image, the copy cannot be written, or the
-    ///   requested metadata could not be removed.
-    public static func strip(_ input: URL, mode: StripMode, outputDirectory: URL) throws -> StripResult {
+    ///   requested metadata could not be removed;
+    ///   ``PhotoPrivacyError/needsAppToClean(name:)`` when a re-encode is
+    ///   needed for an image over `maxReencodePixels`.
+    public static func strip(_ input: URL, mode: StripMode, outputDirectory: URL, maxReencodePixels: Int? = nil) throws -> StripResult {
         let name = input.lastPathComponent
         let source = try ImageFile.openSource(at: input)
         let index = CGImageSourceGetPrimaryImageIndex(source)
@@ -165,6 +184,15 @@ public enum PhotoMetadataStripper {
         }
 
         // 2. Re-encode, in the original format when ImageIO can write it.
+        // Refused before decoding when the image is over the caller's
+        // limit; an unknown size counts as over it.
+        if let maxReencodePixels {
+            let width = (properties[kCGImagePropertyPixelWidth] as? NSNumber)?.intValue ?? 0
+            let height = (properties[kCGImagePropertyPixelHeight] as? NSNumber)?.intValue ?? 0
+            if width <= 0 || height <= 0 || width * height > maxReencodePixels {
+                throw PhotoPrivacyError.needsAppToClean(name: name)
+            }
+        }
         guard let image = CGImageSourceCreateImageAtIndex(source, index, options) else {
             throw PhotoPrivacyError.notAnImage(name: name)
         }

@@ -14,7 +14,7 @@ import UniformTypeIdentifiers
 /// `kCGImageSourceThumbnailMaxPixelSize` decodes to the output size,
 /// applies the EXIF orientation to the pixels, and never enlarges. ImageIO
 /// can skip most of the full-size decode only when the output is at most
-/// half the source's size (see ``shareExtensionPixelBudget``). The decode
+/// half the source's size (see ``ShareSheetSizeLimit``). The decode
 /// keeps the source's color space, so a Display P3 photo stays P3.
 ///
 /// What is not carried over, and why:
@@ -44,12 +44,15 @@ public enum ImageProcessor {
     /// The most encodes one target-size search makes.
     public static let maxTargetEncodes = 8
 
-    /// The largest output, in pixels, the share extension makes.
+    /// The largest output, in pixels, the share extension makes in any
+    /// format: the JPEG budget, the largest in
+    /// ``ShareSheetSizeLimit/budget(forOutput:)``. Each format has its own,
+    /// smaller or equal budget, because the encoders need different
+    /// amounts of memory beside the decoded bitmap.
     ///
     /// Decoded images cost 4 bytes per pixel however small the file is, and
     /// the system ends an extension that goes over its memory limit, which
-    /// is far below an app's and has no published value. 16 MP is a 64 MB
-    /// bitmap, which leaves room for the encoder. Larger outputs fail with
+    /// is far below an app's. Larger outputs fail with
     /// ``ImageToolsError/tooLargeForShareSheet(name:megapixels:)`` before
     /// anything is decoded.
     ///
@@ -57,7 +60,7 @@ public enum ImageProcessor {
     /// uses the largest power-of-two reduction that fits, so ImageIO can
     /// decode it subsampled; ``ShareSheetSizeLimit`` explains why and
     /// records the memory measured.
-    public static let shareExtensionPixelBudget = 16_000_000
+    public static let shareExtensionPixelBudget = ShareSheetSizeLimit.budget(forOutput: .jpeg)
 
     // MARK: - Batch
 
@@ -290,6 +293,9 @@ public enum ImageProcessor {
         /// The auxiliary data attached to the primary image, read as
         /// ``AuxiliaryKind/present(in:at:)`` reads it.
         public let auxiliary: Set<AuxiliaryKind>
+        /// The file's image format, which "Original" keeps and which sets
+        /// the share sheet's budget for it.
+        public var type: UTType? = nil
     }
 
     /// The size and auxiliary data of the primary image of the file at
@@ -301,7 +307,11 @@ public enum ImageProcessor {
         let index = CGImageSourceGetPrimaryImageIndex(source)
         let properties = CGImageSourceCopyPropertiesAtIndex(source, index, [kCGImageSourceShouldCache: false] as CFDictionary) as? [CFString: Any] ?? [:]
         guard let size = uprightSize(properties) else { return nil }
-        return SourceInfo(pixelSize: size, auxiliary: AuxiliaryKind.present(in: source, at: index))
+        return SourceInfo(
+            pixelSize: size,
+            auxiliary: AuxiliaryKind.present(in: source, at: index),
+            type: (CGImageSourceGetType(source) as String?).flatMap(UTType.init)
+        )
     }
 
     /// The size an image has once orientated: orientations 5 to 8 swap

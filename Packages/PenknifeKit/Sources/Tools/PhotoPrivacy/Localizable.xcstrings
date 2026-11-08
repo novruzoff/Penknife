@@ -19,7 +19,13 @@
     "Copied without re-encoding; the image itself is unchanged." : {
 
     },
+    "Copying photos" : {
+
+    },
     "Done" : {
+
+    },
+    "Finish in Penknife" : {
 
     },
     "Found: %@" : {
@@ -49,7 +55,13 @@
     "Nothing to remove" : {
 
     },
+    "Notifications are off for Penknife, so open the app yourself. The cleaned copies appear in the Jobs tab." : {
+
+    },
     "Only %lld images can be cleaned at a time, so some were left out." : {
+
+    },
+    "Open Penknife to finish" : {
 
     },
     "Open Settings" : {
@@ -68,6 +80,9 @@
 
     },
     "Re-encoded at maximum quality, because the details could not be removed from this file without decoding the image." : {
+
+    },
+    "Ready to finish in Penknife" : {
 
     },
     "Remove All Metadata" : {
@@ -91,6 +106,12 @@
     "Removes location (GPS position and place names), camera, lens, date, software and other details. Orientation and colors are kept." : {
 
     },
+    "Removing all metadata from these photos means encoding them again at full size, which needs more memory than the share sheet has. Penknife copies them and finishes in the app, without making them smaller." : {
+
+    },
+    "Save cleaned copies to Photos" : {
+
+    },
     "Save to Photos" : {
 
     },
@@ -107,6 +128,9 @@
 
     },
     "Shares new, cleaned copies. The originals are not changed." : {
+
+    },
+    "Tap the notification, or open Penknife, to finish. The cleaned copies appear in the Jobs tab, where you can save them to Photos." : {
 
     },
     "Up to %lld images. Live Photos are cleaned as still photos. Everything happens on this device." : {

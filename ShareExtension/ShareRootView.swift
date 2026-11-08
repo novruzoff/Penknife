@@ -80,7 +80,9 @@ struct ShareRootView: View {
         } else if tool.share?.weight == .heavy {
             JobHandoffView(session: session, tool: tool, inputs: inputs, onDone: onDone)
         } else {
-            ShareScreenFactory.screen(for: tool.id, inputs: inputs, workParent: session.workDirectory?.url, onDone: onDone)
+            ShareScreenFactory.screen(for: tool.id, inputs: inputs, workParent: session.workDirectory?.url, handOff: { options in
+                try await session.handOff(tool, inputs: inputs, options: options)
+            }, onDone: onDone)
         }
     }
 
@@ -122,12 +124,15 @@ enum ShareScreenFactory {
     ///
     /// Tools that write files put them inside `workParent`, the share
     /// session's scratch folder, so they are deleted when the share ends.
+    /// `handOff` turns the inputs into a job for the app, for work that
+    /// turns out too heavy for the share sheet.
     @MainActor
     @ViewBuilder
     static func screen(
         for id: ToolID,
         inputs: [ToolInput],
         workParent: URL?,
+        handOff: @escaping (ToolOptions) async throws -> JobHandoff.Outcome,
         onDone: @escaping () -> Void
     ) -> some View {
         switch (id, inputs.first) {
@@ -138,7 +143,7 @@ enum ShareScreenFactory {
         case (QRStudioEngine.descriptor.id, let input?):
             QRStudioShareView(input: input, onDone: onDone)
         case (PhotoPrivacyEngine.descriptor.id, .imageFile?):
-            PhotoPrivacyShareView(inputs: inputs, workParent: workParent, onDone: onDone)
+            PhotoPrivacyShareView(inputs: inputs, workParent: workParent, handOff: handOff, onDone: onDone)
         case (ImageToolsEngine.descriptor.id, .imageFile?):
             ImageToolsShareView(inputs: inputs, workParent: workParent, onDone: onDone)
         case (ColorPickerEngine.descriptor.id, .imageFile?):

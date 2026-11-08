@@ -63,10 +63,10 @@
     "Keep Location" : {
 
     },
-    "Large images use half their width and height here to stay within the share sheet's %lld MP limit. Full size is available in the app." : {
+    "Large images use half their width and height here so they fit in the share sheet's memory. Full size is available in the app." : {
 
     },
-    "Large images use half their width and height or less here to stay within the share sheet's %lld MP limit. Full size is available in the app." : {
+    "Large images use half their width and height or less here so they fit in the share sheet's memory. Full size is available in the app." : {
 
     },
     "Leave empty to keep the size." : {
@@ -81,18 +81,18 @@
     "Penknife could not remove the location from \"%@\", so no copy was made." : {
 
     },
-    "Sizes marked App Only go over the share sheet's %lld MP limit for these images. Full size is available in the app." : {
+    "Sizes marked App Only don't fit in the share sheet's memory for these images. Full size is available in the app." : {
 
     },
     "The new copy of \"%@\" could not be saved." : {
 
     },
-    "Using %@ × %@ px here to stay within the share sheet's %lld MP limit. Full size is available in the app." : {
+    "Using %@ × %@ px here so it fits in the share sheet's memory. Full size is available in the app." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Using %1$@ × %2$@ px here to stay within the share sheet's %3$lld MP limit. Full size is available in the app."
+            "value" : "Using %1$@ × %2$@ px here so it fits in the share sheet's memory. Full size is available in the app."
           }
         }
       }

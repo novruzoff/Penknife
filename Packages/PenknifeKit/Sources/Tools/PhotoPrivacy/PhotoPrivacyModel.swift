@@ -24,6 +24,12 @@ import UIKit
 /// saved, and a run that started before the change never publishes: each
 /// run records the model's ``generation`` and discards its results when
 /// the generation has moved on.
+///
+/// Runs never overlap. Cancelling a run stops it before its next image,
+/// but an image already being cleaned finishes, so a new run waits for the
+/// one in progress. Only the newest request then starts: ``clean()`` calls
+/// for inputs that changed while they waited return without running, as in
+/// ``ImageToolsModel``.
 @MainActor
 @Observable
 final class PhotoPrivacyModel {
@@ -53,6 +59,11 @@ final class PhotoPrivacyModel {
 
         /// Why reading or cleaning failed.
         var errorMessage: String?
+
+        /// Whether the image can only be cleaned in the app: it needs a
+        /// re-encode larger than the share sheet allows
+        /// (``PhotoPrivacyError/needsAppToClean(name:)``).
+        var needsApp = false
 
         /// The name shown for the image.
         var name: String { file.lastPathComponent }
@@ -103,6 +114,10 @@ final class PhotoPrivacyModel {
     /// Writes each cleaned copy.
     @ObservationIgnored private let stripper: Stripper
 
+    /// The run in progress; at most one runs at a time.
+    @ObservationIgnored private var currentRun: (id: Int, task: Task<Void, Never>)?
+    @ObservationIgnored private var runCount = 0
+
     /// Creates a model.
     ///
     /// - Parameters:
@@ -110,11 +125,20 @@ final class PhotoPrivacyModel {
     ///     into the extension. They are read in place, never moved or
     ///     deleted.
     ///   - workParent: Where the model creates its work directory.
+    ///   - reencodePixelLimit: The largest image to decode and encode again,
+    ///     or `nil` for no limit. The share sheet passes
+    ///     ``PhotoMetadataStripper/shareExtensionReencodePixelLimit``; larger
+    ///     images that need it are marked ``Item/needsApp``.
     ///   - stripper: Writes each cleaned copy; tests pass one they control.
-    init(files: [URL] = [], workParent: URL = WorkDirectory.temporaryParent(), stripper: Stripper? = nil) {
+    init(
+        files: [URL] = [],
+        workParent: URL = WorkDirectory.temporaryParent(),
+        reencodePixelLimit: Int? = nil,
+        stripper: Stripper? = nil
+    ) {
         self.workParent = workParent
         self.stripper = stripper ?? { input, mode, outputDirectory in
-            try PhotoMetadataStripper.strip(input, mode: mode, outputDirectory: outputDirectory)
+            try PhotoMetadataStripper.strip(input, mode: mode, outputDirectory: outputDirectory, maxReencodePixels: reencodePixelLimit)
         }
         self.items = files.prefix(PhotoPrivacyEngine.maxImages).map { Item(file: $0) }
     }
@@ -132,6 +156,12 @@ final class PhotoPrivacyModel {
     /// Whether every image has a cleaned copy for the current mode.
     var allCleaned: Bool {
         !items.isEmpty && items.allSatisfy { $0.result != nil }
+    }
+
+    /// Whether some image can only be cleaned in the app with the current
+    /// mode, so the photos are best finished there.
+    var needsApp: Bool {
+        items.contains(where: \.needsApp)
     }
 
     /// Identifies the inputs to a cleaning run; a change starts a new run.
@@ -199,6 +229,7 @@ final class PhotoPrivacyModel {
         isCleaning = false
         for index in items.indices {
             items[index].result = nil
+            items[index].needsApp = false
             // Cleaning errors belong to the old run; reading errors stay.
             if items[index].summary != nil {
                 items[index].errorMessage = nil
@@ -232,6 +263,34 @@ final class PhotoPrivacyModel {
         let key = cleaningKey
         let run = generation
         guard finishedCleaningKey != key else { return }
+        // Shown while this request waits for the run in progress, too. A
+        // discarded request leaves the flag to the one that replaced it.
+        isCleaning = true
+        defer { if run == generation { isCleaning = false } }
+
+        // One run at a time: a cancelled run still finishes the image it is
+        // on, so wait for it rather than decode a second image beside it.
+        while let running = currentRun {
+            await running.task.value
+        }
+        guard run == generation, !Task.isCancelled, finishedCleaningKey != key else { return }
+
+        runCount += 1
+        let id = runCount
+        let task = Task { await self.perform(key: key, generation: run, id: id) }
+        currentRun = (id, task)
+        await withTaskCancellationHandler {
+            await task.value
+        } onCancel: {
+            task.cancel()
+        }
+    }
+
+    /// One run: cleans every image into a fresh folder and publishes the
+    /// results if the inputs are unchanged and the run was not cancelled.
+    private func perform(key: [String], generation run: Int, id: Int) async {
+        // Waiting runs resume only once this one is cleared.
+        defer { if currentRun?.id == id { currentRun = nil } }
         await inspectNewItems()
         guard run == generation, !Task.isCancelled else { return }
         let pending = items.filter { $0.summary != nil }
@@ -246,9 +305,6 @@ final class PhotoPrivacyModel {
             return
         }
 
-        isCleaning = true
-        // A discarded run leaves the flag to the run that replaced it.
-        defer { if run == generation { isCleaning = false } }
         let results = await Self.strip(pending.map(\.file), mode: mode, into: folder, using: stripper)
 
         // Late results for inputs that are no longer current are deleted,
@@ -270,9 +326,11 @@ final class PhotoPrivacyModel {
             case .success(let result):
                 items[index].result = result
                 items[index].errorMessage = nil
+                items[index].needsApp = false
             case .failure(let error):
                 items[index].result = nil
                 items[index].errorMessage = error.localizedDescription
+                items[index].needsApp = (error as? PhotoPrivacyError).map { if case .needsAppToClean = $0 { true } else { false } } ?? false
             }
         }
     }

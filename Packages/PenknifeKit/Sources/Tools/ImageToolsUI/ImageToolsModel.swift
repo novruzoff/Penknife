@@ -123,9 +123,18 @@ final class ImageToolsModel {
     /// The debounce wait in progress; ending the drag cancels it.
     @ObservationIgnored private var settleWait: Task<Void, Never>?
 
+    /// Called with the options just before a run starts converting. The
+    /// share screen records them, so a run that ends the extension is not
+    /// started again on its own next time.
+    @ObservationIgnored var onRunStart: ((ImageToolsOptions) -> Void)?
+    /// Called when a run that started has ended, with its options and
+    /// whether it converted every image and published the copies.
+    @ObservationIgnored var onRunEnd: ((_ options: ImageToolsOptions, _ succeeded: Bool) -> Void)?
+
     private let workParent: URL
     /// The largest output in pixels, or `nil` for no limit; the share
-    /// extension sets ``ImageProcessor/shareExtensionPixelBudget``.
+    /// extension sets ``ImageProcessor/shareExtensionPixelBudget``. Each
+    /// format's own budget applies below it (see ``sizeLimit``).
     private let pixelBudget: Int?
     @ObservationIgnored private let processor: Job
     /// Times the quality debounce; tests pass one they control.
@@ -180,8 +189,18 @@ final class ImageToolsModel {
 
     /// What the pixel budget means for these images; `nil` when there is no
     /// budget, as in the app, where full size is always allowed.
+    ///
+    /// The budget is the output format's
+    /// (``ShareSheetSizeLimit/budget(for:sourceTypes:)``), never above the
+    /// model's own ``pixelBudget``.
     var sizeLimit: ShareSheetSizeLimit? {
-        pixelBudget.map { ShareSheetSizeLimit(sizes: items.compactMap(\.pixelSize), pixelBudget: $0) }
+        pixelBudget.map { cap in
+            let formatBudget = ShareSheetSizeLimit.budget(
+                for: options.sanitized.format,
+                sourceTypes: items.compactMap { $0.sourceInfo?.type }
+            )
+            return ShareSheetSizeLimit(sizes: items.compactMap(\.pixelSize), pixelBudget: min(cap, formatBudget))
+        }
     }
 
     /// The options a run uses for `item`: ``options``, with the size
@@ -351,12 +370,18 @@ final class ImageToolsModel {
         }
 
         let jobs = items.map { (file: $0.file, options: effectiveOptions(for: $0), sourceInfo: $0.sourceInfo) }
-        let results = await Self.run(jobs, into: folder, pixelBudget: pixelBudget, using: processor)
+        // The budget of the formats this run writes.
+        let budget = sizeLimit?.pixelBudget
+        var succeeded = false
+        onRunStart?(key.options)
+        defer { onRunEnd?(key.options, succeeded) }
+        let results = await Self.run(jobs, into: folder, pixelBudget: budget, using: processor)
 
         guard run == generation, !Task.isCancelled else {
             try? FileManager.default.removeItem(at: folder)
             return
         }
+        succeeded = results.allSatisfy { if case .success = $0 { true } else { false } }
 
         if let outputFolder {
             try? FileManager.default.removeItem(at: outputFolder)

@@ -1,8 +1,9 @@
 import Foundation
+import UniformTypeIdentifiers
 
-/// What ``ImageProcessor/shareExtensionPixelBudget`` means for the images
-/// in one share: which sizes fit, and the size each image uses when the
-/// chosen one does not.
+/// What a share-sheet pixel budget (``budget(for:sourceTypes:)``) means
+/// for the images in one share: which sizes fit, and the size each image
+/// uses when the chosen one does not.
 ///
 /// This only works out options for the session. It never changes the
 /// user's saved options, so the app keeps "Original Size".
@@ -27,6 +28,43 @@ public struct ShareSheetSizeLimit: Sendable, Equatable {
     /// The largest divisor tried. 1/64 of even a 16,384 px edge is 256 px,
     /// so any real image fits long before this.
     static let maxDivisor = 64
+
+    // MARK: - Budgets per format
+
+    /// The largest output, in pixels, the share extension makes in a format.
+    ///
+    /// The encoders need very different amounts of memory beside the
+    /// decoded bitmap. Peak memory measured for a 12 MP output decoded from
+    /// a HEIC photo (ImageIO, decode plus encode, above the process's
+    /// starting footprint): PNG about 108 MB, HEIC about 96 MB, JPEG about
+    /// 70 MB, so roughly 9, 8 and 6 bytes per output pixel. The share
+    /// extension is ended above about 120 MB in all, including its own
+    /// interface, so PNG and HEIC keep the work near 55 to 65 MB. JPEG is
+    /// allowed about 75 MB, so a 12 MP iPhone photo (4032 × 3024, 12.19 MP)
+    /// stays full size; the 70 MB measured for exactly that fits.
+    ///
+    /// | Output                          | Bytes per pixel | Budget  |
+    /// |---------------------------------|-----------------|---------|
+    /// | PNG, TIFF and other lossless    | ~9              | 6 MP    |
+    /// | HEIC, HEIF, AVIF                | ~8              | 8 MP    |
+    /// | JPEG                            | ~6              | 12.5 MP |
+    public static func budget(forOutput type: UTType) -> Int {
+        if type.conforms(to: .jpeg) { return 12_500_000 }
+        if ImageProcessor.isLossy(type) { return 8_000_000 }
+        return 6_000_000
+    }
+
+    /// The budget for a share whose images are of `sourceTypes`, converted
+    /// to `format`: the smallest budget among the formats written, since
+    /// "Original" keeps each image's own format. While no source type is
+    /// known, "Original" uses the smallest budget of all.
+    public static func budget(for format: ImageToolsOptions.Format, sourceTypes: [UTType]) -> Int {
+        // Any source gives the same output for a fixed format.
+        let sources = sourceTypes.isEmpty && format != .original ? [UTType.png] : sourceTypes
+        return sources
+            .map { budget(forOutput: ImageProcessor.resolvedType(format, source: $0)) }
+            .min() ?? budget(forOutput: .png)
+    }
 
     public init(sizes: [ImagePixelSize], pixelBudget: Int = ImageProcessor.shareExtensionPixelBudget) {
         self.sizes = sizes
@@ -85,9 +123,6 @@ public struct ShareSheetSizeLimit: Sendable, Equatable {
         max(1, size.longEdge / divisor)
     }
 
-    /// The limit in whole megapixels, as shown to the user.
-    public var megapixels: Int { pixelBudget / 1_000_000 }
-
     /// Says how this share replaces the chosen size, or `nil` when every
     /// image fits as chosen. With one reduced image the notice gives its
     /// new size; numbers are passed as text so they read "4032", not
@@ -102,16 +137,16 @@ public struct ShareSheetSizeLimit: Sendable, Equatable {
             let scale = Double(output.targetLongEdge(for: first)) / Double(first.longEdge)
             let width = String(Int((Double(first.width) * scale).rounded()))
             let height = String(Int((Double(first.height) * scale).rounded()))
-            return String(localized: "Using \(width) × \(height) px here to stay within the share sheet's \(megapixels) MP limit. Full size is available in the app.", bundle: .module)
+            return String(localized: "Using \(width) × \(height) px here so it fits in the share sheet's memory. Full size is available in the app.", bundle: .module)
         }
         if reduced.allSatisfy({ fallbackDivisor(for: $0) == 2 }) {
-            return String(localized: "Large images use half their width and height here to stay within the share sheet's \(megapixels) MP limit. Full size is available in the app.", bundle: .module)
+            return String(localized: "Large images use half their width and height here so they fit in the share sheet's memory. Full size is available in the app.", bundle: .module)
         }
-        return String(localized: "Large images use half their width and height or less here to stay within the share sheet's \(megapixels) MP limit. Full size is available in the app.", bundle: .module)
+        return String(localized: "Large images use half their width and height or less here so they fit in the share sheet's memory. Full size is available in the app.", bundle: .module)
     }
 
     /// Explains the sizes marked "App Only".
     public var appOnlyNotice: String {
-        String(localized: "Sizes marked App Only go over the share sheet's \(megapixels) MP limit for these images. Full size is available in the app.", bundle: .module)
+        String(localized: "Sizes marked App Only don't fit in the share sheet's memory for these images. Full size is available in the app.", bundle: .module)
     }
 }

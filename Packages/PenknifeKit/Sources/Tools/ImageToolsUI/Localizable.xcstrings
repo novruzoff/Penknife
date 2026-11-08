@@ -62,6 +62,9 @@
     "Compression" : {
 
     },
+    "Convert" : {
+
+    },
     "Converting" : {
 
     },
@@ -240,6 +243,9 @@
 
     },
     "The files could not be saved: %@" : {
+
+    },
+    "The last conversion here stopped before it finished, so this one waits for you. Check the options, then tap Convert." : {
 
     },
     "Total" : {
