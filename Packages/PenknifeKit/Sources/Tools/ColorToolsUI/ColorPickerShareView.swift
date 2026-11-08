@@ -7,11 +7,11 @@ import SwiftUI
 /// copy its values, and save it to the palette shared with the app.
 ///
 /// The photo is read where it is, never copied. Large photos are decoded at
-/// a reduction that fits ``PixelSampler/shareExtensionMaxPixels``, to stay
+/// a reduction that fits ``PixelSampler/shareSheetMaxPixels``, to stay
 /// within the extension's memory.
 @MainActor
 public struct ColorPickerShareView: View {
-    @State private var model = ColorPickerModel(maxPixels: PixelSampler.shareExtensionMaxPixels)
+    @State private var model = ColorPickerModel(maxPixels: PixelSampler.shareSheetMaxPixels)
     @State private var savedMessage: String?
     private let file: URL?
     private let store: SettingsStore?
@@ -52,7 +52,7 @@ public struct ColorPickerShareView: View {
                     Text("Tap the photo to pick a color, or touch and hold, then drag, to use the magnifier.", bundle: .module)
                 }
 
-                ColorValuesSection(description: model.description, onAddToPalette: store.map { store in
+                ColorValuesSection(description: model.description, live: model.isDragging ? model.liveDescription : nil, onAddToPalette: store.map { store in
                     {
                         store.set(Palette.adding(model.color, to: store.value(for: ColorPickerSettings.paletteKey)), for: ColorPickerSettings.paletteKey)
                         savedMessage = String(localized: "Saved. The palette is in Color Picker in the Penknife app.", bundle: .module)

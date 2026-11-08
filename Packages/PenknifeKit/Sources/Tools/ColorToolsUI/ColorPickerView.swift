@@ -45,7 +45,7 @@ struct ColorPickerScreen: View {
         Form {
             photoSection
             entrySection
-            ColorValuesSection(description: model.description) {
+            ColorValuesSection(description: model.description, live: model.isDragging ? model.liveDescription : nil) {
                 settings[ColorPickerSettings.paletteKey] = Palette.adding(model.color, to: settings[ColorPickerSettings.paletteKey])
             }
 
@@ -76,9 +76,22 @@ struct ColorPickerScreen: View {
         .onChange(of: pickerItem) {
             guard let item = pickerItem else { return }
             pickerItem = nil
+            // Loading shows at once: an iCloud photo can take a while to
+            // arrive. A failed transfer says so instead of doing nothing.
+            let token = model.beginTransfer()
             Task {
-                if let file = try? await item.loadTransferable(type: PickedImageFile.self) {
+                do {
+                    guard let file = try await item.loadTransferable(type: PickedImageFile.self) else {
+                        model.transferFailed(Self.transferFailure, token: token)
+                        return
+                    }
+                    guard model.isCurrentTransfer(token) else {
+                        try? FileManager.default.removeItem(at: file.url.deletingLastPathComponent())
+                        return
+                    }
                     await model.importFile(file.url, removeSourceFolder: true)
+                } catch {
+                    model.transferFailed(Self.transferFailure, token: token)
                 }
             }
         }
@@ -86,6 +99,12 @@ struct ColorPickerScreen: View {
             guard !hasLoadedSettings else { return }
             hasLoadedSettings = true
             model.averages = settings[ColorPickerSettings.averageKey]
+            #if DEBUG
+            // UI tests: start with a generated photo (Debug builds only).
+            if ColorPickerFixture.isRequested, model.sampler == nil, let file = try? ColorPickerFixture.write() {
+                await model.importFile(file, removeSourceFolder: true)
+            }
+            #endif
         }
         .onChange(of: model.averages) {
             settings[ColorPickerSettings.averageKey] = model.averages
@@ -95,6 +114,11 @@ struct ColorPickerScreen: View {
     }
 
     // MARK: - Photo
+
+    /// Shown when the photo picker can't hand over the chosen photo.
+    private static var transferFailure: String {
+        String(localized: "The photo couldn't be loaded. Try again, or choose it from Files.", bundle: .module)
+    }
 
     private var photoSection: some View {
         Section {
@@ -171,8 +195,14 @@ struct ColorSamplerArea: View {
         PixelSamplerView(
             sampler: sampler,
             samplePoint: model.samplePoint,
-            colorName: model.description.hex,
+            colorName: model.liveDescription.hex,
+            isDragging: model.isDragging,
             onPick: { model.sample(at: $0) },
+            onDrag: { point in
+                model.isDragging = true
+                model.sample(at: point)
+            },
+            onDragEnd: { model.isDragging = false },
             onNudge: { model.nudge(dx: $0, dy: $1) }
         )
         Toggle(LocalizedStringResource("Average 3 × 3 Pixels", bundle: .module), isOn: $model.averages)

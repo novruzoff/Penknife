@@ -50,11 +50,27 @@ extension ColorValue {
 /// - Decoding happens off the main actor; a load that finishes after a
 ///   newer one started, or after the photo was cleared, is discarded
 ///   (``generation``).
+/// - While a press-and-drag moves the point (``isDragging``), only
+///   ``color`` and ``samplePoint`` change, for the swatch, HEX and point;
+///   ``description``, which every value row reads, is brought up to date
+///   when the drag ends, so a drag doesn't rebuild the whole form.
 @MainActor
 @Observable
 final class ColorPickerModel {
-    /// The color shown and described.
+    /// The color picked, kept up to date while dragging.
     private(set) var color: ColorValue = ColorValue(.sRGB, red: 0.0, green: 0.478, blue: 1.0)
+
+    /// The color in every format, for the value rows: ``color`` except
+    /// during a drag, when it stays at the color the drag started from.
+    private(set) var description: ColorDescription = ColorDescription(ColorValue(.sRGB, red: 0.0, green: 0.478, blue: 1.0))
+
+    /// Whether a press-and-drag is moving the point. Ending it brings
+    /// ``description`` up to date.
+    var isDragging = false {
+        didSet {
+            if !isDragging { description = ColorDescription(color) }
+        }
+    }
 
     /// The decoded photo, once loaded.
     private(set) var sampler: PixelSampler?
@@ -84,7 +100,7 @@ final class ColorPickerModel {
     private let maxPixels: Int
     @ObservationIgnored private let decoder: Decoder
 
-    init(workParent: URL = WorkDirectory.temporaryParent(), maxPixels: Int = PixelSampler.appMaxPixels, decoder: Decoder? = nil) {
+    init(workParent: URL = WorkDirectory.temporaryParent(), maxPixels: Int = PixelSampler.appScreenMaxPixels, decoder: Decoder? = nil) {
         self.workParent = workParent
         self.maxPixels = maxPixels
         self.decoder = decoder ?? { file, maxPixels in await Self.decode(file, maxPixels: maxPixels) }
@@ -93,7 +109,9 @@ final class ColorPickerModel {
     /// The photo copy's folder, once made; tests use it.
     var workDirectoryURL: URL? { scratch?.directory.url }
 
-    var description: ColorDescription { ColorDescription(color) }
+    /// The live color in every format, for the header row's HEX while
+    /// dragging. Only the fields read are formatted.
+    var liveDescription: ColorDescription { ColorDescription(color) }
 
     // MARK: - Photo
 
@@ -115,6 +133,28 @@ final class ColorPickerModel {
             isLoading = false
             message = error.localizedDescription
         }
+    }
+
+    /// Shows the loading state at once, while the photo picker is still
+    /// transferring the photo, before ``importFile(_:securityScoped:removeSourceFolder:)``.
+    /// Returns a token for ``transferFailed(_:token:)`` and
+    /// ``isCurrentTransfer(_:)``.
+    func beginTransfer() -> Int {
+        generation += 1
+        isLoading = true
+        message = nil
+        return generation
+    }
+
+    /// Whether `token` is still the newest photo being loaded.
+    func isCurrentTransfer(_ token: Int) -> Bool { token == generation }
+
+    /// Ends a transfer that brought no photo, with a message, unless a
+    /// newer photo is already being loaded.
+    func transferFailed(_ message: String, token: Int) {
+        guard token == generation else { return }
+        isLoading = false
+        self.message = message
     }
 
     /// Loads a file the model does not own, such as a shared image.
@@ -158,6 +198,7 @@ final class ColorPickerModel {
         let clamped = CGPoint(x: min(max(point.x, 0), 1), y: min(max(point.y, 0), 1))
         samplePoint = clamped
         color = sampler.color(atFraction: clamped, averaging: averages)
+        if !isDragging { description = ColorDescription(color) }
     }
 
     /// Moves the sample point by a fraction of the photo, for VoiceOver.
@@ -171,6 +212,7 @@ final class ColorPickerModel {
     /// Uses `color`, e.g. from the system color picker or the palette.
     func setColor(_ color: ColorValue) {
         self.color = color
+        description = ColorDescription(color)
         samplePoint = nil
     }
 

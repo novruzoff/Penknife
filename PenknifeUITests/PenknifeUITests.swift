@@ -355,6 +355,91 @@ final class PenknifeUITests: XCTestCase {
         XCTAssertTrue(lookUp.isEnabled)
     }
 
+    // MARK: - Color Picker gestures
+
+    /// Opens Color Picker with the Debug fixture photo and returns the
+    /// photo, once loaded.
+    @MainActor
+    private func openColorPickerWithFixture() throws -> (XCUIApplication, XCUIElement) {
+        let app = launch(arguments: ["-color-picker-fixture"])
+        XCTAssertTrue(tab("Tools", in: app).waitForExistence(timeout: 5))
+        tab("Tools", in: app).tap()
+        openTool("Color Picker", in: app)
+        let photo = app.otherElements["colorPicker.photo"].firstMatch
+        XCTAssertTrue(photo.waitForExistence(timeout: 15), "The fixture photo didn't load")
+        return (app, photo)
+    }
+
+    /// Waits until `element`'s value is no longer `old`.
+    @MainActor
+    private func waitForValueChange(of element: XCUIElement, from old: String, timeout: TimeInterval = 5) -> Bool {
+        let changed = NSPredicate(format: "value != %@", old)
+        return XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: changed, object: element)], timeout: timeout) == .completed
+    }
+
+    /// A tap picks the color under it.
+    @MainActor
+    func testTappingThePhotoPicksAColor() throws {
+        let (_, photo) = try openColorPickerWithFixture()
+        let before = try XCTUnwrap(photo.value as? String)
+        photo.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.2)).tap()
+        XCTAssertTrue(waitForValueChange(of: photo, from: before), "The tap didn't pick a color: still \(before)")
+    }
+
+    /// Touching and holding, then dragging, moves the point, and the form
+    /// doesn't scroll.
+    @MainActor
+    func testPressAndDragMovesThePointWithoutScrolling() throws {
+        let (_, photo) = try openColorPickerWithFixture()
+        let before = try XCTUnwrap(photo.value as? String)
+        let frame = photo.frame
+        let start = photo.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5))
+        let end = photo.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.25))
+        start.press(forDuration: 0.5, thenDragTo: end)
+        XCTAssertTrue(waitForValueChange(of: photo, from: before), "The drag didn't move the point: still \(before)")
+        XCTAssertEqual(photo.frame.minY, frame.minY, accuracy: 1, "The form scrolled during the drag")
+    }
+
+    /// A quick swipe that starts on the photo scrolls the form.
+    @MainActor
+    func testASwipeOnThePhotoScrolls() throws {
+        let (_, photo) = try openColorPickerWithFixture()
+        let frame = photo.frame
+        photo.swipeUp()
+        XCTAssertLessThan(photo.frame.minY, frame.minY - 20, "The form didn't scroll")
+    }
+
+    // MARK: - Notifications
+
+    /// Tapping the job's notification while Penknife is in the background
+    /// opens the job, and Penknife keeps running (it used to end here).
+    @MainActor
+    func testTappingTheJobNotificationOpensTheJob() throws {
+        let app = launch(arguments: ["-seed-finished-video-job", "-schedule-job-notification"])
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+
+        // Allow notifications if this simulator hasn't been asked yet.
+        // The notification is due 12 s after the job is seeded, so the app
+        // is in the background by then.
+        let allow = springboard.alerts.buttons["Allow"].firstMatch
+        if allow.waitForExistence(timeout: 2) {
+            allow.tap()
+        }
+        XCTAssertTrue(tab("Jobs", in: app).waitForExistence(timeout: 5))
+
+        // Leave the app; the notification arrives a few seconds later.
+        XCUIDevice.shared.press(.home)
+        let banner = springboard.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS 'Ready to finish in Penknife'"))
+            .firstMatch
+        XCTAssertTrue(banner.waitForExistence(timeout: 25), "No notification banner")
+        banner.tap()
+
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10), "Penknife isn't running: \(app.state.rawValue)")
+        XCTAssertTrue(app.navigationBars["Job"].waitForExistence(timeout: 10), "The job didn't open")
+        XCTAssertEqual(app.state, .runningForeground)
+    }
+
     /// Copy buttons are icons at the end of their value's row, and the
     /// Color Picker's HEX value, its copy icon and Add to Palette share one
     /// header row.

@@ -1,33 +1,43 @@
 import ColorTools
 import PenknifeUI
 import SwiftUI
+import UIKit
 
-/// The photo to pick from. A tap picks at once; touching and holding for a
-/// moment, then dragging, moves the point with a magnifying loupe. A quick
-/// swipe that starts on the photo scrolls the form, so a large photo never
-/// traps scrolling. VoiceOver users move the point with the adjustable
-/// action (left and right) and the Move Up and Move Down actions.
+/// The photo to pick from. A tap picks at once. Touching and holding for a
+/// moment, then dragging, moves the point with a magnifying loupe; once
+/// the hold is recognized the form doesn't scroll. A quick swipe that
+/// starts on the photo scrolls the form, so a large photo never traps
+/// scrolling. VoiceOver users move the point with the adjustable action
+/// (left and right) and the Move Up and Move Down actions.
+///
+/// The press-and-drag is a UIKit long-press recognizer
+/// (``PressAndDragRecognizer``): once it begins, UIKit keeps the form's
+/// scroll view from starting its own pan. A SwiftUI long press followed by
+/// a drag was cancelled by that pan as soon as the finger moved, so the
+/// point never followed it.
 struct PixelSamplerView: View {
     let sampler: PixelSampler
     let samplePoint: CGPoint?
     let colorName: String
+    /// Whether a press-and-drag is moving the point; shows the loupe.
+    let isDragging: Bool
+    /// A tap at a point, as fractions of the photo's size.
     let onPick: (CGPoint) -> Void
+    /// The finger's point during a press-and-drag.
+    let onDrag: (CGPoint) -> Void
+    /// The press-and-drag ended or was cancelled.
+    let onDragEnd: () -> Void
     let onNudge: (_ dx: Double, _ dy: Double) -> Void
-
-    /// Whether a press-and-drag is moving the point; ends with the touch.
-    @GestureState private var isDragging = false
 
     /// How far one VoiceOver step moves the point.
     private static let step = 0.01
     /// The loupe's diameter in points and how many pixels it shows across.
     private static let loupeSize: CGFloat = 112
     private static let loupePixels = 11
-    /// How long a touch is held before dragging moves the point.
-    private static let pressDuration = 0.25
 
     var body: some View {
         let aspect = CGFloat(sampler.width) / CGFloat(sampler.height)
-        Image(decorative: sampler.image, scale: 1)
+        Image(decorative: sampler.displayImage, scale: 1)
             .resizable()
             .interpolation(.medium)
             .aspectRatio(aspect, contentMode: .fit)
@@ -51,20 +61,16 @@ struct PixelSamplerView: View {
                     }
                     .frame(width: proxy.size.width, height: proxy.size.height)
                     .contentShape(Rectangle())
-                    .onTapGesture(coordinateSpace: .local) { location in
-                        onPick(Self.point(location, in: proxy.size))
-                    }
                     .gesture(
-                        LongPressGesture(minimumDuration: Self.pressDuration)
-                            .sequenced(before: DragGesture(minimumDistance: 0))
-                            .updating($isDragging) { value, state, _ in
-                                if case .second(true, _) = value { state = true }
-                            }
-                            .onChanged { value in
-                                if case .second(true, let drag?) = value {
-                                    onPick(Self.point(drag.location, in: proxy.size))
-                                }
-                            }
+                        SpatialTapGesture(coordinateSpace: .local).onEnded { value in
+                            onPick(Self.point(value.location, in: proxy.size))
+                        }
+                    )
+                    .gesture(
+                        PressAndDragRecognizer(
+                            onChange: { onDrag(Self.point($0, in: proxy.size)) },
+                            onEnd: onDragEnd
+                        )
                     )
                 }
             }
@@ -72,6 +78,7 @@ struct PixelSamplerView: View {
             // The photo and its loupe stay on one side of a fold.
             .keepsClearOfReservedRegions()
             .accessibilityElement()
+            .accessibilityIdentifier("colorPicker.photo")
             .accessibilityLabel(LocalizedStringResource("Photo", bundle: .module))
             .accessibilityValue(colorName)
             .accessibilityHint(LocalizedStringResource("Swipe up or down to move the picked point left or right.", bundle: .module))
@@ -101,12 +108,10 @@ struct PixelSamplerView: View {
     }
 
     /// The pixels around the point, enlarged without smoothing, with the
-    /// picked pixel outlined.
+    /// picked pixel outlined. Taken from the full bitmap, not the display
+    /// copy, so each square is one sampled pixel.
     private func loupe(at point: CGPoint) -> some View {
-        let (x, y) = sampler.pixelCoordinate(atFraction: point)
-        let half = Self.loupePixels / 2
-        let rect = CGRect(x: x - half, y: y - half, width: Self.loupePixels, height: Self.loupePixels)
-        let crop = sampler.image.cropping(to: rect)
+        let crop = sampler.loupeImage(around: point, pixels: Self.loupePixels)
         let pixelSize = Self.loupeSize / CGFloat(Self.loupePixels)
         return ZStack {
             if let crop {
@@ -125,5 +130,39 @@ struct PixelSamplerView: View {
         .shadow(radius: 4)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+}
+
+/// Touch and hold for 0.25 s, moving at most about 10 pt, then drag: a
+/// UIKit long-press recognizer, which reports every move once it has
+/// begun. Because it recognizes before the form's scroll view starts
+/// panning, UIKit keeps that pan from starting for the rest of the touch,
+/// so the drag moves the point instead of scrolling. A swipe that moves
+/// further before the hold ends fails this recognizer and scrolls.
+struct PressAndDragRecognizer: UIGestureRecognizerRepresentable {
+    /// How long the finger must stay before dragging moves the point.
+    static let pressDuration: TimeInterval = 0.25
+    /// How far the finger may move during the hold, in points.
+    static let allowableMovement: CGFloat = 10
+
+    let onChange: (CGPoint) -> Void
+    let onEnd: () -> Void
+
+    func makeUIGestureRecognizer(context: Context) -> UILongPressGestureRecognizer {
+        let recognizer = UILongPressGestureRecognizer()
+        recognizer.minimumPressDuration = Self.pressDuration
+        recognizer.allowableMovement = Self.allowableMovement
+        return recognizer
+    }
+
+    func handleUIGestureRecognizerAction(_ recognizer: UILongPressGestureRecognizer, context: Context) {
+        switch recognizer.state {
+        case .began, .changed:
+            onChange(context.converter.localLocation)
+        case .ended, .cancelled, .failed:
+            onEnd()
+        default:
+            break
+        }
     }
 }

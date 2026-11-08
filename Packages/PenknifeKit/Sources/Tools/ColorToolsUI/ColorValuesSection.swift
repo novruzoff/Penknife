@@ -11,48 +11,23 @@ import SwiftUI
 /// new color while dragging changes values, never the layout: rows that
 /// came and went with each sample made the form jump. Values use the system
 /// font with fixed-width digits, so numbers don't shift as they change.
+///
+/// While a press-and-drag moves the point, `live` follows the finger and
+/// only the header row (swatch, HEX, color space) is redrawn; the value and
+/// code rows read `description`, which changes when the drag ends, and are
+/// `Equatable` views, so SwiftUI skips them until then.
 struct ColorValuesSection: View {
     let description: ColorDescription
+    /// The color under the finger during a drag; `nil` shows `description`.
+    var live: ColorDescription?
     /// Adds the color to the palette; `nil` hides the button.
     var onAddToPalette: (() -> Void)?
 
     var body: some View {
         Section {
-            HStack(spacing: 12) {
-                HStack(spacing: 12) {
-                    RoundedRectangle(cornerRadius: 8)
-                        .fill(description.color.swiftUIColor)
-                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.separator))
-                        .frame(width: 56, height: 56)
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(description.hex)
-                            .font(.title2)
-                            .monospacedDigit()
-                            .textSelection(.enabled)
-                        Text(spaceLine)
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-                .accessibilityElement(children: .combine)
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-                CopyButton(text: description.hex, accessibilityLabel: LocalizedStringResource("Copy HEX", bundle: .module))
-                if let onAddToPalette {
-                    Button(action: onAddToPalette) {
-                        Label(LocalizedStringResource("Add to Palette", bundle: .module), systemImage: "plus.circle")
-                    }
-                    .labelStyle(.iconOnly)
-                    .buttonStyle(.borderless)
-                }
-            }
-
-            valueRow(LocalizedStringResource("RGB", bundle: .module), description.rgb)
-            valueRow(LocalizedStringResource("HSL", bundle: .module), description.hsl)
-            valueRow(LocalizedStringResource("HSB", bundle: .module), description.hsb)
-            valueRow(LocalizedStringResource("OKLCH", bundle: .module), description.oklch)
-            valueRow(LocalizedStringResource("Display P3", bundle: .module), description.displayP3)
+            ColorHeaderRow(description: live ?? description, onAddToPalette: onAddToPalette)
+            ColorValueRows(description: description)
+                .equatable()
         } header: {
             Text("Values", bundle: .module)
         } footer: {
@@ -60,10 +35,49 @@ struct ColorValuesSection: View {
         }
 
         Section {
-            snippetRow(LocalizedStringResource("SwiftUI", bundle: .module), description.swiftUISnippet)
-            snippetRow(LocalizedStringResource("UIKit", bundle: .module), description.uiColorSnippet)
+            ColorCodeRows(description: description)
+                .equatable()
         } header: {
             Text("Code", bundle: .module)
+        }
+    }
+}
+
+/// The swatch, the HEX value with its copy icon, the color space under it,
+/// and Add to Palette.
+private struct ColorHeaderRow: View {
+    let description: ColorDescription
+    let onAddToPalette: (() -> Void)?
+
+    var body: some View {
+        HStack(spacing: 12) {
+            HStack(spacing: 12) {
+                RoundedRectangle(cornerRadius: 8)
+                    .fill(description.color.swiftUIColor)
+                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.separator))
+                    .frame(width: 56, height: 56)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(description.hex)
+                        .font(.title2)
+                        .monospacedDigit()
+                        .textSelection(.enabled)
+                    Text(spaceLine)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .accessibilityElement(children: .combine)
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            CopyButton(text: description.hex, accessibilityLabel: LocalizedStringResource("Copy HEX", bundle: .module))
+            if let onAddToPalette {
+                Button(action: onAddToPalette) {
+                    Label(LocalizedStringResource("Add to Palette", bundle: .module), systemImage: "plus.circle")
+                }
+                .labelStyle(.iconOnly)
+                .buttonStyle(.borderless)
+            }
         }
     }
 
@@ -74,6 +88,19 @@ struct ColorValuesSection: View {
             ? String(localized: "Display P3, outside sRGB", bundle: .module)
             : String(localized: "Display P3, fits in sRGB", bundle: .module)
     }
+}
+
+/// RGB, HSL, HSB, OKLCH and Display P3, each with its copy icon.
+private struct ColorValueRows: View, Equatable {
+    let description: ColorDescription
+
+    var body: some View {
+        valueRow(LocalizedStringResource("RGB", bundle: .module), description.rgb)
+        valueRow(LocalizedStringResource("HSL", bundle: .module), description.hsl)
+        valueRow(LocalizedStringResource("HSB", bundle: .module), description.hsb)
+        valueRow(LocalizedStringResource("OKLCH", bundle: .module), description.oklch)
+        valueRow(LocalizedStringResource("Display P3", bundle: .module), description.displayP3)
+    }
 
     private func valueRow(_ title: LocalizedStringResource, _ value: String) -> some View {
         CopyableRow(CopyButton(text: value, accessibilityLabel: LocalizedStringResource("Copy \(String(localized: title))", bundle: .module))) {
@@ -83,6 +110,16 @@ struct ColorValuesSection: View {
                     .textSelection(.enabled)
             }
         }
+    }
+}
+
+/// The SwiftUI and UIKit snippets, each with its copy icon.
+private struct ColorCodeRows: View, Equatable {
+    let description: ColorDescription
+
+    var body: some View {
+        snippetRow(LocalizedStringResource("SwiftUI", bundle: .module), description.swiftUISnippet)
+        snippetRow(LocalizedStringResource("UIKit", bundle: .module), description.uiColorSnippet)
     }
 
     private func snippetRow(_ title: LocalizedStringResource, _ code: String) -> some View {

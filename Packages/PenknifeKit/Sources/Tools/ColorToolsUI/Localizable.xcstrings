@@ -179,6 +179,9 @@
         }
       }
     },
+    "The photo couldn't be loaded. Try again, or choose it from Files." : {
+
+    },
     "This photo is large, so colors are read from a copy at %@ × %@ px, where each pixel blends several original ones." : {
       "localizations" : {
         "en" : {

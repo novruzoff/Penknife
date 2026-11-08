@@ -29,13 +29,38 @@ public enum PixelSamplerError: Error, Equatable, LocalizedError {
 /// reduction (1/2, 1/4...) so the bitmap fits; ImageIO decodes those
 /// subsampled. ``scale`` says so, and the screen states it, since a
 /// reduced pixel averages several original ones.
+///
+/// Memory: one bitmap is kept. The pixels are read from it, and the
+/// full-size image used for the magnifier (``loupeImage(around:pixels:)``)
+/// is drawn straight from the same bytes. The image shown on screen,
+/// ``displayImage``, is that same image when its long edge is at most
+/// ``displayMaxLongEdge``, otherwise a screen-sized copy. Before, the
+/// decoded image was kept beside a second full copy of its pixels, which
+/// in the share sheet went past the extension's memory limit for a
+/// 12 MP camera photo.
 public final class PixelSampler: Sendable {
-    /// The largest bitmap decoded in the app: 48 MP at 4 bytes a pixel is
-    /// 192 MB, too much to keep, so photos over 24 MP are reduced.
+    /// The largest bitmap decoded by the Color Picker engine in the app:
+    /// 48 MP at 4 bytes a pixel is 192 MB, too much to keep, so photos
+    /// over 24 MP are reduced.
     public static let appMaxPixels = 24_000_000
 
-    /// The share extension's limit, matching Image Tools'.
+    /// The engine's limit in the share extension, matching Image Tools'.
     public static let shareExtensionMaxPixels = 16_000_000
+
+    /// The in-app Color Picker screen's limit: a 12 MP iPhone photo
+    /// (4032 × 3024, 12.19 MP) is kept at full size, a 48 MP one is halved
+    /// to the same size. About 49 MB of pixels plus an about 12 MB display
+    /// copy.
+    public static let appScreenMaxPixels = 12_500_000
+
+    /// The share sheet's Color Picker screen's limit, far below the app's:
+    /// the extension is ended above about 120 MB. 12 and 48 MP photos are
+    /// read at a quarter or an eighth of their size, about 3 MP, 12 MB.
+    public static let shareSheetMaxPixels = 4_000_000
+
+    /// The longest edge of the image shown on screen; a larger bitmap is
+    /// shown from a reduced copy.
+    public static let displayMaxLongEdge = 2048
 
     /// The bitmap's size, upright.
     public let width: Int
@@ -48,11 +73,17 @@ public final class PixelSampler: Sendable {
     /// The original color space's name when it was converted, e.g.
     /// "Adobe RGB (1998)"; `nil` when pixels are the file's own values.
     public let convertedFrom: String?
-    /// The decoded image, for display.
-    public let image: CGImage
-    /// RGBA bytes, premultiplied, row by row.
-    private let pixels: Data
+    /// The image to show: at most ``displayMaxLongEdge`` on its long edge.
+    public let displayImage: CGImage
+    /// The full bitmap as an image, drawn from ``storage`` without a copy.
+    private let fullImage: CGImage
+    /// RGBA bytes, premultiplied, row by row: the one bitmap.
+    private let storage: PixelStorage
     private let bytesPerRow: Int
+
+    /// The bytes of bitmap data this sampler keeps: the pixels, plus the
+    /// display copy when the bitmap is larger than the screen needs.
+    public let bitmapByteCount: Int
 
     /// The fraction of the original size the bitmap has: 1, 1/2, 1/4...
     public var scale: Double { Double(width) / Double(originalWidth) }
@@ -113,19 +144,21 @@ public final class PixelSampler: Sendable {
 
         let width = decoded.width, height = decoded.height
         let bytesPerRow = width * 4
-        var buffer = Data(count: bytesPerRow * height)
-        let drawn = buffer.withUnsafeMutableBytes { bytes -> Bool in
-            guard let context = CGContext(
-                data: bytes.baseAddress, width: width, height: height, bitsPerComponent: 8,
-                bytesPerRow: bytesPerRow, space: target,
-                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-            ) else { return false }
-            // No interpolation: the bitmap has the decode's exact size.
-            context.interpolationQuality = .none
-            context.draw(decoded, in: CGRect(x: 0, y: 0, width: width, height: height))
-            return true
+        let storage = PixelStorage(byteCount: bytesPerRow * height)
+        guard let context = CGContext(
+            data: storage.bytes, width: width, height: height, bitsPerComponent: 8,
+            bytesPerRow: bytesPerRow, space: target,
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else { throw PixelSamplerError.notAnImage(name: name) }
+        // No interpolation: the bitmap has the decode's exact size.
+        context.interpolationQuality = .none
+        context.draw(decoded, in: CGRect(x: 0, y: 0, width: width, height: height))
+
+        // The same bytes as an image; the decoded one is released here.
+        guard let fullImage = storage.image(width: width, height: height, bytesPerRow: bytesPerRow, space: target) else {
+            throw PixelSamplerError.notAnImage(name: name)
         }
-        guard drawn else { throw PixelSamplerError.notAnImage(name: name) }
+        let displayImage = Self.reduced(fullImage, longEdge: Self.displayMaxLongEdge, space: target) ?? fullImage
 
         self.width = width
         self.height = height
@@ -133,9 +166,36 @@ public final class PixelSampler: Sendable {
         self.originalHeight = fullHeight
         self.space = space
         self.convertedFrom = converted ? Self.displayName(of: sourceSpace) : nil
-        self.image = decoded
-        self.pixels = buffer
+        self.fullImage = fullImage
+        self.displayImage = displayImage
+        self.storage = storage
         self.bytesPerRow = bytesPerRow
+        self.bitmapByteCount = storage.byteCount + (displayImage === fullImage ? 0 : displayImage.bytesPerRow * displayImage.height)
+    }
+
+    /// A copy of `image` whose long edge is `longEdge`, or `nil` when the
+    /// image is no larger than that.
+    private static func reduced(_ image: CGImage, longEdge: Int, space: CGColorSpace) -> CGImage? {
+        let long = max(image.width, image.height)
+        guard long > longEdge else { return nil }
+        let scale = Double(longEdge) / Double(long)
+        let width = max(1, Int((Double(image.width) * scale).rounded()))
+        let height = max(1, Int((Double(image.height) * scale).rounded()))
+        guard let context = CGContext(
+            data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+            space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else { return nil }
+        context.interpolationQuality = .high
+        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        return context.makeImage()
+    }
+
+    /// The `pixels` × `pixels` square of the full bitmap around the point,
+    /// for the magnifier; drawn from the bitmap without copying it.
+    public func loupeImage(around point: CGPoint, pixels: Int) -> CGImage? {
+        let (x, y) = pixelCoordinate(atFraction: point)
+        let half = pixels / 2
+        return fullImage.cropping(to: CGRect(x: x - half, y: y - half, width: pixels, height: pixels))
     }
 
     private static func displayName(of space: CGColorSpace?) -> String {
@@ -193,11 +253,50 @@ public final class PixelSampler: Sendable {
 
     private func pixel(_ x: Int, _ y: Int) -> ColorValue {
         let offset = y * bytesPerRow + x * 4
-        return pixels.withUnsafeBytes { bytes in
+        return storage.withBytes { bytes in
             let r = Double(bytes[offset]), g = Double(bytes[offset + 1]), b = Double(bytes[offset + 2]), a = Double(bytes[offset + 3])
             // Undo premultiplication; a fully transparent pixel has no color.
             guard a > 0 else { return ColorValue(space, red: 0, green: 0, blue: 0, alpha: 0) }
             return ColorValue(space, red: min(r / a, 1), green: min(g / a, 1), blue: min(b / a, 1), alpha: a / 255)
         }
+    }
+}
+
+/// The one bitmap of a ``PixelSampler``: memory it owns, read as pixels and
+/// shown as an image without copying. Written once, while the sampler is
+/// made, and only read after that.
+private final class PixelStorage: @unchecked Sendable {
+    let bytes: UnsafeMutableRawPointer
+    let byteCount: Int
+
+    init(byteCount: Int) {
+        self.byteCount = byteCount
+        bytes = UnsafeMutableRawPointer.allocate(byteCount: max(byteCount, 1), alignment: 16)
+        bytes.initializeMemory(as: UInt8.self, repeating: 0, count: byteCount)
+    }
+
+    deinit {
+        bytes.deallocate()
+    }
+
+    func withBytes<T>(_ body: (UnsafeRawBufferPointer) -> T) -> T {
+        body(UnsafeRawBufferPointer(start: bytes, count: byteCount))
+    }
+
+    /// An image over these bytes. The image keeps the storage alive, so it
+    /// can outlive the sampler, e.g. while a view still shows it.
+    func image(width: Int, height: Int, bytesPerRow: Int, space: CGColorSpace) -> CGImage? {
+        let owner = Unmanaged.passRetained(self).toOpaque()
+        guard let provider = CGDataProvider(dataInfo: owner, data: bytes, size: byteCount, releaseData: { info, _, _ in
+            if let info { Unmanaged<PixelStorage>.fromOpaque(info).release() }
+        }) else {
+            Unmanaged<PixelStorage>.fromOpaque(owner).release()
+            return nil
+        }
+        return CGImage(
+            width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: bytesPerRow,
+            space: space, bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
+            provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent
+        )
     }
 }
