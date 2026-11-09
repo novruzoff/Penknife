@@ -112,7 +112,7 @@
     "MD5" : {
 
     },
-    "MD5 and SHA-1 are not secure for passwords or signatures. Use them only for checksums." : {
+    "MD5 (Not Secure)" : {
 
     },
     "Minify" : {
@@ -128,6 +128,9 @@
 
     },
     "Not specified" : {
+
+    },
+    "Not Verified" : {
 
     },
     "Operation" : {
@@ -157,6 +160,9 @@
     "SHA-1" : {
 
     },
+    "SHA-1 (Not Secure)" : {
+
+    },
     "SHA-256" : {
 
     },
@@ -184,7 +190,7 @@
     "Shared Text" : {
 
     },
-    "Signature not verified." : {
+    "Signature" : {
 
     },
     "Statistics" : {
@@ -197,9 +203,6 @@
 
     },
     "Text Tools" : {
-
-    },
-    "The result appears here as you type." : {
 
     },
     "Title Case" : {

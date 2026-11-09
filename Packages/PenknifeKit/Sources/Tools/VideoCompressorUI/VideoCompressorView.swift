@@ -143,15 +143,9 @@ struct VideoOptionsSections: View {
             Toggle(LocalizedStringResource("Keep Sound", bundle: .module), isOn: $options.keepAudio)
         } header: {
             Text("Options", bundle: .module)
-        } footer: {
-            Text(codecFooter)
         }
         Section {
             Toggle(LocalizedStringResource("Remove Location and Personal Details", bundle: .module), isOn: $options.removePersonalMetadata)
-        } footer: {
-            Text(options.removePersonalMetadata
-                ? "Where it was filmed and other personal details are left out, using the system's filter for sharing."
-                : "The video keeps all its metadata, including where it was filmed.")
         }
         if let info {
             Section {
@@ -160,23 +154,7 @@ struct VideoOptionsSections: View {
                 }
                 let output = options.outputSize(for: info.displaySize)
                 LabeledContent(LocalizedStringResource("New Resolution", bundle: .module), value: "\(Int(output.width)) × \(Int(output.height))")
-            } footer: {
-                Text("An upper estimate from the bit rate the video is encoded at. Most videos come out smaller, often much smaller; only very busy scenes can come out larger. The real size is shown in the Jobs tab when it is done. Videos are never made larger than their original resolution.", bundle: .module)
             }
-        }
-    }
-
-    /// Whole sentences, one per case, so each translates on its own.
-    private var codecFooter: String {
-        switch (info?.isHDR ?? false, options.codec) {
-        case (true, .hevc):
-            String(localized: "HEVC makes smaller files and plays on Apple devices and most recent phones and computers. HDR is kept.", bundle: .module)
-        case (true, .h264):
-            String(localized: "H.264 plays almost everywhere but makes larger files. HDR not kept: H.264 has no HDR, so the video is converted to standard range.", bundle: .module)
-        case (false, .hevc):
-            String(localized: "HEVC makes smaller files and plays on Apple devices and most recent phones and computers.", bundle: .module)
-        case (false, .h264):
-            String(localized: "H.264 plays almost everywhere but makes larger files.", bundle: .module)
         }
     }
 }
@@ -353,15 +331,9 @@ public struct VideoCompressorShareView: View {
                     if isHandingOff { ProgressView(LocalizedStringResource("Copying Video…", bundle: .module)).frame(maxWidth: .infinity) }
                 case .notificationPosted?:
                     Label(LocalizedStringResource("Ready to finish in Penknife", bundle: .module), systemImage: "checkmark.circle")
-                    Text("Tap the notification, or open Penknife, to compress it. The result appears in the Jobs tab.", bundle: .module)
-                        .foregroundStyle(.secondary)
                 case .openAppToFinish?:
                     Label(LocalizedStringResource("Open Penknife to finish", bundle: .module), systemImage: "arrow.up.forward.app")
-                    Text("Notifications are off for Penknife, so open the app yourself. The job waits in the Jobs tab.", bundle: .module)
-                        .foregroundStyle(.secondary)
                 }
-            } footer: {
-                Text("Compressing a video takes too long for the share sheet, so Penknife finishes it in the app.", bundle: .module)
             }
         }
         .navigationTitle(Text(VideoCompressorEngine.descriptor.title))

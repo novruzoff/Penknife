@@ -63,11 +63,6 @@ struct LinkCleanerScreen: View {
         return LinkCleaner.clean(url)
     }
 
-    /// Whether to show the hint explaining what input is expected.
-    private var showsInvalidHint: Bool {
-        result == nil && !draft.input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-    }
-
     public var body: some View {
         Form {
             // Input: a multi-line URL field so long tracking links stay
@@ -97,10 +92,6 @@ struct LinkCleanerScreen: View {
                 .accessibilityLabel(LocalizedStringResource("Clear link", bundle: .module))
             } header: {
                 Text("Link", bundle: .module)
-            } footer: {
-                if showsInvalidHint {
-                    Text("Enter a full web link starting with http:// or https://.", bundle: .module)
-                }
             }
 
             if let result {

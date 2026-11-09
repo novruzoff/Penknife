@@ -41,11 +41,7 @@ struct ToolListView: View {
         Group {
             if registry.all.isEmpty {
                 // Shown until the first tool is registered.
-                ContentUnavailableView(
-                    "No Tools Yet",
-                    systemImage: "wrench.and.screwdriver",
-                    description: Text("Tools will appear here as they are added to Penknife.")
-                )
+                ContentUnavailableView("No Tools Yet", systemImage: "wrench.and.screwdriver")
             } else if isSearching {
                 let found = results
                 if found.isEmpty {
@@ -73,21 +69,15 @@ struct ToolListView: View {
     }
 }
 
-/// A single tool row: icon and title, with the summary underneath.
-/// Tapping it pushes the tool's screen by ID in a stack, or selects it in
-/// a split view's sidebar.
+/// A single tool row: icon and title. Tapping it pushes the tool's screen
+/// by ID in a stack, or selects it in a split view's sidebar.
 struct ToolRow: View {
     let tool: ToolDescriptor
 
     var body: some View {
         NavigationLink(value: tool.id) {
             Label {
-                VStack(alignment: .leading) {
-                    Text(tool.title)
-                    Text(tool.summary)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
+                Text(tool.title)
             } icon: {
                 Image(systemName: tool.systemImage)
             }

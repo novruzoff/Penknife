@@ -93,10 +93,6 @@ struct TextToolsScreen: View {
                 } secondary: {
                     Form {
                         resultSections
-                        if draft.input.isEmpty {
-                            Text("The result appears here as you type.", bundle: .module)
-                                .foregroundStyle(.secondary)
-                        }
                     }
                 }
                 .arrangementViewStyle(.split)

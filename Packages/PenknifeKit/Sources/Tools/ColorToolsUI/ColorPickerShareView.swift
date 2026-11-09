@@ -12,7 +12,6 @@ import SwiftUI
 @MainActor
 public struct ColorPickerShareView: View {
     @State private var model = ColorPickerModel(maxPixels: PixelSampler.shareSheetMaxPixels)
-    @State private var savedMessage: String?
     private let file: URL?
     private let store: SettingsStore?
     private let onDone: () -> Void
@@ -32,8 +31,7 @@ public struct ColorPickerShareView: View {
             if file == nil {
                 ContentUnavailableView(
                     LocalizedStringResource("No Image", bundle: .module),
-                    systemImage: "photo",
-                    description: Text("Color Picker can use one shared image.", bundle: .module)
+                    systemImage: "photo"
                 )
             } else {
                 Section {
@@ -48,23 +46,13 @@ public struct ColorPickerShareView: View {
                     if let sampler = model.sampler {
                         ColorSamplerArea(model: model, sampler: sampler)
                     }
-                } footer: {
-                    Text("Tap the photo to pick a color, or touch and hold, then drag, to use the magnifier.", bundle: .module)
                 }
 
                 ColorValuesSection(description: model.description, live: model.isDragging ? model.liveDescription : nil, onAddToPalette: store.map { store in
                     {
                         store.set(Palette.adding(model.color, to: store.value(for: ColorPickerSettings.paletteKey)), for: ColorPickerSettings.paletteKey)
-                        savedMessage = String(localized: "Saved. The palette is in Color Picker in the Penknife app.", bundle: .module)
                     }
                 })
-
-                // Shown only after adding, as confirmation.
-                if let savedMessage {
-                    Section {
-                        Label(savedMessage, systemImage: "checkmark.circle")
-                    }
-                }
             }
         }
         // The photo or code inside keeps clear of a fold, measured on the

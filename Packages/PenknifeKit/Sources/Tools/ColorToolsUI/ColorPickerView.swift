@@ -147,10 +147,6 @@ struct ColorPickerScreen: View {
             }
         } header: {
             Text("Pick from a Photo", bundle: .module)
-        } footer: {
-            if model.sampler != nil {
-                Text("Tap the photo to pick a color, or touch and hold, then drag, to use the magnifier. The photo stays on this iPhone.", bundle: .module)
-            }
         }
     }
 
@@ -179,8 +175,6 @@ struct ColorPickerScreen: View {
             }
         } header: {
             Text("Enter a Color", bundle: .module)
-        } footer: {
-            Text("For example #FF8800, #F80, rgb(255, 136, 0) or hsl(32, 100%, 50%).", bundle: .module)
         }
     }
 }
@@ -206,13 +200,5 @@ struct ColorSamplerArea: View {
             onNudge: { model.nudge(dx: $0, dy: $1) }
         )
         Toggle(LocalizedStringResource("Average 3 × 3 Pixels", bundle: .module), isOn: $model.averages)
-        if sampler.scale < 1 {
-            Label(LocalizedStringResource("This photo is large, so colors are read from a copy at \(String(sampler.width)) × \(String(sampler.height)) px, where each pixel blends several original ones.", bundle: .module), systemImage: "info.circle")
-                .font(.footnote)
-        }
-        if let original = sampler.convertedFrom {
-            Label(LocalizedStringResource("This photo uses \(original), so its colors were converted to Display P3.", bundle: .module), systemImage: "info.circle")
-                .font(.footnote)
-        }
     }
 }

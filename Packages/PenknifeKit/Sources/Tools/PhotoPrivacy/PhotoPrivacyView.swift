@@ -44,7 +44,9 @@ struct PhotoPrivacyScreen: View {
             Section {
                 StripModePicker(mode: $model.mode)
             } footer: {
-                Text(model.mode.summary)
+                if let summary = model.mode.summary {
+                    Text(summary)
+                }
             }
 
             addSection
@@ -129,8 +131,6 @@ struct PhotoPrivacyScreen: View {
             if let message = model.generalMessage {
                 Label(message, systemImage: "exclamationmark.triangle")
             }
-        } footer: {
-            Text("Up to \(PhotoPrivacyEngine.maxImages) images. Live Photos are cleaned as still photos. Everything happens on this device.", bundle: .module)
         }
     }
 
@@ -198,7 +198,7 @@ struct PhotoPrivacyScreen: View {
                 }
             }
         } footer: {
-            Text("Penknife shares or saves new, cleaned copies. Saving only adds photos; Penknife can't see the rest of your photo library. Your original photos are not changed or deleted.", bundle: .module)
+            Text("Only copies are cleaned; originals keep their metadata.", bundle: .module)
         }
     }
 }

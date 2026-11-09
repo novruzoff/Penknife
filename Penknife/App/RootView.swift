@@ -91,7 +91,7 @@ private struct JobsTab: View {
                         if let id = jobs.selectedJob {
                             JobDetailView(jobID: id)
                         } else {
-                            ContentUnavailableView("Choose a Job", systemImage: "tray", description: Text("Pick a job from the list."))
+                            ContentUnavailableView("Choose a Job", systemImage: "tray")
                         }
                     }
                     .id(jobs.selectedJob)

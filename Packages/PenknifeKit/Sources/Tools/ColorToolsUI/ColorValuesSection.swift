@@ -30,8 +30,6 @@ struct ColorValuesSection: View {
                 .equatable()
         } header: {
             Text("Values", bundle: .module)
-        } footer: {
-            Text("For a Display P3 color outside sRGB, HEX, RGB, HSL and HSB show the nearest sRGB color; OKLCH and Display P3 show the exact color.", bundle: .module)
         }
 
         Section {

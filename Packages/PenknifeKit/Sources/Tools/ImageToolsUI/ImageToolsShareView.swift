@@ -69,7 +69,6 @@ public struct ImageToolsShareView: View {
             if hasOnlyImages {
                 if waitsForConvert {
                     Section {
-                        Label(LocalizedStringResource("The last conversion here stopped before it finished, so this one waits for you. Check the options, then tap Convert.", bundle: .module), systemImage: "exclamationmark.triangle")
                         Button(LocalizedStringResource("Convert", bundle: .module), systemImage: "arrow.triangle.2.circlepath") {
                             store.map(ImageToolsShareRunRecord.init)?.clearInterruptedRun()
                             waitsForConvert = false
@@ -100,14 +99,12 @@ public struct ImageToolsShareView: View {
                     }
                 } header: {
                     Text("Images", bundle: .module)
-                } footer: {
-                    Text("Every copy is a new, re-encoded file without maker notes, depth data or HDR gain maps. The originals are not changed.", bundle: .module)
                 }
             } else {
                 ContentUnavailableView(
                     LocalizedStringResource("Can't Convert These Items", bundle: .module),
                     systemImage: "photo.badge.exclamationmark",
-                    description: Text("Image Tools works with up to \(ImageToolsEngine.maxImages) images.", bundle: .module)
+                    description: Text("Image Tools works with images only.", bundle: .module)
                 )
             }
         }

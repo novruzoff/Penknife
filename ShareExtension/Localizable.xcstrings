@@ -28,16 +28,10 @@
     "Make a QR code for a link." : {
       "extractionState" : "manual"
     },
-    "Notifications are off for Penknife, so open the app yourself. The job waits in the Jobs tab." : {
-
-    },
     "Open Penknife to finish" : {
 
     },
     "Penknife" : {
-
-    },
-    "Penknife can't handle this item yet." : {
 
     },
     "Penknife's tools could not be loaded." : {
@@ -47,15 +41,6 @@
       "extractionState" : "manual"
     },
     "Ready to finish in Penknife" : {
-
-    },
-    "Tap the notification, or open Penknife, to finish. The job waits in the Jobs tab." : {
-
-    },
-    "This is too much work for the share sheet. Penknife copies the files and finishes the job in the app, where the result appears in the Jobs tab." : {
-
-    },
-    "This tool can't be used from the share sheet yet." : {
 
     },
     "Tool Unavailable" : {

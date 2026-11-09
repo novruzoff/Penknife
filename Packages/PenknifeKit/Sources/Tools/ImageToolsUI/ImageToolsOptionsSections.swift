@@ -29,21 +29,6 @@ struct ImageToolsOptionsSections: View {
                     Text(format.title).tag(format)
                 }
             }
-        } footer: {
-            Text(formatFooter)
-        }
-    }
-
-    private var formatFooter: LocalizedStringResource {
-        switch options.format {
-        case .original:
-            LocalizedStringResource("Keeps each image's format when Penknife can write it, otherwise saves JPEG.", bundle: .module)
-        case .jpeg:
-            LocalizedStringResource("JPEG has no transparency, so transparent areas become white.", bundle: .module)
-        case .heic:
-            LocalizedStringResource("HEIC files are usually smaller than JPEG at the same quality.", bundle: .module)
-        case .png:
-            LocalizedStringResource("PNG is lossless: quality and target size don't apply, and files can be large.", bundle: .module)
         }
     }
 
@@ -108,11 +93,10 @@ struct ImageToolsOptionsSections: View {
         return sizeLimit.exceeds(selected ? options.sanitized.resize : kind.startingResize)
     }
 
-    /// The one line about the limit, when it affects these images.
+    /// The one line about a reduced size, when the limit affects the
+    /// chosen size of these images.
     private var sizeLimitNotice: String? {
-        guard let sizeLimit else { return nil }
-        if let notice = sizeLimit.fallbackNotice(for: options) { return notice }
-        return ResizeKind.allCases.contains(where: isOverLimit) ? sizeLimit.appOnlyNotice : nil
+        sizeLimit?.fallbackNotice(for: options)
     }
 
     private var sizeSection: some View {
@@ -166,8 +150,6 @@ struct ImageToolsOptionsSections: View {
             }
         } header: {
             Text("Size", bundle: .module)
-        } footer: {
-            Text("Images are never enlarged. Orientation is applied to the pixels, so every copy is upright.", bundle: .module)
         }
     }
 
@@ -237,22 +219,8 @@ struct ImageToolsOptionsSections: View {
             }
         } header: {
             Text("Compression", bundle: .module)
-        } footer: {
-            Text(compressionFooter)
         }
         .disabled(options.format == .png)
-    }
-
-    private var compressionFooter: LocalizedStringResource {
-        if options.format == .png {
-            return "PNG is lossless, so compression settings have no effect."
-        }
-        switch options.compression {
-        case .quality:
-            return "Applies to JPEG and HEIC. Lossless formats such as PNG ignore it."
-        case .targetSize:
-            return "Penknife tries up to \(ImageProcessor.maxTargetEncodes) quality levels and keeps the best one that fits. If even the lowest quality is too large, the smallest file is kept and marked. Lossless formats such as PNG ignore it."
-        }
     }
 
     // MARK: - Location
@@ -260,10 +228,6 @@ struct ImageToolsOptionsSections: View {
     private var locationSection: some View {
         Section {
             Toggle(LocalizedStringResource("Remove Location", bundle: .module), isOn: $options.removeLocation)
-        } footer: {
-            Text(options.removeLocation
-                ? LocalizedStringResource("Leaves out GPS and place names, and checks each copy after writing it. Camera and date details are kept.", bundle: .module)
-                : LocalizedStringResource("Copies keep GPS and place names. Camera and date details are kept too.", bundle: .module))
         }
     }
 }

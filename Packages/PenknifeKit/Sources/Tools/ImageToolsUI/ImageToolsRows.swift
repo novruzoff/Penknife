@@ -43,8 +43,8 @@ struct ImageToolsItemRow: View {
                         Text(bytesLine(result))
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
-                        ForEach(flagLines(result), id: \.self) { line in
-                            Text(line)
+                        if let quality = qualityLine(result) {
+                            Text(quality)
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
                         }
@@ -108,39 +108,12 @@ struct ImageToolsItemRow: View {
         return String(localized: "\(before) to \(after)", bundle: .module)
     }
 
-    /// One short, true sentence per flag that matters to the user. The
-    /// "re-encoded" flag is always set and is stated once in the section
-    /// footer instead.
-    private func flagLines(_ result: ImageToolsResult) -> [String] {
-        var lines: [String] = []
-        let flags = result.flags
-        if flags.contains(.notEnlarged) {
-            lines.append(String(localized: "Not enlarged: the image is smaller than the chosen size.", bundle: .module))
+    /// The quality used, chosen or found by a target-size search, e.g.
+    /// "Quality 80%"; `nil` for lossless formats.
+    private func qualityLine(_ result: ImageToolsResult) -> String? {
+        result.quality.map {
+            String(localized: "Quality \($0.formatted(.percent.precision(.fractionLength(0))))", bundle: .module)
         }
-        // The quality used: chosen, or found by a target-size search.
-        if let quality = result.quality {
-            lines.append(String(localized: "Quality \(quality.formatted(.percent.precision(.fractionLength(0))))", bundle: .module))
-        }
-        if flags.contains(.targetSizeNotReached) {
-            lines.append(flags.contains(.qualityIgnored)
-                ? String(localized: "Target size not reached: this format is lossless and can't be compressed further.", bundle: .module)
-                : String(localized: "Target size not reached: this is the smallest file, at the lowest quality.", bundle: .module))
-        } else if flags.contains(.qualityIgnored) {
-            lines.append(String(localized: "Lossless format: quality settings don't apply.", bundle: .module))
-        }
-        if flags.contains(.alphaFlattened) {
-            lines.append(String(localized: "Transparent areas, if any, were filled with white.", bundle: .module))
-        }
-        if flags.contains(.hdrNotKept) {
-            lines.append(String(localized: "HDR not kept: the copy is standard range.", bundle: .module))
-        }
-        if flags.contains(.depthNotKept) {
-            lines.append(String(localized: "Depth and Portrait data not kept.", bundle: .module))
-        }
-        if flags.contains(.locationRemoved) {
-            lines.append(String(localized: "Location removed.", bundle: .module))
-        }
-        return lines
     }
 }
 

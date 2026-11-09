@@ -87,28 +87,19 @@ struct ShareRootView: View {
     }
 
     private var unsupportedView: some View {
-        ContentUnavailableView(
-            "Can't Handle This Item",
-            systemImage: "square.and.arrow.up.trianglebadge.exclamationmark",
-            description: Text("Penknife can't handle this item yet.")
-        )
+        ContentUnavailableView("Can't Handle This Item", systemImage: "square.and.arrow.up.trianglebadge.exclamationmark")
     }
 }
 
-/// A single tool row, styled like the app's tool list: icon and title,
-/// with the summary underneath. Tapping it pushes the tool's share screen.
+/// A single tool row, styled like the app's tool list: icon and title.
+/// Tapping it pushes the tool's share screen.
 private struct ShareToolRow: View {
     let tool: ToolDescriptor
 
     var body: some View {
         NavigationLink(value: tool.id) {
             Label {
-                VStack(alignment: .leading) {
-                    Text(tool.title)
-                    Text(tool.summary)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
+                Text(tool.title)
             } icon: {
                 Image(systemName: tool.systemImage)
             }
@@ -153,11 +144,7 @@ enum ShareScreenFactory {
         case (NetworkToolsEngine.descriptor.id, .url?), (NetworkToolsEngine.descriptor.id, .text?):
             NetworkToolsShareView(inputs: inputs, onDone: onDone)
         default:
-            ContentUnavailableView(
-                "Tool Unavailable",
-                systemImage: "wrench.and.screwdriver",
-                description: Text("This tool can't be used from the share sheet yet.")
-            )
+            ContentUnavailableView("Tool Unavailable", systemImage: "wrench.and.screwdriver")
         }
     }
 }

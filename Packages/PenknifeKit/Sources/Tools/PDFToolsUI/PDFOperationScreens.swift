@@ -99,14 +99,15 @@ struct CompressPDFScreen: View {
             } footer: {
                 // What the option does to the PDF, not help: flattening
                 // makes text unselectable.
-                Text(rasterize
-                    ? "Each page becomes a 150 dpi image. Files of scans get smaller, but text can no longer be selected, searched or read aloud."
-                    : "Images in the PDF are saved as JPEG at a resolution for screens. Text, drawings and links stay as they are; the bookmarks list is not kept.")
+                if rasterize {
+                    Text("Text can't be selected or searched.", bundle: .module)
+                }
             }
-            if jobOutcome != nil || model.compression.jobError != nil {
+            let jobStatus = jobOutcome.flatMap(jobMessage)
+            if jobStatus != nil || model.compression.jobError != nil {
                 Section(LocalizedStringResource("Result", bundle: .module)) {
-                    if let jobOutcome {
-                        Label(jobMessage(jobOutcome), systemImage: "checkmark.circle")
+                    if let jobStatus {
+                        Label(jobStatus, systemImage: "checkmark.circle")
                     }
                     if let jobError = model.compression.jobError {
                         Label(jobError, systemImage: "exclamationmark.triangle")
@@ -181,14 +182,14 @@ struct CompressPDFScreen: View {
         }
     }
 
-    private func jobMessage(_ outcome: PDFJobs.Outcome) -> String {
+    /// The status after compressing in Jobs from the app; `nil` after a
+    /// hand-off from the share sheet.
+    private func jobMessage(_ outcome: PDFJobs.Outcome) -> String? {
         switch outcome {
         case .queued:
             String(localized: "Compressing in the Jobs tab.", bundle: .module)
-        case .handedOff(.notificationPosted):
-            String(localized: "Ready to finish in Penknife. Tap the notification, or open Penknife; the result will be in the Jobs tab.", bundle: .module)
-        case .handedOff(.openAppToFinish):
-            String(localized: "Open Penknife to finish. The job waits in the Jobs tab.", bundle: .module)
+        case .handedOff:
+            nil
         }
     }
 }

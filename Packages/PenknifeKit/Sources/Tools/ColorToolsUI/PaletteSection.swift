@@ -9,10 +9,6 @@ struct PaletteSection: View {
 
     var body: some View {
         Section {
-            if palette.isEmpty {
-                Text("Saved colors appear here.", bundle: .module)
-                    .foregroundStyle(.secondary)
-            }
             ForEach(palette) { saved in
                 let description = ColorDescription(saved.color)
                 Button {
@@ -51,7 +47,7 @@ struct PaletteSection: View {
                 }
             }
         } footer: {
-            Text("Up to \(ColorPickerSettings.maxPaletteColors) colors, kept on this iPhone.", bundle: .module)
+            Text("Holds \(ColorPickerSettings.maxPaletteColors) colors; the oldest is removed.", bundle: .module)
         }
     }
 }

@@ -70,8 +70,6 @@ struct ImageToolsScreen: View {
                     }
                 } header: {
                     Text("Images", bundle: .module)
-                } footer: {
-                    Text("Every copy is a new, re-encoded file. Copies are standard range and never include maker notes, depth data or HDR gain maps.", bundle: .module)
                 }
 
                 actionsSection
@@ -159,8 +157,6 @@ struct ImageToolsScreen: View {
             if let message = model.generalMessage {
                 Label(message, systemImage: "exclamationmark.triangle")
             }
-        } footer: {
-            Text("Up to \(ImageToolsEngine.maxImages) images. Everything happens on this device.", bundle: .module)
         }
     }
 
@@ -226,8 +222,6 @@ struct ImageToolsScreen: View {
             if let exportMessage {
                 Label(exportMessage, systemImage: "folder")
             }
-        } footer: {
-            Text("Available once every image is converted. Saving to Photos only adds photos; Penknife can't see the rest of your photo library. Your originals are not changed.", bundle: .module)
         }
     }
 }

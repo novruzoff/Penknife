@@ -200,10 +200,6 @@ struct QRStudioScreen: View {
                     .accessibilityLabel(LocalizedStringResource("Link", bundle: .module))
             } header: {
                 Text("Link", bundle: .module)
-            } footer: {
-                if !draft.link.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && payload == nil {
-                    Text("Enter a full web link starting with http:// or https://.", bundle: .module)
-                }
             }
         case .text:
             Section(LocalizedStringResource("Text", bundle: .module)) {
@@ -249,8 +245,6 @@ struct QRStudioScreen: View {
                     Text(level.title).tag(level)
                 }
             }
-        } footer: {
-            Text("Higher error correction keeps the code readable when it is damaged, but makes it denser.", bundle: .module)
         }
 
         // The code itself, with share and copy actions.
@@ -290,8 +284,6 @@ struct QRStudioScreen: View {
             .accessibilityLabel(LocalizedStringResource("Choose a photo to scan", bundle: .module))
 
             cameraRow
-        } footer: {
-            Text("Photos are read on this device and never uploaded.", bundle: .module)
         }
 
         if isDecoding {
@@ -314,22 +306,25 @@ struct QRStudioScreen: View {
         }
     }
 
-    /// "Scan with Camera", or an explanation when the live scanner cannot
-    /// run here, for example in the Simulator or without camera access.
+    /// "Scan with Camera", or a note when the live scanner cannot run
+    /// here, for example in the Simulator or without camera access.
     @ViewBuilder
     private var cameraRow: some View {
         if !QRCameraScanner.isSupported {
             ContentUnavailableView(
                 LocalizedStringResource("Camera Scanning Unavailable", bundle: .module),
-                systemImage: "camera",
-                description: Text("This device can't scan QR codes with the camera. Choose a photo instead.", bundle: .module)
+                systemImage: "camera"
             )
         } else if !QRCameraScanner.isAvailable {
-            ContentUnavailableView(
-                LocalizedStringResource("Camera Access Needed", bundle: .module),
-                systemImage: "camera",
-                description: Text("Allow camera access for Penknife in Settings to scan with the camera.", bundle: .module)
-            )
+            ContentUnavailableView {
+                Label(LocalizedStringResource("Camera Access Needed", bundle: .module), systemImage: "camera")
+            } actions: {
+                Button(LocalizedStringResource("Open Settings", bundle: .module)) {
+                    if let url = URL(string: UIApplication.openSettingsURLString) {
+                        openURL(url)
+                    }
+                }
+            }
         } else {
             Button {
                 isShowingCamera = true

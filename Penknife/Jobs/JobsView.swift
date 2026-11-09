@@ -24,11 +24,7 @@ struct JobsView: View {
                     description: Text(problem)
                 )
             } else if model.listing.jobs.isEmpty && model.listing.unreadable.isEmpty {
-                ContentUnavailableView(
-                    "No Jobs",
-                    systemImage: "tray",
-                    description: Text("Videos and large files you share to Penknife are finished here. Their results stay for 7 days.")
-                )
+                ContentUnavailableView("No Jobs", systemImage: "tray")
             } else {
                 list
             }
@@ -71,8 +67,6 @@ struct JobsView: View {
                             Task { await model.deleteUnreadable(item) }
                         }
                     }
-                } footer: {
-                    Text("These jobs could not be read and can only be deleted.")
                 }
             }
         }

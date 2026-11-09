@@ -60,9 +60,8 @@ public struct PhotoPrivacyShareView: View {
                 Section {
                     StripModePicker(mode: $model.mode)
                 } footer: {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(model.mode.summary)
-                        Text("Shares new, cleaned copies. The originals are not changed.", bundle: .module)
+                    if let summary = model.mode.summary {
+                        Text(summary)
                     }
                 }
 
@@ -84,7 +83,7 @@ public struct PhotoPrivacyShareView: View {
                 ContentUnavailableView(
                     LocalizedStringResource("Can't Clean These Items", bundle: .module),
                     systemImage: "photo.badge.exclamationmark",
-                    description: Text("Photo Privacy works with up to \(PhotoPrivacyEngine.maxImages) images.", bundle: .module)
+                    description: Text("Photo Privacy works with photos only.", bundle: .module)
                 )
             }
         }
@@ -142,19 +141,15 @@ public struct PhotoPrivacyShareView: View {
 }
 
 extension PhotoPrivacyShareView {
-    /// Says why the photos finish in the app, and hands them over.
+    /// Hands the photos over to finish in the app.
     @ViewBuilder
     private var finishInAppSection: some View {
         Section {
             switch handoffOutcome {
             case .notificationPosted?:
                 Label(LocalizedStringResource("Ready to finish in Penknife", bundle: .module), systemImage: "checkmark.circle")
-                Text("Tap the notification, or open Penknife, to finish. The cleaned copies appear in the Jobs tab, where you can save them to Photos.", bundle: .module)
-                    .foregroundStyle(.secondary)
             case .openAppToFinish?:
                 Label(LocalizedStringResource("Open Penknife to finish", bundle: .module), systemImage: "arrow.up.forward.app")
-                Text("Notifications are off for Penknife, so open the app yourself. The cleaned copies appear in the Jobs tab.", bundle: .module)
-                    .foregroundStyle(.secondary)
             case nil:
                 if let handOff {
                     Button {
@@ -173,8 +168,6 @@ extension PhotoPrivacyShareView {
                     Label(handoffProblem, systemImage: "exclamationmark.triangle")
                 }
             }
-        } footer: {
-            Text("Removing all metadata from these photos means encoding them again at full size, which needs more memory than the share sheet has. Penknife copies them and finishes in the app, without making them smaller.", bundle: .module)
         }
     }
 

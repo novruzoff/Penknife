@@ -60,11 +60,7 @@ enum ToolScreenFactory {
         case VideoCompressorEngine.descriptor.id:
             VideoCompressorView()
         default:
-            ContentUnavailableView(
-                "Tool Unavailable",
-                systemImage: "wrench.and.screwdriver",
-                description: Text("This tool does not have a screen yet.")
-            )
+            ContentUnavailableView("Tool Unavailable", systemImage: "wrench.and.screwdriver")
         }
     }
 }

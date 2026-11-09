@@ -1,9 +1,6 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "\"%@\" is password-protected. The password is only used while this screen is open and is never saved." : {
-
-    },
     "%@: %@" : {
       "localizations" : {
         "en" : {
@@ -48,9 +45,6 @@
     "Choose Photos" : {
 
     },
-    "Combine PDFs into one, in the order you choose." : {
-
-    },
     "Compress" : {
 
     },
@@ -84,9 +78,6 @@
     "Done" : {
 
     },
-    "Each page becomes a 150 dpi image. Files of scans get smaller, but text can no longer be selected, searched or read aloud." : {
-
-    },
     "Edit Pages" : {
 
     },
@@ -96,9 +87,6 @@
     "Extract Selected as New PDF" : {
 
     },
-    "Extract, delete, reorder and turn pages." : {
-
-    },
     "Fit Image" : {
 
     },
@@ -106,9 +94,6 @@
 
     },
     "Format" : {
-
-    },
-    "Images in the PDF are saved as JPEG at a resolution for screens. Text, drawings and links stay as they are; the bookmarks list is not kept." : {
 
     },
     "Images to PDF" : {
@@ -129,12 +114,6 @@
           }
         }
       }
-    },
-    "Make a PDF with one image per page." : {
-
-    },
-    "Make PDFs with large images smaller." : {
-
     },
     "Margins" : {
 
@@ -169,9 +148,6 @@
     "Open" : {
 
     },
-    "Open Penknife to finish. The job waits in the Jobs tab." : {
-
-    },
     "Options" : {
 
     },
@@ -187,9 +163,6 @@
     "Pages in Order" : {
 
     },
-    "Pages were flattened to images: text can't be selected or searched." : {
-
-    },
     "Password" : {
 
     },
@@ -199,22 +172,13 @@
     "PDF to Images" : {
 
     },
-    "PDF Tools works with PDFs and images." : {
-
-    },
     "PDFs" : {
 
     },
     "PDFs in Order" : {
 
     },
-    "PDFs stay on this iPhone. Originals are never changed; every result is a new file." : {
-
-    },
     "PNG" : {
-
-    },
-    "Ready to finish in Penknife. Tap the notification, or open Penknife; the result will be in the Jobs tab." : {
 
     },
     "Reorder Pages" : {
@@ -224,9 +188,6 @@
 
     },
     "Result" : {
-
-    },
-    "Save each page as a PNG or JPEG." : {
 
     },
     "Save New PDF (^[%lld Page](inflect: true))" : {
@@ -256,6 +217,9 @@
     "Small" : {
 
     },
+    "Text can't be selected or searched." : {
+
+    },
     "That password doesn't open the PDF." : {
 
     },
@@ -263,9 +227,6 @@
 
     },
     "The new file is not password-protected." : {
-
-    },
-    "This PDF was already compact: the new copy isn't smaller, so keep the original." : {
 
     },
     "Turn Left" : {

@@ -16,9 +16,6 @@
     "Clear All" : {
 
     },
-    "Copied without re-encoding; the image itself is unchanged." : {
-
-    },
     "Copying photos" : {
 
     },
@@ -32,9 +29,6 @@
 
     },
     "Kept: %@" : {
-
-    },
-    "Location means GPS position and place names, such as city and country." : {
 
     },
     "Makes copies of photos without their location, checked after saving. The originals are not changed." : {
@@ -55,10 +49,10 @@
     "Nothing to remove" : {
 
     },
-    "Notifications are off for Penknife, so open the app yourself. The cleaned copies appear in the Jobs tab." : {
+    "Only %lld images can be cleaned at a time, so some were left out." : {
 
     },
-    "Only %lld images can be cleaned at a time, so some were left out." : {
+    "Only copies are cleaned; originals keep their metadata." : {
 
     },
     "Open Penknife to finish" : {
@@ -67,19 +61,13 @@
     "Open Settings" : {
 
     },
-    "Penknife shares or saves new, cleaned copies. Saving only adds photos; Penknife can't see the rest of your photo library. Your original photos are not changed or deleted." : {
-
-    },
     "Photo Privacy" : {
 
     },
-    "Photo Privacy works with up to %lld images." : {
+    "Photo Privacy works with photos only." : {
 
     },
     "Photos" : {
-
-    },
-    "Re-encoded at maximum quality, because the details could not be removed from this file without decoding the image." : {
 
     },
     "Ready to finish in Penknife" : {
@@ -100,13 +88,7 @@
     "Removed: %@" : {
 
     },
-    "Removes GPS position and place names, such as city and country. Camera and date details are kept." : {
-
-    },
-    "Removes location (GPS position and place names), camera, lens, date, software and other details. Orientation and colors are kept." : {
-
-    },
-    "Removing all metadata from these photos means encoding them again at full size, which needs more memory than the share sheet has. Penknife copies them and finishes in the app, without making them smaller." : {
+    "Removes location, camera details and date taken." : {
 
     },
     "Save cleaned copies to Photos" : {
@@ -125,15 +107,6 @@
 
     },
     "Share cleaned copies of the photos" : {
-
-    },
-    "Shares new, cleaned copies. The originals are not changed." : {
-
-    },
-    "Tap the notification, or open Penknife, to finish. The cleaned copies appear in the Jobs tab, where you can save them to Photos." : {
-
-    },
-    "Up to %lld images. Live Photos are cleaned as still photos. Everything happens on this device." : {
 
     }
   },

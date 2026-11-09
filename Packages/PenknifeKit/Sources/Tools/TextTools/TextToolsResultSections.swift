@@ -86,10 +86,6 @@ struct TextToolsResultSections: View {
                 }
             } header: {
                 Text(algorithm.title)
-            } footer: {
-                if algorithm.isCryptographicallyBroken {
-                    Text("MD5 and SHA-1 are not secure for passwords or signatures. Use them only for checksums.", bundle: .module)
-                }
             }
 
         case .failure(let message):
@@ -122,6 +118,7 @@ private struct JWTSections: View {
         }
 
         Section {
+            LabeledContent(LocalizedStringResource("Signature", bundle: .module), value: String(localized: "Not Verified", bundle: .module))
             LabeledContent(LocalizedStringResource("Algorithm", bundle: .module), value: token.algorithm ?? String(localized: "Not specified", bundle: .module))
             if let issuedAt = token.issuedAt {
                 LabeledContent(LocalizedStringResource("Issued", bundle: .module)) { Text(issuedAt, format: .dateTime) }
@@ -145,8 +142,6 @@ private struct JWTSections: View {
             }
         } header: {
             Text("Claims", bundle: .module)
-        } footer: {
-            Text("Signature not verified.", bundle: .module)
         }
     }
 }

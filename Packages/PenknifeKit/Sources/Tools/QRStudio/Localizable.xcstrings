@@ -1,9 +1,6 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "Allow camera access for Penknife in Settings to scan with the camera." : {
-
-    },
     "Camera Access Needed" : {
 
     },
@@ -64,9 +61,6 @@
     "Encoded Text" : {
 
     },
-    "Enter a full web link starting with http:// or https://." : {
-
-    },
     "Error Correction" : {
 
     },
@@ -77,9 +71,6 @@
 
     },
     "High (30%)" : {
-
-    },
-    "Higher error correction keeps the code readable when it is damaged, but makes it denser." : {
 
     },
     "Link" : {
@@ -121,6 +112,9 @@
     "Open link" : {
 
     },
+    "Open Settings" : {
+
+    },
     "Organization" : {
 
     },
@@ -130,16 +124,10 @@
     "Phone" : {
 
     },
-    "Photos are read on this device and never uploaded." : {
-
-    },
     "QR Code" : {
 
     },
     "QR Studio" : {
-
-    },
-    "QR Studio can make codes for links and text." : {
 
     },
     "QR code for a Wi-Fi network" : {
@@ -179,9 +167,6 @@
 
     },
     "Text or Link" : {
-
-    },
-    "This device can't scan QR codes with the camera. Choose a photo instead." : {
 
     },
     "Type" : {

@@ -24,10 +24,7 @@ struct SettingsView: View {
             Section {
                 Text("Penknife collects no data.")
                     .font(.headline)
-                Label("Photos, videos, PDFs and text you use are processed on this iPhone and never uploaded.", systemImage: "iphone")
-                Label("Settings, saved colors and jobs are stored on this iPhone, shared only with Penknife's share sheet extension.", systemImage: "internaldrive")
-                Label("There are no accounts, analytics, ads or tracking.", systemImage: "hand.raised")
-                Label("Network Tools contacts only the host you type, and only when you tap Run.", systemImage: "network")
+                Label("Network Tools contacts only the host you enter.", systemImage: "network")
             } header: {
                 Text("Privacy")
             }
@@ -36,8 +33,6 @@ struct SettingsView: View {
             Section("About") {
                 LabeledContent("Version", value: Self.bundleString("CFBundleShortVersionString"))
                 LabeledContent("Build", value: Self.bundleString("CFBundleVersion"))
-                Text("Penknife is free, with no in-app purchases.")
-                    .foregroundStyle(.secondary)
             }
 
             // Credits for third-party content bundled with Penknife.

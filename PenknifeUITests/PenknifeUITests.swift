@@ -532,8 +532,14 @@ final class PenknifeUITests: XCTestCase {
         let row = app.staticTexts["Text Tools"].firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         row.tap()
-        // The result column shows its hint before anything is typed.
-        XCTAssertTrue(app.staticTexts["The result appears here as you type."].waitForExistence(timeout: 5))
+        // Typed text shows its statistics in a column beside the input.
+        let input = app.textViews.firstMatch
+        XCTAssertTrue(input.waitForExistence(timeout: 5))
+        input.tap()
+        input.typeText("one two three")
+        let words = app.staticTexts["Words"].firstMatch
+        XCTAssertTrue(words.waitForExistence(timeout: 5))
+        XCTAssertGreaterThanOrEqual(words.frame.minX, input.frame.maxX, "The result should be beside the input")
     }
 
     // MARK: - State across a width change

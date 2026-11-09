@@ -75,8 +75,6 @@ struct PDFToolsHome: View {
                         PDFOperationLabel(operation: operation)
                     }
                 }
-            } footer: {
-                Text("PDFs stay on this iPhone. Originals are never changed; every result is a new file.", bundle: .module)
             }
         }
         .navigationTitle(Text(PDFToolsEngine.descriptor.title))
@@ -114,18 +112,13 @@ struct PDFOperationDestination: View {
     }
 }
 
-/// An operation's name, icon and summary.
+/// An operation's name and icon.
 struct PDFOperationLabel: View {
     let operation: PDFOperation
 
     var body: some View {
         Label {
-            VStack(alignment: .leading) {
-                Text(title)
-                Text(summary)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
+            Text(title)
         } icon: {
             // Tinted, as in a navigation link.
             Image(systemName: icon)
@@ -140,16 +133,6 @@ struct PDFOperationLabel: View {
         case .imagesToPDF: LocalizedStringResource("Images to PDF", bundle: .module)
         case .toImages: LocalizedStringResource("PDF to Images", bundle: .module)
         case .compress: LocalizedStringResource("Compress PDF", bundle: .module)
-        }
-    }
-
-    private var summary: LocalizedStringResource {
-        switch operation {
-        case .merge: LocalizedStringResource("Combine PDFs into one, in the order you choose.", bundle: .module)
-        case .editPages: LocalizedStringResource("Extract, delete, reorder and turn pages.", bundle: .module)
-        case .imagesToPDF: LocalizedStringResource("Make a PDF with one image per page.", bundle: .module)
-        case .toImages: LocalizedStringResource("Save each page as a PNG or JPEG.", bundle: .module)
-        case .compress: LocalizedStringResource("Make PDFs with large images smaller.", bundle: .module)
         }
     }
 
@@ -199,7 +182,7 @@ public struct PDFToolsShareView: View {
             if operations == [.imagesToPDF] {
                 ImagesToPDFScreen(model: model, isShareSheet: true)
             } else if operations.isEmpty {
-                ContentUnavailableView(LocalizedStringResource("Nothing to Use", bundle: .module), systemImage: "doc", description: Text("PDF Tools works with PDFs and images.", bundle: .module))
+                ContentUnavailableView(LocalizedStringResource("Nothing to Use", bundle: .module), systemImage: "doc")
             } else {
                 Form {
                     PDFItemsSection(model: model, title: LocalizedStringResource("Shared Files", bundle: .module), allowsReorder: false)

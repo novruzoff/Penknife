@@ -197,25 +197,24 @@ func effectiveOptionsInTheExtension(size: ImagePixelSize, resize: ImageToolsOpti
     let catalog = try ModuleCatalog.english("Sources/Tools/ImageTools/Localizable.xcstrings")
 
     let single = try #require(sampleLimit([photo48MP]).fallbackNotice(for: ImageToolsOptions()))
-    #expect(single == (try ModuleCatalog.format(catalog, "Using %@ × %@ px here so it fits in the share sheet's memory. Full size is available in the app.", "4032", "3024")))
-    #expect(single == "Using 4032 × 3024 px here so it fits in the share sheet's memory. Full size is available in the app.")
+    #expect(single == (try ModuleCatalog.format(catalog, "Reduced to %@ × %@ px; full size in app.", "4032", "3024")))
+    #expect(single == "Reduced to 4032 × 3024 px; full size in app.")
 
     // A 12 MP photo is not reduced, so only one image is named.
     let oneOfTwo = try #require(sampleLimit([photo12MP, photo24MP]).fallbackNotice(for: ImageToolsOptions()))
     #expect(oneOfTwo.contains("2856 × 2142 px"))
 
     let halves = try #require(sampleLimit([photo24MP, photo48MP]).fallbackNotice(for: ImageToolsOptions()))
-    #expect(halves == (try ModuleCatalog.format(catalog, "Large images use half their width and height here so they fit in the share sheet's memory. Full size is available in the app.")))
+    #expect(halves == (try ModuleCatalog.format(catalog, "Large images reduced here; full size in app.")))
 
+    // Halved or reduced further, several images share one notice.
     let mixed = try #require(sampleLimit([photo48MP, ImagePixelSize(width: 12000, height: 9000)]).fallbackNotice(for: ImageToolsOptions()))
-    #expect(mixed == (try ModuleCatalog.format(catalog, "Large images use half their width and height or less here so they fit in the share sheet's memory. Full size is available in the app.")))
+    #expect(mixed == halves)
 
     #expect(sampleLimit([photo48MP]).fallbackNotice(for: ImageToolsOptions(resize: .percent(50))) == nil)
-    let appOnly = sampleLimit([photo48MP]).appOnlyNotice
-    #expect(appOnly == (try ModuleCatalog.format(catalog, "Sizes marked App Only don't fit in the share sheet's memory for these images. Full size is available in the app.")))
 
     // No notice names a megapixel limit.
-    for notice in [single, oneOfTwo, halves, mixed, appOnly] {
+    for notice in [single, oneOfTwo, halves, mixed] {
         #expect(!notice.contains("MP"))
     }
 }

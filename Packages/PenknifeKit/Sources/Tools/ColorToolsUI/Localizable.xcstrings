@@ -37,9 +37,6 @@
     "Color Not Recognized" : {
 
     },
-    "Color Picker can use one shared image." : {
-
-    },
     "Colors" : {
 
     },
@@ -79,13 +76,10 @@
     "Fail" : {
 
     },
-    "For a Display P3 color outside sRGB, HEX, RGB, HSL and HSB show the nearest sRGB color; OKLCH and Display P3 show the exact color." : {
-
-    },
-    "For example #FF8800, #F80, rgb(255, 136, 0) or hsl(32, 100%, 50%)." : {
-
-    },
     "HEX, RGB or HSL" : {
+
+    },
+    "Holds %lld colors; the oldest is removed." : {
 
     },
     "HSB" : {
@@ -145,12 +139,6 @@
     "Remove Photo" : {
 
     },
-    "Saved colors appear here." : {
-
-    },
-    "Saved. The palette is in Color Picker in the Penknife app." : {
-
-    },
     "Swap Colors" : {
 
     },
@@ -158,12 +146,6 @@
 
     },
     "Swipe up or down to move the picked point left or right." : {
-
-    },
-    "Tap the photo to pick a color, or touch and hold, then drag, to use the magnifier." : {
-
-    },
-    "Tap the photo to pick a color, or touch and hold, then drag, to use the magnifier. The photo stays on this iPhone." : {
 
     },
     "Text" : {
@@ -182,23 +164,7 @@
     "The photo couldn't be loaded. Try again, or choose it from Files." : {
 
     },
-    "This photo is large, so colors are read from a copy at %@ × %@ px, where each pixel blends several original ones." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "This photo is large, so colors are read from a copy at %1$@ × %2$@ px, where each pixel blends several original ones."
-          }
-        }
-      }
-    },
-    "This photo uses %@, so its colors were converted to Display P3." : {
-
-    },
     "UIKit" : {
-
-    },
-    "Up to %lld colors, kept on this iPhone." : {
 
     },
     "Use %@%@" : {

@@ -72,19 +72,17 @@ struct NetworkToolsHome: View {
                 // Rows set the session's open check, so a rebuilt stack can
                 // show the same check again.
                 SessionNavigationRow { shown = .https } label: {
-                    toolLabel(LocalizedStringResource("HTTPS Inspector", bundle: .module), LocalizedStringResource("Status, redirects, headers, timing and certificates.", bundle: .module), "lock.shield")
+                    toolLabel(LocalizedStringResource("HTTPS Inspector", bundle: .module), "lock.shield")
                 }
                 SessionNavigationRow { shown = .dns } label: {
-                    toolLabel(LocalizedStringResource("DNS Lookup", bundle: .module), LocalizedStringResource("A, AAAA, CNAME, MX, TXT and NS records.", bundle: .module), "list.bullet.rectangle")
+                    toolLabel(LocalizedStringResource("DNS Lookup", bundle: .module), "list.bullet.rectangle")
                 }
                 SessionNavigationRow { shown = .tcp } label: {
-                    toolLabel(LocalizedStringResource("TCP Latency", bundle: .module), LocalizedStringResource("How long connecting to a port takes.", bundle: .module), "stopwatch")
+                    toolLabel(LocalizedStringResource("TCP Latency", bundle: .module), "stopwatch")
                 }
                 SessionNavigationRow { shown = .status } label: {
-                    toolLabel(LocalizedStringResource("Network Status", bundle: .module), LocalizedStringResource("How this iPhone is connected right now.", bundle: .module), "antenna.radiowaves.left.and.right")
+                    toolLabel(LocalizedStringResource("Network Status", bundle: .module), "antenna.radiowaves.left.and.right")
                 }
-            } footer: {
-                Text("Nothing is sent until you tap Run, and only to the host you enter. Penknife never contacts devices on your local network.", bundle: .module)
             }
         }
         .navigationTitle(Text(NetworkToolsEngine.descriptor.title))
@@ -108,14 +106,9 @@ struct NetworkToolsHome: View {
         }
     }
 
-    private func toolLabel(_ title: LocalizedStringResource, _ summary: LocalizedStringResource, _ icon: String) -> some View {
+    private func toolLabel(_ title: LocalizedStringResource, _ icon: String) -> some View {
         Label {
-            VStack(alignment: .leading) {
-                Text(title)
-                Text(summary)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
+            Text(title)
         } icon: {
             // Tinted, as in a navigation link.
             Image(systemName: icon)
@@ -587,7 +580,7 @@ public struct NetworkToolsShareView: View {
             case .text:
                 DNSLookupScreen(draft: dns, isShareSheet: true)
             default:
-                ContentUnavailableView(LocalizedStringResource("Nothing to Check", bundle: .module), systemImage: "network", description: Text("Network Tools works with a link or a host name.", bundle: .module))
+                ContentUnavailableView(LocalizedStringResource("Nothing to Check", bundle: .module), systemImage: "network")
             }
         }
         .navigationBarTitleDisplayMode(.inline)

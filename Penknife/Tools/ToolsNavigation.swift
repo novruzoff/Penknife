@@ -96,11 +96,7 @@ struct AdaptiveToolsTab<Sidebar: View>: View {
                         if let selection = navigation.selection {
                             ToolScreenFactory.screen(for: selection)
                         } else {
-                            ContentUnavailableView(
-                                "Choose a Tool",
-                                systemImage: "wrench.and.screwdriver",
-                                description: Text("Pick a tool from the list.")
-                            )
+                            ContentUnavailableView("Choose a Tool", systemImage: "wrench.and.screwdriver")
                         }
                     }
                     .id(navigation.selection)

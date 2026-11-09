@@ -137,16 +137,8 @@ public struct ShareSheetSizeLimit: Sendable, Equatable {
             let scale = Double(output.targetLongEdge(for: first)) / Double(first.longEdge)
             let width = String(Int((Double(first.width) * scale).rounded()))
             let height = String(Int((Double(first.height) * scale).rounded()))
-            return String(localized: "Using \(width) × \(height) px here so it fits in the share sheet's memory. Full size is available in the app.", bundle: .module)
+            return String(localized: "Reduced to \(width) × \(height) px; full size in app.", bundle: .module)
         }
-        if reduced.allSatisfy({ fallbackDivisor(for: $0) == 2 }) {
-            return String(localized: "Large images use half their width and height here so they fit in the share sheet's memory. Full size is available in the app.", bundle: .module)
-        }
-        return String(localized: "Large images use half their width and height or less here so they fit in the share sheet's memory. Full size is available in the app.", bundle: .module)
-    }
-
-    /// Explains the sizes marked "App Only".
-    public var appOnlyNotice: String {
-        String(localized: "Sizes marked App Only don't fit in the share sheet's memory for these images. Full size is available in the app.", bundle: .module)
+        return String(localized: "Large images reduced here; full size in app.", bundle: .module)
     }
 }

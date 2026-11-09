@@ -17,9 +17,6 @@
     "443" : {
 
     },
-    "A, AAAA, CNAME, MX, TXT and NS records." : {
-
-    },
     "Address" : {
 
     },
@@ -74,12 +71,6 @@
     "Headers" : {
 
     },
-    "How long connecting to a port takes." : {
-
-    },
-    "How this iPhone is connected right now." : {
-
-    },
     "IPv4" : {
 
     },
@@ -107,9 +98,6 @@
     "Network Status" : {
 
     },
-    "Network Tools works with a link or a host name." : {
-
-    },
     "No" : {
 
     },
@@ -117,9 +105,6 @@
 
     },
     "None" : {
-
-    },
-    "Nothing is sent until you tap Run, and only to the host you enter. Penknife never contacts devices on your local network." : {
 
     },
     "Nothing to Check" : {
@@ -162,9 +147,6 @@
 
     },
     "Status" : {
-
-    },
-    "Status, redirects, headers, timing and certificates." : {
 
     },
     "Stopped because the screen size changed. Start the check again to see its result." : {

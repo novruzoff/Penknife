@@ -45,8 +45,6 @@ struct JobHandoffView: View {
                             .truncationMode(.middle)
                     }
                 }
-            } footer: {
-                Text("This is too much work for the share sheet. Penknife copies the files and finishes the job in the app, where the result appears in the Jobs tab.")
             }
 
             Section {
@@ -58,12 +56,8 @@ struct JobHandoffView: View {
                         .frame(maxWidth: .infinity)
                 case .handedOff(.notificationPosted):
                     Label("Ready to finish in Penknife", systemImage: "checkmark.circle")
-                    Text("Tap the notification, or open Penknife, to finish. The job waits in the Jobs tab.")
-                        .foregroundStyle(.secondary)
                 case .handedOff(.openAppToFinish):
                     Label("Open Penknife to finish", systemImage: "arrow.up.forward.app")
-                    Text("Notifications are off for Penknife, so open the app yourself. The job waits in the Jobs tab.")
-                        .foregroundStyle(.secondary)
                 case .failed(let message):
                     Label(message, systemImage: "exclamationmark.triangle")
                     Button("Try Again", systemImage: "arrow.clockwise") {

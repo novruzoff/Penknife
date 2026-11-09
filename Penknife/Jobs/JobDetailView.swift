@@ -27,11 +27,7 @@ struct JobDetailView: View {
             if let job = model.job(jobID) {
                 content(for: job)
             } else {
-                ContentUnavailableView(
-                    "Job Not Found",
-                    systemImage: "tray",
-                    description: Text("It may have been deleted, or it is more than 7 days old.")
-                )
+                ContentUnavailableView("Job Not Found", systemImage: "tray")
             }
         }
         .navigationTitle("Job")

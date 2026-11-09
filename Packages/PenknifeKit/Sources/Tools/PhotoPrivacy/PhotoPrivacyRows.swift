@@ -29,27 +29,12 @@ struct PhotoPrivacyItemRow: View {
                     Text(foundText(summary))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
-
-                    // "Location" appears in the lines above and below.
-                    if summary.hasLocation {
-                        Text("Location means GPS position and place names, such as city and country.", bundle: .module)
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                    }
                 }
 
                 // What the cleaned copy no longer contains.
                 if let result = item.result {
                     Label(removedText(result), systemImage: "checkmark.circle")
                         .font(.subheadline)
-
-                    // How the copy was made: unchanged pixels, or decoded
-                    // and encoded again.
-                    Text(result.wasReencoded
-                        ? LocalizedStringResource("Re-encoded at maximum quality, because the details could not be removed from this file without decoding the image.", bundle: .module)
-                        : LocalizedStringResource("Copied without re-encoding; the image itself is unchanged.", bundle: .module))
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
 
                     // Depth, mattes and HDR gain maps the original had:
                     // which ones the copy still has and which were lost.
@@ -133,13 +118,14 @@ extension StripMode {
         }
     }
 
-    /// What the mode removes, for the app and share-sheet screens.
-    var summary: LocalizedStringResource {
+    /// What the mode removes beyond its name, for the app and share-sheet
+    /// screens; `nil` when the name says it all.
+    var summary: LocalizedStringResource? {
         switch self {
         case .allMetadata:
-            LocalizedStringResource("Removes location (GPS position and place names), camera, lens, date, software and other details. Orientation and colors are kept.", bundle: .module)
+            LocalizedStringResource("Removes location, camera details and date taken.", bundle: .module)
         case .locationOnly:
-            LocalizedStringResource("Removes GPS position and place names, such as city and country. Camera and date details are kept.", bundle: .module)
+            nil
         }
     }
 }

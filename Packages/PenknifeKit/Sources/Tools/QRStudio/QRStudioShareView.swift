@@ -79,8 +79,7 @@ public struct QRStudioShareView: View {
             } else {
                 ContentUnavailableView(
                     LocalizedStringResource("Can't Make a QR Code", bundle: .module),
-                    systemImage: "qrcode",
-                    description: Text("QR Studio can make codes for links and text.", bundle: .module)
+                    systemImage: "qrcode"
                 )
             }
         }

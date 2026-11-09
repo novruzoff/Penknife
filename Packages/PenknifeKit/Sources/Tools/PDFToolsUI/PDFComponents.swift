@@ -52,8 +52,6 @@ struct PDFItemsSection<AddRows: View>: View {
                     wrongPassword = !(await model.unlock(item, password: attempt))
                 }
             }
-        } message: {
-            Text("\"\(unlocking?.name ?? "")\" is password-protected. The password is only used while this screen is open and is never saved.", bundle: .module)
         }
         .alert(LocalizedStringResource("Wrong Password", bundle: .module), isPresented: $wrongPassword) {
             Button(LocalizedStringResource("OK", bundle: .module), role: .cancel) {}
@@ -179,12 +177,6 @@ struct PDFResultsSection: View {
             systemImage: output.result == nil ? "photo" : "doc.richtext"
         ) {
             if let result = output.result {
-                if result.flags.contains(.notSmaller) {
-                    note(LocalizedStringResource("This PDF was already compact: the new copy isn't smaller, so keep the original.", bundle: .module), systemImage: "info.circle")
-                }
-                if result.flags.contains(.rasterized) {
-                    note(LocalizedStringResource("Pages were flattened to images: text can't be selected or searched.", bundle: .module), systemImage: "info.circle")
-                }
                 if result.flags.contains(.passwordRemoved) {
                     note(LocalizedStringResource("The new file is not password-protected.", bundle: .module), systemImage: "lock.open")
                 }

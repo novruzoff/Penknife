@@ -14,12 +14,6 @@
     "Capitalize Words" : {
 
     },
-    "Copied passphrases stay on this iPhone, are not shared through Universal Clipboard, and are removed from the clipboard after %@." : {
-
-    },
-    "Copied passwords stay on this iPhone, are not shared through Universal Clipboard, and are removed from the clipboard after %@." : {
-
-    },
     "Copy password" : {
 
     },
@@ -89,10 +83,10 @@
     "Regenerate" : {
 
     },
-    "Require Each Selected Set" : {
+    "Removed from the clipboard after %@." : {
 
     },
-    "Select at least one character set to generate a password." : {
+    "Require Each Selected Set" : {
 
     },
     "Separator" : {

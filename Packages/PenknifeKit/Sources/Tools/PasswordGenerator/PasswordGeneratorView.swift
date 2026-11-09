@@ -94,24 +94,17 @@ public struct PasswordGeneratorView: View {
             } footer: {
                 // Describes CopyButton(sensitiveText:), which copies with
                 // Pasteboard.copySensitive and its default expiry.
-                Text(Self.copyFooter(for: mode))
+                Text(Self.copyFooter())
             }
 
         case .failure(let error):
             Section {
-                if (error as? PasswordGeneratorError) == .noCharacterSetSelected {
-                    // Not a failure: the options simply leave nothing to
-                    // generate from.
-                    Label(LocalizedStringResource("Select at least one character set to generate a password.", bundle: .module), systemImage: "character.textbox")
-                        .foregroundStyle(.secondary)
-                } else {
-                    Label {
-                        Text(verbatim: error.localizedDescription)
-                    } icon: {
-                        Image(systemName: "exclamationmark.triangle")
-                    }
-                    .foregroundStyle(.red)
+                Label {
+                    Text(verbatim: error.localizedDescription)
+                } icon: {
+                    Image(systemName: "exclamationmark.triangle")
                 }
+                .foregroundStyle(.red)
             }
 
         case nil:
@@ -119,22 +112,16 @@ public struct PasswordGeneratorView: View {
         }
     }
 
-    /// What happens to a copied value, with the expiry read from
+    /// When a copied value leaves the clipboard, with the expiry read from
     /// ``Pasteboard/sensitiveCopyExpiry`` and formatted for `locale`,
     /// e.g. "1 minute", so the text cannot drift from the real value.
     nonisolated static func copyFooter(
-        for mode: Mode,
         expiry: TimeInterval = Pasteboard.sensitiveCopyExpiry,
         locale: Locale = .current
     ) -> String {
         let duration = Duration.seconds(expiry)
             .formatted(.units(allowed: [.hours, .minutes, .seconds], width: .wide).locale(locale))
-        switch mode {
-        case .password:
-            return String(localized: "Copied passwords stay on this iPhone, are not shared through Universal Clipboard, and are removed from the clipboard after \(duration).", bundle: .module, locale: locale)
-        case .passphrase:
-            return String(localized: "Copied passphrases stay on this iPhone, are not shared through Universal Clipboard, and are removed from the clipboard after \(duration).", bundle: .module, locale: locale)
-        }
+        return String(localized: "Removed from the clipboard after \(duration).", bundle: .module, locale: locale)
     }
 
     /// The strength label and entropy, e.g. "Strong, 96 bits".
@@ -166,10 +153,22 @@ public struct PasswordGeneratorView: View {
             .accessibilityLabel(LocalizedStringResource("Length", bundle: .module))
             .accessibilityValue(Text(options.wrappedValue.length, format: .number))
 
+            // The last character set that is on can't be turned off, so
+            // there is always something to generate from.
+            let setsOn = [
+                options.wrappedValue.includeUppercase,
+                options.wrappedValue.includeLowercase,
+                options.wrappedValue.includeDigits,
+                options.wrappedValue.includeSymbols,
+            ].filter { $0 }.count
             Toggle(LocalizedStringResource("Uppercase (A-Z)", bundle: .module), isOn: options.includeUppercase)
+                .disabled(setsOn == 1 && options.wrappedValue.includeUppercase)
             Toggle(LocalizedStringResource("Lowercase (a-z)", bundle: .module), isOn: options.includeLowercase)
+                .disabled(setsOn == 1 && options.wrappedValue.includeLowercase)
             Toggle(LocalizedStringResource("Digits (0-9)", bundle: .module), isOn: options.includeDigits)
+                .disabled(setsOn == 1 && options.wrappedValue.includeDigits)
             Toggle(LocalizedStringResource("Symbols (!#$%)", bundle: .module), isOn: options.includeSymbols)
+                .disabled(setsOn == 1 && options.wrappedValue.includeSymbols)
             Toggle(LocalizedStringResource("Exclude Ambiguous (I l 1 O 0)", bundle: .module), isOn: options.excludeAmbiguous)
             Toggle(LocalizedStringResource("Require Each Selected Set", bundle: .module), isOn: options.requireEachSelectedSet)
         }
