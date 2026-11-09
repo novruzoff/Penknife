@@ -59,16 +59,37 @@ func aFileWithoutANameGetsAFallback(path: String, name: String) {
     }
 }
 
-@Test func aTargetAtOrAboveTheImageSizeMeansNoCompression() async throws {
+// A target is a ceiling: the copy is never larger than it unless even the
+// lowest quality is. Full quality is used when it fits.
+
+@Test func aTargetEqualToTheSourceSizeIsNeverExceeded() async throws {
+    try await withTemporaryDirectory { directory in
+        let source = try ImageFixture.write(.jpeg, named: "Photo", width: 800, height: 600, in: directory)
+        let size = try #require(try source.resourceValues(forKeys: [.fileSizeKey]).fileSize)
+        var names = Set<String>()
+        // The case that went wrong: a full-quality copy is larger than the
+        // source, as the 17 kB → 36 kB copy was.
+        let fullDirectory = directory.appending(path: "Full", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: fullDirectory, withIntermediateDirectories: true)
+        let full = try ImageProcessor.process(source, options: ImageToolsOptions(format: .jpeg, compression: .quality(1)), outputDirectory: fullDirectory, usedNames: &names)
+        try #require(full.byteSize > size, "The fixture doesn't grow at full quality, so this test proves nothing")
+
+        let result = try ImageProcessor.process(source, options: ImageToolsOptions(format: .jpeg, compression: .targetSize(bytes: size)), outputDirectory: directory, usedNames: &names)
+        #expect(result.byteSize <= size, "\(result.byteSize) bytes for a \(size)-byte target")
+        #expect(!result.flags.contains(.targetSizeNotReached))
+    }
+}
+
+@Test func fullQualityIsUsedWhenItFits() async throws {
     try await withTemporaryDirectory { directory in
         let source = try ImageFixture.write(.jpeg, named: "Photo", width: 300, height: 200, in: directory)
-        let size = try #require(try source.resourceValues(forKeys: [.fileSizeKey]).fileSize)
-        for target in [size, size * 3, Int.max] {
+        for target in [Int.max, 50_000_000] {
             var names = Set<String>()
             let output = directory.appending(path: "Out-\(target)", directoryHint: .isDirectory)
             try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
             let result = try ImageProcessor.process(source, options: ImageToolsOptions(format: .jpeg, compression: .targetSize(bytes: target)), outputDirectory: output, usedNames: &names)
-            #expect(result.quality == 1, "Full quality for a target of \(target)")
+            #expect(result.quality == 1)
+            #expect(result.byteSize <= target)
             #expect(!result.flags.contains(.targetSizeNotReached))
         }
     }
@@ -81,6 +102,17 @@ func aFileWithoutANameGetsAFallback(path: String, name: String) {
         var names = Set<String>()
         let result = try ImageProcessor.process(source, options: ImageToolsOptions(format: .jpeg, compression: .targetSize(bytes: size / 2)), outputDirectory: directory, usedNames: &names)
         #expect((result.quality ?? 1) < 1)
+        #expect(result.byteSize <= size / 2 || result.flags.contains(.targetSizeNotReached))
+    }
+}
+
+@Test func onlyAnUnreachableTargetIsOverTarget() async throws {
+    try await withTemporaryDirectory { directory in
+        let source = try ImageFixture.write(.jpeg, named: "Photo", width: 800, height: 600, in: directory)
+        var names = Set<String>()
+        let result = try ImageProcessor.process(source, options: ImageToolsOptions(format: .jpeg, compression: .targetSize(bytes: 100)), outputDirectory: directory, usedNames: &names)
+        #expect(result.flags.contains(.targetSizeNotReached))
+        #expect(result.quality == ImageProcessor.lowestTargetQuality)
     }
 }
 

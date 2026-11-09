@@ -200,15 +200,6 @@ public enum ImageProcessor {
                 throw ImageToolsError.couldNotWrite(name: name)
             }
             encoded = (url, lossy ? quality : nil)
-        case .targetSize(let bytes) where bytes >= fileSize(file):
-            // A target at or above the image's own size asks for no
-            // compression: full quality, and the target counts as met.
-            let url = staging.appending(path: "encoded")
-            try Task.checkCancellation()
-            guard encode(image, to: url, type: outputType, properties: imageProperties, quality: lossy ? 1 : nil) else {
-                throw ImageToolsError.couldNotWrite(name: name)
-            }
-            encoded = (url, lossy ? 1 : nil)
         case .targetSize(let bytes):
             if lossy {
                 guard let found = try searchQuality(image, type: outputType, properties: imageProperties, targetBytes: bytes, in: staging) else {
@@ -438,14 +429,18 @@ public enum ImageProcessor {
         }
     }
 
-    /// Finds the highest quality whose file is at most `targetBytes`.
+    /// Finds the highest quality whose file is at most `targetBytes`; the
+    /// file is never larger than the target unless even the lowest quality
+    /// is.
     ///
-    /// The first encode uses ``lowestTargetQuality``: if even that is too
+    /// Full quality is tried first: when it fits, as it usually does for a
+    /// target at or above the source's size, it is the result. Otherwise
+    /// the next encode uses ``lowestTargetQuality``: if even that is too
     /// large, the target cannot be reached and that smallest file is the
     /// closest result. Otherwise the remaining encodes bisect between it
-    /// and 1, keeping the best file that fits. At most
-    /// ``maxTargetEncodes`` encodes in total; each attempt is a file, so
-    /// no encoded data is held in memory.
+    /// and 1, keeping the best file that fits. At most one full-quality
+    /// encode plus ``maxTargetEncodes``; each attempt is a file, so no
+    /// encoded data is held in memory.
     ///
     /// - Throws: `CancellationError` before an attempt when the current
     ///   task is cancelled.
@@ -456,6 +451,12 @@ public enum ImageProcessor {
         targetBytes: Int,
         in staging: URL
     ) throws -> (url: URL, quality: Double, reached: Bool)? {
+        let fullURL = staging.appending(path: "attempt-full")
+        try Task.checkCancellation()
+        if encode(image, to: fullURL, type: type, properties: properties, quality: 1), fileSize(fullURL) <= targetBytes {
+            return (fullURL, 1, true)
+        }
+
         let lowestURL = staging.appending(path: "attempt-0")
         try Task.checkCancellation()
         guard encode(image, to: lowestURL, type: type, properties: properties, quality: lowestTargetQuality) else {
