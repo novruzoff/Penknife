@@ -44,7 +44,7 @@ final class PreReleaseUITests: XCTestCase {
         let saveToFiles = app.buttons["Save to Files"].firstMatch
         XCTAssertTrue(saveToFiles.waitForExistence(timeout: 10))
 
-        let compression = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Compression'")).firstMatch
+        let compression = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Compress By'")).firstMatch
         for _ in 0..<4 where !(compression.exists && compression.isHittable) { app.swipeUp() }
         // Quality, then Target Size: a fresh target, the largest image's
         // size, shows as an empty field.

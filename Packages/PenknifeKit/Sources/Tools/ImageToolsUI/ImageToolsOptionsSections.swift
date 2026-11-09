@@ -185,7 +185,8 @@ struct ImageToolsOptionsSections: View {
 
     private var compressionSection: some View {
         Section {
-            Picker(LocalizedStringResource("Compression", bundle: .module), selection: compressionKind) {
+            // The section header says "Compression"; the row says how.
+            Picker(LocalizedStringResource("Compress By", bundle: .module), selection: compressionKind) {
                 ForEach(CompressionKind.allCases, id: \.self) { kind in
                     Text(kind.title).tag(kind)
                         .selectionDisabled(kind == .targetSize && targetSizeLimit == nil)
