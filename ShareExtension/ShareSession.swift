@@ -60,7 +60,7 @@ final class ShareSession {
         )
 
         guard let registry else {
-            state = .failed(message: String(localized: "Penknife's tools could not be loaded."))
+            state = .failed(message: String(localized: "Penknife’s tools could not be loaded."))
             ShareLog.state(state, reason: "no tool registry")
             return
         }
