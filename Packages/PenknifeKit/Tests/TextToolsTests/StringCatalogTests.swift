@@ -8,4 +8,6 @@ import Testing
     #expect(catalog["%lld min"] != nil)
     // The hash picker marks the insecure algorithms.
     #expect(catalog["MD5 (Not Secure)"] != nil)
+    // The empty result column on regular width.
+    #expect(catalog["No Result"] != nil)
 }

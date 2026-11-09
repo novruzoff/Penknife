@@ -1,6 +1,7 @@
 import Observation
 import PenknifeUI
 import SwiftUI
+import UIKit
 import PenknifeCore
 
 /// The operation last chosen on either Text Tools screen. It lasts for the
@@ -94,8 +95,15 @@ struct TextToolsScreen: View {
                         inputSections
                     }
                 } secondary: {
-                    Form {
-                        resultSections
+                    if hasResult {
+                        Form {
+                            resultSections
+                        }
+                    } else {
+                        // An empty column says so, with no hint text.
+                        ContentUnavailableView(LocalizedStringResource("No Result", bundle: .module), systemImage: "doc.plaintext")
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .background(Color(uiColor: .systemGroupedBackground))
                     }
                 }
                 .arrangementViewStyle(.split)
@@ -139,6 +147,12 @@ struct TextToolsScreen: View {
         Section {
             TextOperationPicker(selection: $draft.operation)
         }
+    }
+
+    /// Whether there is a result to show: text has been typed and the
+    /// operation has run on it.
+    private var hasResult: Bool {
+        !draft.input.isEmpty && draft.result != nil
     }
 
     /// The result of the operation, once there is text.
