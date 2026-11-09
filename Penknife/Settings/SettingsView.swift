@@ -5,10 +5,15 @@
 
 import SwiftUI
 
-/// App settings: how Penknife works, privacy, version information and
-/// acknowledgments.
+/// App settings: the guide, privacy, support and about.
+///
+/// Every link opens in Safari through `openURL`, never in an in-app web
+/// view. Contact Support opens a mail draft, or a `mailto:` link when Mail
+/// isn't set up.
 struct SettingsView: View {
+    @Environment(\.openURL) private var openURL
     @State private var isShowingGuide = false
+    @State private var isComposingMail = false
 
     var body: some View {
         Form {
@@ -20,55 +25,83 @@ struct SettingsView: View {
                 }
             }
 
-            // States Penknife's on-device, no-collection privacy model.
-            Section {
+            Section("Privacy") {
                 Text("Penknife collects no data.")
-                    .font(.headline)
-                Label("Network Tools contacts only the host you enter.", systemImage: "network")
-            } header: {
-                Text("Privacy")
+                Link(destination: SupportInfo.privacyPolicyURL) {
+                    Label("Privacy Policy", systemImage: "hand.raised")
+                }
             }
 
-            // Version and build numbers from the app's Info.plist.
-            Section("About") {
-                LabeledContent("Version", value: Self.bundleString("CFBundleShortVersionString"))
-                LabeledContent("Build", value: Self.bundleString("CFBundleVersion"))
-            }
-
-            // Credits for third-party content bundled with Penknife.
-            Section {
-                Link(destination: Self.effDiceURL) {
-                    VStack(alignment: .leading) {
-                        Text("EFF Large Wordlist")
-                        Text("Passphrase words by the Electronic Frontier Foundation, licensed under CC BY 3.0.")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
+            Section("Support") {
+                Button {
+                    if SupportMail.canCompose {
+                        isComposingMail = true
+                    } else if let url = SupportInfo.mailtoURL() {
+                        openURL(url)
                     }
+                } label: {
+                    Label("Contact Support", systemImage: "envelope")
                 }
-                VStack(alignment: .leading) {
-                    Text("Color Science")
-                    Text("OKLab by Björn Ottosson; color matrices and gamut mapping from the W3C CSS Color Module Level 4.")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                Link(destination: SupportInfo.websiteURL) {
+                    Label("Website", systemImage: "safari")
                 }
-                .accessibilityElement(children: .combine)
+            }
+
+            Section {
+                LabeledContent("Version", value: SupportInfo.versionText)
+                NavigationLink {
+                    AcknowledgmentsView()
+                } label: {
+                    Label("Acknowledgments", systemImage: "heart")
+                }
             } header: {
-                Text("Acknowledgments")
+                Text("About")
+            } footer: {
+                PenknifeIconBadge(size: 64)
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 24)
             }
         }
         .navigationTitle("Settings")
         .sheet(isPresented: $isShowingGuide) {
             HowPenknifeWorksView()
         }
+        .sheet(isPresented: $isComposingMail) {
+            SupportMail()
+                .ignoresSafeArea()
+        }
+    }
+}
+
+/// Credits for third-party content bundled with Penknife.
+struct AcknowledgmentsView: View {
+    var body: some View {
+        Form {
+            Section {
+                Link(destination: SupportInfo.effDiceURL) {
+                    credit("EFF Large Wordlist", "Passphrase words by the Electronic Frontier Foundation, licensed under CC BY 3.0.")
+                }
+            }
+            Section {
+                credit("Color Science", "OKLab by Björn Ottosson; color matrices and gamut mapping from the W3C CSS Color Module Level 4.")
+            }
+        }
+        .navigationTitle("Acknowledgments")
+        .navigationBarTitleDisplayMode(.inline)
     }
 
-    /// The EFF page describing the wordlist and its license.
-    private static let effDiceURL = URL(string: "https://www.eff.org/dice")!
-
-    /// Reads a string from the main bundle's Info.plist, or a placeholder
-    /// when the key is missing.
-    private static func bundleString(_ key: String) -> String {
-        Bundle.main.object(forInfoDictionaryKey: key) as? String ?? String(localized: "Unknown")
+    /// A credit's title and its line. The line is primary text, not
+    /// secondary: the secondary gray, or a link's tinted secondary, is
+    /// under 4.5:1 at this size.
+    private func credit(_ title: LocalizedStringKey, _ detail: LocalizedStringKey) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title)
+                .font(.headline)
+            Text(detail)
+                .font(.subheadline)
+                .foregroundStyle(Color(uiColor: .label))
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 

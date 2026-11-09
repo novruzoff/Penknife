@@ -16,6 +16,11 @@ struct HowPenknifeWorksView: View {
         NavigationStack {
             List {
                 Section {
+                    PenknifeIconBadge(size: 80)
+                        .frame(maxWidth: .infinity)
+                        .listRowBackground(Color.clear)
+                }
+                Section {
                     step("Use the Share Sheet", "square.and.arrow.up")
                     step("Keep Penknife Close", "star")
                     step("Use Shortcuts", "square.2.layers.3d")
