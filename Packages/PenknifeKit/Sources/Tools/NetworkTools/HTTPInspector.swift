@@ -192,7 +192,7 @@ public struct HTTPInspector: Sendable {
 
         var request = URLRequest(url: url)
         request.httpMethod = "GET"
-        let recorder = InspectionRecorder()
+        let recorder = InspectionRecorder(resolver: resolver)
         let response: URLResponse
         do {
             let (bytes, received) = try await session.bytes(for: request, delegate: recorder)
@@ -291,6 +291,12 @@ private final class InspectionRecorder: NSObject, URLSessionTaskDelegate, Sendab
         var waiter: CheckedContinuation<URLSessionTaskMetrics?, Never>?
     }
     private let state = Mutex(State())
+    /// Checks each redirect's host as the first request's was.
+    private let resolver: any HostResolving
+
+    init(resolver: any HostResolving) {
+        self.resolver = resolver
+    }
 
     var hops: [HTTPInspection.Hop] { state.withLock { $0.hops } }
     var certificates: [CertificateInfo] { state.withLock { $0.certificates } }
@@ -300,7 +306,24 @@ private final class InspectionRecorder: NSObject, URLSessionTaskDelegate, Sendab
     // methods crash the Swift 6.4.2 compiler while it emits their
     // Objective-C thunks.
     func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest, completionHandler: @escaping @Sendable (URLRequest?) -> Void) {
-        completionHandler(nextRequest(after: response, request: request))
+        guard let next = nextRequest(after: response, request: request) else {
+            completionHandler(nil)
+            return
+        }
+        // A redirect goes only where a typed address could: a host on the
+        // internet, never a local name or an address on the local network.
+        let resolver = self.resolver
+        let target = next.url?.host() ?? ""
+        Task {
+            do {
+                _ = try await internetAddresses(of: try HostInput(target), resolver: resolver)
+                completionHandler(next)
+            } catch {
+                let problem = (error as? NetworkToolsError) ?? .localHost(target)
+                state.withLock { $0.redirectProblem = problem }
+                completionHandler(nil)
+            }
+        }
     }
 
     private func nextRequest(after response: HTTPURLResponse, request: URLRequest) -> URLRequest? {
