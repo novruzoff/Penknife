@@ -156,6 +156,33 @@ struct ToolsNavigationTests {
         #expect(settings[ToolsSettings.lastUsedKey] == "pdfTools")
     }
 
+    // Unfolding a Duo or rotating a Pro Max to landscape: the stack showed
+    // the list (no selection), then the split view appears.
+    @Test func aSplitViewThatReplacesTheListOpensTheLastTool() throws {
+        let registry = try ToolRegistry(ToolCatalog.engines)
+        let settings = try emptySettings()
+        settings[ToolsSettings.lastUsedKey] = "qrStudio"
+        let navigation = ToolsNavigation()
+        navigation.sessions.containers.show(.stack)
+        navigation.containerShown(.stack, settings: settings, registry: registry)
+        #expect(navigation.selection == nil, "The stack keeps showing the list")
+        navigation.sessions.containers.show(.split)
+        navigation.containerShown(.split, settings: settings, registry: registry)
+        #expect(navigation.selection == "qrStudio")
+    }
+
+    @Test func aSplitViewThatReplacesAnOpenToolKeepsIt() throws {
+        let registry = try ToolRegistry(ToolCatalog.engines)
+        let settings = try emptySettings()
+        settings[ToolsSettings.lastUsedKey] = "qrStudio"
+        let navigation = ToolsNavigation()
+        navigation.sessions.containers.show(.stack)
+        navigation.path = ["pdfTools"]
+        navigation.sessions.containers.show(.split)
+        navigation.containerShown(.split, settings: settings, registry: registry)
+        #expect(navigation.selection == "pdfTools")
+    }
+
     @Test func theSidebarOrderFollowsTheCategories() throws {
         let registry = try ToolRegistry(ToolCatalog.engines)
         let order = ToolsNavigation.sidebarOrder(registry.all)

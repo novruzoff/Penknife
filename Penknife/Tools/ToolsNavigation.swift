@@ -54,7 +54,17 @@ final class ToolsNavigation {
         selection = ToolID(rawValue: rawValue)
     }
 
-    /// For the split view at launch, after ``restore(_:in:)``: when nothing
+    /// Called whenever the tab shows `container`: at launch (after
+    /// ``restore(_:in:)``) and at each width change. The split view then
+    /// opens a tool rather than an empty detail, whether it appears at
+    /// launch, on unfolding an iPhone Duo or on rotating to a regular-width
+    /// landscape; the stack keeps showing the list.
+    func containerShown(_ container: ToolContainer, settings: ObservableSettings, registry: ToolRegistry) {
+        guard container == .split else { return }
+        openLastUsed(from: settings, in: registry)
+    }
+
+    /// For the split view, after ``restore(_:in:)``: when nothing
     /// is selected, selects the last tool used (``ToolsSettings/lastUsedKey``),
     /// or the first tool in sidebar order when there is none or it no
     /// longer exists. It is a real selection, as if the row were tapped.
@@ -149,11 +159,7 @@ struct AdaptiveToolsTab<Sidebar: View>: View {
         .environment(\.toolSessions, navigation.sessions)
         .onAppear {
             navigation.restore(savedSelection, in: registry)
-            // The split view opens a tool rather than an empty detail; the
-            // stack keeps showing the list.
-            if sizeClass == .regular {
-                navigation.openLastUsed(from: settings, in: registry)
-            }
+            navigation.containerShown(sizeClass == .regular ? .split : .stack, settings: settings, registry: registry)
         }
         .onChange(of: navigation.selection) { _, newValue in
             savedSelection = newValue?.rawValue
@@ -161,8 +167,11 @@ struct AdaptiveToolsTab<Sidebar: View>: View {
         }
         // The container is swapped; sessions keep their state but may stop
         // work shown on the old screens.
-        .onChange(of: sizeClass) {
+        .onChange(of: sizeClass) { _, newValue in
             navigation.sessions.containerDidChange()
+            // A split view that replaces the stack with nothing open shows
+            // the last tool too; an open tool is kept.
+            navigation.containerShown(newValue == .regular ? .split : .stack, settings: settings, registry: registry)
         }
         .task(id: sizeClass) {
             await navigation.sessions.containers.releaseWhenSettled()
