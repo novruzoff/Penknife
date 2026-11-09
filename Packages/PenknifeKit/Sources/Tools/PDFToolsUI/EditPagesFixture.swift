@@ -4,8 +4,9 @@ import Foundation
 import UIKit
 
 /// UI-test support, compiled into Debug builds only: with ``argument``,
-/// Edit Pages in the app starts with a generated three-page PDF, so tests
-/// can select and change pages without the file picker. With
+/// the PDF operations in the app (Edit Pages, Merge, Compress, PDF to
+/// Images) start with a generated three-page PDF, so tests can work on it
+/// without the file picker. With
 /// ``shareLayoutArgument`` as well, it shows the share sheet's layout
 /// (page actions, More and Save in one bottom bar), so the bar can be
 /// measured in the app.

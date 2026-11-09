@@ -39,7 +39,10 @@ final class ButtonSystemUITests: XCTestCase {
         app.navigationBars["Edit Pages"].buttons["Cancel"].tap()
         XCTAssertTrue(app.staticTexts["Discard Changes?"].waitForExistence(timeout: 5), "No confirmation before discarding")
         // Cancel in the dialog keeps the edits and the screen.
+        // The dialog is a popover on Cancel; Cancel dismisses it. Wait for
+        // it to close before tapping Cancel again.
         app.buttons.matching(NSPredicate(format: "label == 'Cancel'")).allElementsBoundByIndex.last?.tap()
+        XCTAssertTrue(app.staticTexts["Discard Changes?"].waitForNonExistence(timeout: 5))
         XCTAssertTrue(app.navigationBars["Edit Pages"].waitForExistence(timeout: 5))
 
         app.navigationBars["Edit Pages"].buttons["Cancel"].tap()

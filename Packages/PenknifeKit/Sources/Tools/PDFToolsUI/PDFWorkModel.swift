@@ -61,6 +61,9 @@ final class PDFWorkModel {
     private(set) var outputOperation: PDFOperation?
     /// Items that failed in the last run, by name, with the reason.
     private(set) var failures: [String: String] = [:]
+    /// What the last Save to Files did, for the Result section; cleared
+    /// with the outputs.
+    var exportMessage: String?
     private(set) var isWorking = false
     private(set) var progress: Double = 0
     /// A problem that is not about one file.
@@ -192,6 +195,7 @@ final class PDFWorkModel {
         outputs = []
         outputOperation = nil
         failures = [:]
+        exportMessage = nil
     }
 
     /// Stops a run in progress; whatever it wrote is deleted.

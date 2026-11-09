@@ -129,6 +129,20 @@ struct PDFOperationDestination: View {
     let isShareSheet: Bool
 
     var body: some View {
+        screen
+            #if DEBUG
+            // UI tests: the PDF operations start with a generated PDF
+            // (Debug builds only).
+            .task {
+                if EditPagesFixture.isRequested, operation != .imagesToPDF, model.items.isEmpty, let file = try? EditPagesFixture.write() {
+                    await model.importFiles([file], removeSourceFolder: true)
+                }
+            }
+            #endif
+    }
+
+    @ViewBuilder
+    private var screen: some View {
         switch operation {
         case .merge: MergePDFsScreen(model: model, isShareSheet: isShareSheet)
         case .editPages: EditPagesScreen(model: model, isShareSheet: isShareSheet)

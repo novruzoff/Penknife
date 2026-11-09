@@ -35,9 +35,10 @@ struct MergePDFsScreen: View {
                     PDFAddButtons(model: model, contentTypes: [.pdf])
                 }
             }
-            PDFResultsSection(model: model, operation: .merge, isShareSheet: isShareSheet)
+            PDFResultsSection(model: model, operation: .merge)
         }
         .navigationTitle(LocalizedStringResource("Merge PDFs", bundle: .module))
+        .pdfResultActions(model: model, operation: .merge, isShareSheet: isShareSheet)
         .onChange(of: model.items.map(\.id)) { model.invalidateOutputs() }
         .primaryActionBar(isShareSheet: isShareSheet) {
             Button {
@@ -113,9 +114,10 @@ struct CompressPDFScreen: View {
                     }
                 }
             }
-            PDFResultsSection(model: model, operation: .compress, isShareSheet: isShareSheet)
+            PDFResultsSection(model: model, operation: .compress)
         }
         .navigationTitle(LocalizedStringResource("Compress PDF", bundle: .module))
+        .pdfResultActions(model: model, operation: .compress, isShareSheet: isShareSheet)
         .primaryActionBar(isShareSheet: isShareSheet) {
             if runsAsJob {
                 Button {
@@ -225,9 +227,10 @@ struct PDFToImagesScreen: View {
                     }
                 }
             }
-            PDFResultsSection(model: model, operation: .toImages, isShareSheet: isShareSheet)
+            PDFResultsSection(model: model, operation: .toImages)
         }
         .navigationTitle(LocalizedStringResource("PDF to Images", bundle: .module))
+        .pdfResultActions(model: model, operation: .toImages, isShareSheet: isShareSheet)
         .primaryActionBar(isShareSheet: isShareSheet) {
             Button(action: convert) {
                 Label {
@@ -306,9 +309,10 @@ struct ImagesToPDFScreen: View {
                     Text("Large", bundle: .module).tag(ImagesToPDFOptions.Margin.large)
                 }
             }
-            PDFResultsSection(model: model, operation: .imagesToPDF, isShareSheet: isShareSheet)
+            PDFResultsSection(model: model, operation: .imagesToPDF)
         }
         .navigationTitle(LocalizedStringResource("Images to PDF", bundle: .module))
+        .pdfResultActions(model: model, operation: .imagesToPDF, isShareSheet: isShareSheet)
         .primaryActionBar(isShareSheet: isShareSheet) {
             Button {
                 let images = model.imageItems.map(\.file)

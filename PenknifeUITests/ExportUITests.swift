@@ -42,7 +42,8 @@ final class ExportUITests: XCTestCase {
         app.navigationBars["Edit Pages"].buttons["Save"].tap()
 
         let saveToFiles = app.buttons["Save to Files"].firstMatch
-        XCTAssertTrue(saveToFiles.waitForExistence(timeout: 15), "No result after Save")
+        XCTAssertTrue(saveToFiles.waitForExistence(timeout: 15))
+        XCTAssertTrue(waitUntilEnabled(saveToFiles, timeout: 15), "No result after Save")
         saveToFiles.tap()
         assertExporterOpensAndCancels(app, "Edit Pages Save to Files")
 

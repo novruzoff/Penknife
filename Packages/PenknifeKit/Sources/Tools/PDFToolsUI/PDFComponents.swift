@@ -119,17 +119,11 @@ extension PDFItemsSection where AddRows == EmptyView {
 }
 
 /// What a run made: progress and Cancel while it runs, then every file
-/// with its pages and size. Share and Save to Files are toolbar icons
-/// (``SwiftUICore/View/resultToolbar(isShareSheet:items:)``).
+/// with its pages and size. Share and Save to Files are the screen's
+/// toolbar icons (``SwiftUICore/View/pdfResultActions(model:operation:isShareSheet:)``).
 struct PDFResultsSection: View {
     let model: PDFWorkModel
     let operation: PDFOperation
-    /// Puts Share and Save to Files in the share sheet's bottom bar
-    /// rather than top trailing.
-    var isShareSheet = false
-
-    @State private var isShowingExporter = false
-    @State private var exportMessage: String?
 
     var body: some View {
         let outputs = model.outputs(for: operation)
@@ -151,29 +145,11 @@ struct PDFResultsSection: View {
                     Label(LocalizedStringResource("\(name): \(model.failures[name] ?? "")", bundle: .module), systemImage: "exclamationmark.triangle")
                         .foregroundStyle(.red)
                 }
-                if let exportMessage {
+                if let exportMessage = model.exportMessage {
                     Label(exportMessage, systemImage: "folder")
                 }
             } header: {
                 Text("Result", bundle: .module)
-            }
-            .resultToolbar(isShareSheet: isShareSheet) {
-                ShareLink(items: outputs.map(\.url)) {
-                    Label(LocalizedStringResource("Share", bundle: .module), systemImage: "square.and.arrow.up")
-                }
-                Button {
-                    isShowingExporter = true
-                } label: {
-                    Label(LocalizedStringResource("Save to Files", bundle: .module), systemImage: "folder.badge.plus")
-                }
-            }
-            .saveToFiles(ExportedFile.files(outputs.map(\.url), fallbackStem: String(localized: "Penknife PDF", bundle: .module)), isPresented: $isShowingExporter) { result in
-                switch result {
-                case .success(let urls):
-                    exportMessage = urls.count == 1 ? String(localized: "Saved 1 file.", bundle: .module) : String(localized: "Saved \(urls.count) files.", bundle: .module)
-                case .failure(let error):
-                    exportMessage = String(localized: "The files could not be saved: \(error.localizedDescription)", bundle: .module)
-                }
             }
         }
     }
@@ -215,6 +191,50 @@ struct PDFResultsSection: View {
         StatusText(text, style: style)
             .font(.footnote)
             .foregroundStyle(style == .warning ? .primary : .secondary)
+    }
+}
+
+extension View {
+    /// A PDF screen's Share and Save to Files: one of each, as toolbar
+    /// icons, disabled until the operation has a result.
+    ///
+    /// Applied to the screen, not to a section: a modifier on a list
+    /// section is applied to each of its rows, which gave one Share and
+    /// one Save to Files per result row.
+    func pdfResultActions(model: PDFWorkModel, operation: PDFOperation, isShareSheet: Bool) -> some View {
+        modifier(PDFResultActions(model: model, operation: operation, isShareSheet: isShareSheet))
+    }
+}
+
+private struct PDFResultActions: ViewModifier {
+    let model: PDFWorkModel
+    let operation: PDFOperation
+    let isShareSheet: Bool
+    @State private var isShowingExporter = false
+
+    func body(content: Content) -> some View {
+        let urls = model.outputs(for: operation).map(\.url)
+        content
+            .resultToolbar(isShareSheet: isShareSheet) {
+                ShareLink(items: urls) {
+                    Label(LocalizedStringResource("Share", bundle: .module), systemImage: "square.and.arrow.up")
+                }
+                .disabled(urls.isEmpty)
+                Button {
+                    isShowingExporter = true
+                } label: {
+                    Label(LocalizedStringResource("Save to Files", bundle: .module), systemImage: "folder.badge.plus")
+                }
+                .disabled(urls.isEmpty)
+            }
+            .saveToFiles(ExportedFile.files(urls, fallbackStem: String(localized: "Penknife PDF", bundle: .module)), isPresented: $isShowingExporter) { result in
+                switch result {
+                case .success(let saved):
+                    model.exportMessage = saved.count == 1 ? String(localized: "Saved 1 file.", bundle: .module) : String(localized: "Saved \(saved.count) files.", bundle: .module)
+                case .failure(let error):
+                    model.exportMessage = String(localized: "The files could not be saved: \(error.localizedDescription)", bundle: .module)
+                }
+            }
     }
 }
 

@@ -167,9 +167,12 @@ struct EditPagesScreen: View {
             }
             // In the share sheet the bottom bar is full: Share and Save to
             // Files go top trailing.
-            PDFResultsSection(model: model, operation: .editPages, isShareSheet: false)
+            PDFResultsSection(model: model, operation: .editPages)
         }
         .navigationTitle(LocalizedStringResource("Edit Pages", bundle: .module))
+        // Top trailing even in the share sheet, where the page actions fill
+        // the bottom bar.
+        .pdfResultActions(model: model, operation: .editPages, isShareSheet: false)
         .navigationSubtitle(hasPages ? Text("^[\(editor.pages.count) page](inflect: true)", bundle: .module) : Text(verbatim: ""))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -202,14 +205,6 @@ struct EditPagesScreen: View {
             }
             Button(LocalizedStringResource("Cancel", bundle: .module), role: .cancel) {}
         }
-        #if DEBUG
-        // UI tests: start with a generated PDF (Debug builds only).
-        .task {
-            if EditPagesFixture.isRequested, model.items.isEmpty, let file = try? EditPagesFixture.write() {
-                await model.importFiles([file], removeSourceFolder: true)
-            }
-        }
-        #endif
         .task(id: item.map { "\($0.id)-\($0.isReady)-\($0.info?.pageCount ?? 0)" }) {
             guard let item, item.isReady, let info = item.info else { return }
             await editor.load(item.source, pageCount: info.pageCount)
