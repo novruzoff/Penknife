@@ -20,10 +20,19 @@
     "Address" : {
 
     },
+    "Allow location access for Penknife in Settings to see the network name." : {
+
+    },
+    "Available Interfaces" : {
+
+    },
     "Average" : {
 
     },
     "Cancel" : {
+
+    },
+    "Cellular" : {
 
     },
     "Certificate %lld" : {
@@ -65,10 +74,16 @@
     "First Byte" : {
 
     },
+    "Getting the Wi-Fi name" : {
+
+    },
     "HTTPS Inspector" : {
 
     },
     "Headers" : {
+
+    },
+    "Interface" : {
 
     },
     "IPv4" : {
@@ -77,16 +92,19 @@
     "IPv6" : {
 
     },
-    "Interfaces" : {
+    "Issuer" : {
 
     },
-    "Issuer" : {
+    "Local Addresses" : {
 
     },
     "Look Up" : {
 
     },
     "Low Data Mode" : {
+
+    },
+    "Low Power Mode" : {
 
     },
     "Maximum" : {
@@ -107,6 +125,9 @@
     "None" : {
 
     },
+    "Not connected to Wi-Fi." : {
+
+    },
     "Nothing to Check" : {
 
     },
@@ -114,6 +135,9 @@
 
     },
     "On" : {
+
+    },
+    "Open Settings" : {
 
     },
     "Other Names" : {
@@ -131,6 +155,9 @@
     "Response" : {
 
     },
+    "Router" : {
+
+    },
     "Run" : {
 
     },
@@ -141,6 +168,9 @@
 
     },
     "Share" : {
+
+    },
+    "Show Wi-Fi Name" : {
 
     },
     "Site Certificate" : {
@@ -161,6 +191,9 @@
     "TCP Latency" : {
 
     },
+    "The network name isn't available." : {
+
+    },
     "TLS Handshake" : {
 
     },
@@ -173,10 +206,22 @@
     "Total" : {
 
     },
+    "Turn on Precise Location for Penknife in Settings to see the network name." : {
+
+    },
     "Valid From" : {
 
     },
     "Valid Until" : {
+
+    },
+    "VPN" : {
+
+    },
+    "Wi-Fi" : {
+
+    },
+    "Wi-Fi Name" : {
 
     },
     "Yes" : {

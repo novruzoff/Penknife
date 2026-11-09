@@ -345,9 +345,10 @@ private func certificateDER(withSAN: Bool = true) -> [UInt8] {
 // MARK: - Status and engine
 
 @Test func networkStatusReadsPlainly() {
-    let snapshot = NetworkStatusSnapshot(status: .satisfied, interfaces: [.wifi, .cellular], supportsIPv4: true, supportsIPv6: false, supportsDNS: true, isExpensive: false, isConstrained: true)
+    let snapshot = NetworkStatusSnapshot(status: .satisfied, interfaces: [.init(name: "en0", type: .wifi), .init(name: "pdp_ip0", type: .cellular)], supportsIPv4: true, supportsIPv6: false, supportsDNS: true, isExpensive: false, isConstrained: true)
     #expect(snapshot.report.contains("Network: Connected"))
-    #expect(snapshot.report.contains("Interfaces: Wi-Fi, Cellular"))
+    #expect(snapshot.report.contains("Interface: Wi-Fi"))
+    #expect(snapshot.report.contains("Interfaces: Wi-Fi (en0), Cellular (pdp_ip0)"))
     #expect(snapshot.report.contains("IPv4: Yes, IPv6: No"))
     #expect(snapshot.report.contains("Low Data Mode: Yes"))
 }

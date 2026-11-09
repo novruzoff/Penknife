@@ -3,6 +3,7 @@ import Observation
 import PenknifeCore
 import PenknifeUI
 import SwiftUI
+import UIKit
 
 /// The in-app Network Tools screen: four checks, each run only when tapped
 /// and only against the host typed.
@@ -128,7 +129,7 @@ struct ReportActions: View {
                 ShareLink(item: report) {
                     Label(LocalizedStringResource("Share", bundle: .module), systemImage: "square.and.arrow.up")
                 }
-                .buttonStyle(.borderless)
+                .buttonStyle(.glass)
             }
         }
     }
@@ -148,7 +149,8 @@ struct RunControls<Value: Sendable>: View {
                         ProgressView()
                             .accessibilityLabel(LocalizedStringResource("Running", bundle: .module))
                         Spacer()
-                        Button(LocalizedStringResource("Cancel", bundle: .module), role: .cancel) { run.cancel() }
+                        Button(LocalizedStringResource("Cancel", bundle: .module), systemImage: "xmark", role: .cancel) { run.cancel() }
+                            .buttonStyle(.glass)
                     }
                 }
                 if let error = run.error {
@@ -175,7 +177,8 @@ struct RunButton<Value: Sendable>: View {
     }
 }
 
-/// Why the address typed can't be checked, shown once under its field.
+/// Why the address typed can't be checked, shown under its field after
+/// Run is tapped, until the address changes (``SubmitValidation``).
 struct HostProblemRow: View {
     let problem: NetworkToolsError?
 
@@ -185,11 +188,6 @@ struct HostProblemRow: View {
                 .foregroundStyle(.red)
         }
     }
-}
-
-/// The problem with a typed address, or `nil` while the field is empty.
-func hostProblem(_ text: String, check: (String) -> NetworkToolsError?) -> NetworkToolsError? {
-    text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : check(text)
 }
 
 /// A host text field without autocorrection or capitals.
@@ -213,11 +211,24 @@ struct HostField: View {
 @MainActor
 @Observable
 final class HTTPInspectorDraft {
-    var address: String
+    var address: String {
+        didSet { if address != oldValue { validation.inputChanged() } }
+    }
     let run = NetworkRun<HTTPInspection>()
+    /// An http:// address or a host that isn't a full internet address,
+    /// found when Run is tapped.
+    private(set) var validation = SubmitValidation<NetworkToolsError>()
 
     init(address: String = "") {
         self.address = address
+    }
+
+    /// Run is enabled as soon as something is typed.
+    var canRun: Bool { SubmitValidation<NetworkToolsError>.hasInput(address) }
+
+    /// Checks the address when Run is tapped; `false` shows the problem.
+    func submit() -> Bool {
+        validation.submit(HTTPInspector.problem(with: address))
     }
 }
 
@@ -226,22 +237,12 @@ struct HTTPInspectorScreen: View {
     var isShareSheet = false
     private var run: NetworkRun<HTTPInspection> { draft.run }
 
-    /// An http:// address or a host that isn't a full internet address,
-    /// shown once under the field; Run waits until it is fixed.
-    private var problem: NetworkToolsError? {
-        hostProblem(draft.address, check: HTTPInspector.problem(with:))
-    }
-
-    private var canRun: Bool {
-        !draft.address.trimmingCharacters(in: .whitespaces).isEmpty && problem == nil
-    }
-
     var body: some View {
         Form {
             Section {
                 HostField(title: LocalizedStringResource("https://example.com", bundle: .module), text: $draft.address)
-                    .onSubmit { if canRun { start() } }
-                HostProblemRow(problem: problem)
+                    .onSubmit { if draft.canRun, !run.isRunning { start() } }
+                HostProblemRow(problem: draft.validation.problem)
             }
             RunControls(run: run)
             if let result = run.value {
@@ -280,11 +281,12 @@ struct HTTPInspectorScreen: View {
         }
         .navigationTitle(LocalizedStringResource("HTTPS Inspector", bundle: .module))
         .primaryActionBar(isShareSheet: isShareSheet) {
-            RunButton(run: run, title: LocalizedStringResource("Run", bundle: .module), isEnabled: canRun, action: start)
+            RunButton(run: run, title: LocalizedStringResource("Run", bundle: .module), isEnabled: draft.canRun, action: start)
         }
     }
 
     private func start() {
+        guard draft.submit() else { return }
         let text = draft.address
         let inspector = HTTPInspector()
         run.start { try await inspector.inspect(text) }
@@ -348,12 +350,25 @@ struct HTTPInspectorScreen: View {
 @MainActor
 @Observable
 final class DNSLookupDraft {
-    var host: String
+    var host: String {
+        didSet { if host != oldValue { validation.inputChanged() } }
+    }
     var types = Set(DNSRecordType.allCases)
     let run = NetworkRun<[DNSTypeResult]>()
+    /// A host that isn't a valid name or address, found when Look Up is
+    /// tapped.
+    private(set) var validation = SubmitValidation<NetworkToolsError>()
 
     init(host: String = "") {
         self.host = host
+    }
+
+    /// Look Up is enabled once a host is typed and a record type is on.
+    var canRun: Bool { SubmitValidation<NetworkToolsError>.hasInput(host) && !types.isEmpty }
+
+    /// Checks the host when Look Up is tapped; `false` shows the problem.
+    func submit() -> Bool {
+        validation.submit(HostInput.problem(with: host))
     }
 }
 
@@ -362,20 +377,12 @@ struct DNSLookupScreen: View {
     var isShareSheet = false
     private var run: NetworkRun<[DNSTypeResult]> { draft.run }
 
-    private var problem: NetworkToolsError? {
-        hostProblem(draft.host, check: HostInput.problem(with:))
-    }
-
-    private var canRun: Bool {
-        !draft.host.trimmingCharacters(in: .whitespaces).isEmpty && problem == nil && !draft.types.isEmpty
-    }
-
     var body: some View {
         Form {
             Section {
                 HostField(title: LocalizedStringResource("example.com", bundle: .module), text: $draft.host)
-                    .onSubmit { if canRun { start() } }
-                HostProblemRow(problem: problem)
+                    .onSubmit { if draft.canRun, !run.isRunning { start() } }
+                HostProblemRow(problem: draft.validation.problem)
             }
             Section(LocalizedStringResource("Record Types", bundle: .module)) {
                 ForEach(DNSRecordType.allCases, id: \.self) { type in
@@ -412,11 +419,12 @@ struct DNSLookupScreen: View {
         }
         .navigationTitle(LocalizedStringResource("DNS Lookup", bundle: .module))
         .primaryActionBar(isShareSheet: isShareSheet) {
-            RunButton(run: run, title: LocalizedStringResource("Look Up", bundle: .module), isEnabled: canRun, action: start)
+            RunButton(run: run, title: LocalizedStringResource("Look Up", bundle: .module), isEnabled: draft.canRun, action: start)
         }
     }
 
     private func start() {
+        guard draft.submit() else { return }
         let text = draft.host
         let chosen = DNSRecordType.allCases.filter(draft.types.contains)
         let lookup = DNSLookup()
@@ -440,28 +448,33 @@ struct DNSTypeResult: Sendable, Identifiable {
 @MainActor
 @Observable
 final class TCPLatencyDraft {
-    var host = ""
+    var host = "" {
+        didSet { if host != oldValue { validation.inputChanged() } }
+    }
     var port = "443"
     let run = NetworkRun<TCPLatencyResult>()
+    /// A host that isn't a valid name or address, found when Run is tapped.
+    private(set) var validation = SubmitValidation<NetworkToolsError>()
+
+    /// Run is enabled as soon as a host is typed.
+    var canRun: Bool { SubmitValidation<NetworkToolsError>.hasInput(host) }
+
+    /// Checks the host when Run is tapped; `false` shows the problem.
+    func submit() -> Bool {
+        validation.submit(HostInput.problem(with: host))
+    }
 }
 
 struct TCPLatencyScreen: View {
     @Bindable var draft: TCPLatencyDraft
     private var run: NetworkRun<TCPLatencyResult> { draft.run }
 
-    private var problem: NetworkToolsError? {
-        hostProblem(draft.host, check: HostInput.problem(with:))
-    }
-
-    private var canRun: Bool {
-        !draft.host.trimmingCharacters(in: .whitespaces).isEmpty && problem == nil
-    }
-
     var body: some View {
         Form {
             Section {
                 HostField(title: LocalizedStringResource("example.com", bundle: .module), text: $draft.host)
-                HostProblemRow(problem: problem)
+                    .onSubmit { if draft.canRun, !run.isRunning { start() } }
+                HostProblemRow(problem: draft.validation.problem)
                 LabeledContent(LocalizedStringResource("Port", bundle: .module)) {
                     TextField(LocalizedStringResource("443", bundle: .module), text: $draft.port)
                         .keyboardType(.numberPad)
@@ -492,11 +505,12 @@ struct TCPLatencyScreen: View {
         }
         .navigationTitle(LocalizedStringResource("TCP Latency", bundle: .module))
         .primaryActionBar(isShareSheet: false) {
-            RunButton(run: run, title: LocalizedStringResource("Run", bundle: .module), isEnabled: canRun, action: start)
+            RunButton(run: run, title: LocalizedStringResource("Run", bundle: .module), isEnabled: draft.canRun, action: start)
         }
     }
 
     private func start() {
+        guard draft.submit() else { return }
         let text = draft.host
         let portText = draft.port
         let latency = TCPLatency()
@@ -520,6 +534,10 @@ final class NetworkStatusDraft {
 struct NetworkStatusScreen: View {
     let draft: NetworkStatusDraft
     private var run: NetworkRun<NetworkStatusSnapshot> { draft.run }
+    @Environment(\.openURL) private var openURL
+    /// The Wi-Fi name, read only on request and kept only while this
+    /// screen is open, never in the draft.
+    @State private var wifiName = WiFiNameReader()
 
     var body: some View {
         Form {
@@ -527,12 +545,32 @@ struct NetworkStatusScreen: View {
             if let status = run.value {
                 Section(LocalizedStringResource("Connection", bundle: .module)) {
                     LabeledContent(LocalizedStringResource("Status", bundle: .module), value: status.statusTitle)
-                    LabeledContent(LocalizedStringResource("Interfaces", bundle: .module), value: status.interfaces.isEmpty ? String(localized: "None", bundle: .module) : status.interfaces.map(\.title).joined(separator: ", "))
-                    LabeledContent(LocalizedStringResource("IPv4", bundle: .module), value: status.supportsIPv4 ? String(localized: "Yes", bundle: .module) : String(localized: "No", bundle: .module))
-                    LabeledContent(LocalizedStringResource("IPv6", bundle: .module), value: status.supportsIPv6 ? String(localized: "Yes", bundle: .module) : String(localized: "No", bundle: .module))
-                    LabeledContent(LocalizedStringResource("DNS", bundle: .module), value: status.supportsDNS ? String(localized: "Yes", bundle: .module) : String(localized: "No", bundle: .module))
-                    LabeledContent(LocalizedStringResource("Expensive", bundle: .module), value: status.isExpensive ? String(localized: "Yes", bundle: .module) : String(localized: "No", bundle: .module))
-                    LabeledContent(LocalizedStringResource("Low Data Mode", bundle: .module), value: status.isConstrained ? String(localized: "On", bundle: .module) : String(localized: "Off", bundle: .module))
+                    LabeledContent(LocalizedStringResource("Interface", bundle: .module), value: status.primaryInterface?.type.title ?? String(localized: "None", bundle: .module))
+                    LabeledContent(LocalizedStringResource("Available Interfaces", bundle: .module), value: status.interfaces.isEmpty ? String(localized: "None", bundle: .module) : status.interfaces.map(\.title).joined(separator: "\n"))
+                    LabeledContent(LocalizedStringResource("Router", bundle: .module), value: status.gateways.isEmpty ? String(localized: "None", bundle: .module) : status.gateways.joined(separator: "\n"))
+                        .textSelection(.enabled)
+                    LabeledContent(LocalizedStringResource("VPN", bundle: .module), value: onOff(status.isVPNActive))
+                    if !status.radioTechnologyTitles.isEmpty {
+                        LabeledContent(LocalizedStringResource("Cellular", bundle: .module), value: status.radioTechnologyTitles.joined(separator: ", "))
+                    }
+                    LabeledContent(LocalizedStringResource("DNS", bundle: .module), value: yesNo(status.supportsDNS))
+                    LabeledContent(LocalizedStringResource("IPv4", bundle: .module), value: yesNo(status.supportsIPv4))
+                    LabeledContent(LocalizedStringResource("IPv6", bundle: .module), value: yesNo(status.supportsIPv6))
+                    LabeledContent(LocalizedStringResource("Low Data Mode", bundle: .module), value: onOff(status.isConstrained))
+                    LabeledContent(LocalizedStringResource("Expensive", bundle: .module), value: yesNo(status.isExpensive))
+                    LabeledContent(LocalizedStringResource("Low Power Mode", bundle: .module), value: onOff(status.isLowPowerMode))
+                }
+                wifiSection(isOnWiFi: status.interfaces.contains { $0.type == .wifi })
+                if !status.addresses.isEmpty {
+                    Section(LocalizedStringResource("Local Addresses", bundle: .module)) {
+                        ForEach(Array(status.addresses.enumerated()), id: \.offset) { _, address in
+                            LabeledContent(status.addressTitle(address)) {
+                                Text(verbatim: address.address)
+                                    .monospaced()
+                                    .textSelection(.enabled)
+                            }
+                        }
+                    }
                 }
                 ReportActions(report: status.report)
             }
@@ -540,9 +578,53 @@ struct NetworkStatusScreen: View {
         .navigationTitle(LocalizedStringResource("Network Status", bundle: .module))
         .primaryActionBar(isShareSheet: false) {
             RunButton(run: run, title: LocalizedStringResource("Check Now", bundle: .module), isEnabled: true) {
+                // A new check may be on another network: ask again.
+                wifiName.reset()
                 run.start { await NetworkStatusSnapshot.current() }
             }
         }
+    }
+
+    /// The Wi-Fi name, opt-in: location is asked for only when Show Wi-Fi
+    /// Name is tapped.
+    private func wifiSection(isOnWiFi: Bool) -> some View {
+        Section(LocalizedStringResource("Wi-Fi", bundle: .module)) {
+            switch wifiName.state {
+            case .shown(let name):
+                LabeledContent(LocalizedStringResource("Wi-Fi Name", bundle: .module)) {
+                    Text(verbatim: name)
+                        .textSelection(.enabled)
+                }
+            case .asking:
+                ProgressView()
+                    .frame(maxWidth: .infinity)
+                    .accessibilityLabel(LocalizedStringResource("Getting the Wi-Fi name", bundle: .module))
+            case .idle, .notOnWiFi, .approximate, .denied, .unavailable:
+                if let message = wifiName.state.message {
+                    Label(message, systemImage: wifiName.state.offersSettings ? "location.slash" : "wifi.slash")
+                }
+                FormActionRow {
+                    Button(LocalizedStringResource("Show Wi-Fi Name", bundle: .module), systemImage: "wifi") {
+                        Task { await wifiName.show(isOnWiFi: isOnWiFi) }
+                    }
+                    if wifiName.state.offersSettings {
+                        Button(LocalizedStringResource("Open Settings", bundle: .module), systemImage: "gear") {
+                            if let url = URL(string: UIApplication.openSettingsURLString) {
+                                openURL(url)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func yesNo(_ value: Bool) -> String {
+        value ? String(localized: "Yes", bundle: .module) : String(localized: "No", bundle: .module)
+    }
+
+    private func onOff(_ value: Bool) -> String {
+        value ? String(localized: "On", bundle: .module) : String(localized: "Off", bundle: .module)
     }
 }
 
