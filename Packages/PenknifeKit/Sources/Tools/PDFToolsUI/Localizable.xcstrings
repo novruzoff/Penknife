@@ -20,16 +20,32 @@
     "%lld dpi" : {
 
     },
+    "^[%lld page](inflect: true) · %@" : {
+
+    },
+    "^[%lld page](inflect: true) · %@ → %@" : {
+
+    },
+    "^[%lld page](inflect: true), %lld selected" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "^[%1$lld page](inflect: true), %2$lld selected"
+          }
+        }
+      }
+    },
     "A4" : {
 
     },
     "Cancel" : {
 
     },
-    "Choose Photos" : {
+    "Choose from Files" : {
 
     },
-    "Choose from Files" : {
+    "Choose Photos" : {
 
     },
     "Combine PDFs into one, in the order you choose." : {
@@ -38,16 +54,13 @@
     "Compress" : {
 
     },
-    "Compress PDF" : {
-
-    },
     "Compress ^[%lld PDF](inflect: true)" : {
 
     },
-    "Compress in Jobs" : {
+    "Compress in Jobs (^[%lld PDF](inflect: true))" : {
 
     },
-    "Compress in Jobs (^[%lld PDF](inflect: true))" : {
+    "Compress PDF" : {
 
     },
     "Compressing in the Jobs tab." : {
@@ -117,10 +130,10 @@
         }
       }
     },
-    "Make PDFs with large images smaller." : {
+    "Make a PDF with one image per page." : {
 
     },
-    "Make a PDF with one image per page." : {
+    "Make PDFs with large images smaller." : {
 
     },
     "Margins" : {
@@ -129,10 +142,10 @@
     "Medium" : {
 
     },
-    "Merge PDFs" : {
+    "Merge ^[%lld Page](inflect: true)" : {
 
     },
-    "Merge ^[%lld Page](inflect: true)" : {
+    "Merge PDFs" : {
 
     },
     "Move Down" : {
@@ -162,25 +175,7 @@
     "Options" : {
 
     },
-    "PDF" : {
-
-    },
-    "PDF Tools works with PDFs and images." : {
-
-    },
-    "PDF to Images" : {
-
-    },
-    "PDFs" : {
-
-    },
-    "PDFs in Order" : {
-
-    },
-    "PDFs stay on this iPhone. Originals are never changed; every result is a new file." : {
-
-    },
-    "PNG" : {
+    "originally page %lld" : {
 
     },
     "Page %lld" : {
@@ -198,6 +193,27 @@
     "Password" : {
 
     },
+    "PDF" : {
+
+    },
+    "PDF to Images" : {
+
+    },
+    "PDF Tools works with PDFs and images." : {
+
+    },
+    "PDFs" : {
+
+    },
+    "PDFs in Order" : {
+
+    },
+    "PDFs stay on this iPhone. Originals are never changed; every result is a new file." : {
+
+    },
+    "PNG" : {
+
+    },
     "Ready to finish in Penknife. Tap the notification, or open Penknife; the result will be in the Jobs tab." : {
 
     },
@@ -210,10 +226,10 @@
     "Result" : {
 
     },
-    "Save New PDF (^[%lld Page](inflect: true))" : {
+    "Save each page as a PNG or JPEG." : {
 
     },
-    "Save each page as a PNG or JPEG." : {
+    "Save New PDF (^[%lld Page](inflect: true))" : {
 
     },
     "Save to Files" : {
@@ -258,41 +274,22 @@
     "Turn Right" : {
 
     },
-    "US Letter" : {
+    "turned %lld degrees" : {
 
     },
     "Undo All Changes" : {
+
+    },
+    "US Letter" : {
+
+    },
+    "was %lld" : {
 
     },
     "Working…" : {
 
     },
     "Wrong Password" : {
-
-    },
-    "^[%lld page](inflect: true) · %@" : {
-
-    },
-    "^[%lld page](inflect: true) · %@ → %@" : {
-
-    },
-    "^[%lld page](inflect: true), %lld selected" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "^[%1$lld page](inflect: true), %2$lld selected"
-          }
-        }
-      }
-    },
-    "originally page %lld" : {
-
-    },
-    "turned %lld degrees" : {
-
-    },
-    "was %lld" : {
 
     }
   },
