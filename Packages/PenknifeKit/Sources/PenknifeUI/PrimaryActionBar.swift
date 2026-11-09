@@ -8,7 +8,10 @@ extension View {
     ///   the action is a full-width prominent button in a bottom safe-area
     ///   bar, `safeAreaBar(edge:alignment:spacing:content:)` (SwiftUI,
     ///   iOS 26), which places it above the tab bar and lets the content
-    ///   scroll under it.
+    ///   scroll under it. On regular width it is a `safeAreaInset` instead:
+    ///   a safe-area bar drops a form's own margin beside a leading safe
+    ///   area, so next to the split view's sidebar the cards sat flush
+    ///   against it (0 pt instead of 20 pt).
     /// - In the share extension, which has no tab bar, it stays a
     ///   `.bottomBar` toolbar item, as on the other share screens.
     ///
@@ -25,6 +28,8 @@ private struct PrimaryActionBar<Action: View>: ViewModifier {
     let isShareSheet: Bool
     let action: Action
 
+    @Environment(\.horizontalSizeClass) private var sizeClass
+
     func body(content: Content) -> some View {
         if isShareSheet {
             content.toolbar(overflowing: .last) {
@@ -33,15 +38,27 @@ private struct PrimaryActionBar<Action: View>: ViewModifier {
                         .buttonStyle(.glassProminent)
                 }
             }
+        } else if sizeClass == .regular {
+            // Beside the split view's sidebar a safe-area bar leaves the
+            // form's cards flush against the sidebar; an inset keeps the
+            // form's usual margin, as on screens without a pinned action.
+            content.safeAreaInset(edge: .bottom) {
+                bar
+            }
         } else {
+            // Compact width: unchanged, with the bar's scroll edge effect.
             content.safeAreaBar(edge: .bottom) {
-                action
-                    .buttonStyle(.glassProminent)
-                    .buttonSizing(.flexible)
-                    .controlSize(.large)
-                    .padding(.horizontal)
-                    .padding(.bottom, 8)
+                bar
             }
         }
+    }
+
+    private var bar: some View {
+        action
+            .buttonStyle(.glassProminent)
+            .buttonSizing(.flexible)
+            .controlSize(.large)
+            .padding(.horizontal)
+            .padding(.bottom, 8)
     }
 }
