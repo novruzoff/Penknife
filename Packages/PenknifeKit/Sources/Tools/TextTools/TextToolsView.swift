@@ -83,35 +83,53 @@ struct TextToolsScreen: View {
     }
 
     /// One column on compact width and before iOS 27.1. On regular width,
-    /// the text and its result side by side in a split arrangement
-    /// (`ArrangementView` with `.split`, iOS 27.1), inside the navigation
-    /// stack, so long input and long output are both visible.
+    /// the text and its result side by side in two equal columns, so long
+    /// input and long output are both visible.
+    ///
+    /// Not `ArrangementView` (`.split`): it chose its axis and column sizes
+    /// from the content. With no result it stacked the result column under
+    /// the input, or, held to the horizontal axis, dropped it, ignoring
+    /// `splitArrangementLayoutRatio` and `splitArrangementLayoutSize`; a
+    /// result then put it beside the input, so the layout jumped on the
+    /// first keystroke. Two plain columns stay put.
     @ViewBuilder
     private var content: some View {
         if sizeClass == .regular {
             if #available(iOS 27.1, *) {
-                ArrangementView {
+                HStack(spacing: 0) {
+                    // Each column keeps a margin on its inner edge too, so
+                    // the cards don't touch the divider.
                     Form {
                         inputSections
                     }
-                } secondary: {
-                    if hasResult {
-                        Form {
-                            resultSections
-                        }
-                    } else {
-                        // An empty column says so, with no hint text.
-                        ContentUnavailableView(LocalizedStringResource("No Result", bundle: .module), systemImage: "doc.plaintext")
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            .background(Color(uiColor: .systemGroupedBackground))
-                    }
+                    .safeAreaPadding(.trailing, 16)
+                    .frame(maxWidth: .infinity)
+                    Divider()
+                        .ignoresSafeArea()
+                    resultColumn
+                        .safeAreaPadding(.leading, 16)
+                        .frame(maxWidth: .infinity)
                 }
-                .arrangementViewStyle(.split)
             } else {
                 singleColumn
             }
         } else {
             singleColumn
+        }
+    }
+
+    /// The result column on regular width: the result's sections, or, with
+    /// none, "No Result" on the same grouped background, with no hint text.
+    @ViewBuilder
+    private var resultColumn: some View {
+        if hasResult {
+            Form {
+                resultSections
+            }
+        } else {
+            ContentUnavailableView(LocalizedStringResource("No Result", bundle: .module), systemImage: "doc.plaintext")
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Color(uiColor: .systemGroupedBackground), ignoresSafeAreaEdges: .all)
         }
     }
 
