@@ -148,6 +148,7 @@ struct ColorPickerScreen: View {
                 Button(LocalizedStringResource("Remove Photo", bundle: .module), systemImage: "xmark.circle", role: .destructive) {
                     model.clearPhoto()
                 }
+                .buttonStyle(.glass)
             }
         } header: {
             Text("Pick from a Photo", bundle: .module)
@@ -173,6 +174,8 @@ struct ColorPickerScreen: View {
                     entryProblem = model.enter(entry)
                     if entryProblem == nil { entry = "" }
                 }
+                // Checked only on Return; editing clears the problem.
+                .onChange(of: entry) { entryProblem = nil }
             if let entryProblem {
                 Label(entryProblem, systemImage: "exclamationmark.triangle")
                     .foregroundStyle(.red)

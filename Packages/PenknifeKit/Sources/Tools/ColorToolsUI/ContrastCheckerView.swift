@@ -31,6 +31,7 @@ struct ContrastCheckerView: View {
                     text = background
                     background = previous
                 }
+                .buttonStyle(.glass)
             }
 
             Section {
@@ -131,8 +132,9 @@ struct ContrastCheckerView: View {
                         entryProblem = error.localizedDescription
                     }
                 }
-            Button(LocalizedStringResource("Use Picked Color", bundle: .module)) {
+            Button(LocalizedStringResource("Use Picked Color", bundle: .module), systemImage: "eyedropper") {
                 color.wrappedValue = current
             }
+            .buttonStyle(.glass)
     }
 }

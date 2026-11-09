@@ -12,10 +12,16 @@ import SwiftUI
 /// came and went with each sample made the form jump. Values use the system
 /// font with fixed-width digits, so numbers don't shift as they change.
 ///
+/// RGB, HSL, HSB, OKLCH and Display P3 are each a list row of their own,
+/// with standard height and separators, as are the SwiftUI and UIKit
+/// snippets.
+///
 /// While a press-and-drag moves the point, `live` follows the finger and
 /// only the header row (swatch, HEX, color space) is redrawn; the value and
 /// code rows read `description`, which changes when the drag ends, and are
-/// `Equatable` views, so SwiftUI skips them until then.
+/// `Equatable` views, so SwiftUI skips them until then. Each row is its own
+/// equatable view: one equatable view holding several rows would be a
+/// single list row.
 struct ColorValuesSection: View {
     let description: ColorDescription
     /// The color under the finger during a drag; `nil` shows `description`.
@@ -29,15 +35,18 @@ struct ColorValuesSection: View {
     var body: some View {
         Section {
             ColorHeaderRow(description: live ?? description, isInPalette: isInPalette, onAddToPalette: onAddToPalette)
-            ColorValueRows(description: description)
-                .equatable()
+            ColorValueRow(kind: .rgb, value: description.rgb).equatable()
+            ColorValueRow(kind: .hsl, value: description.hsl).equatable()
+            ColorValueRow(kind: .hsb, value: description.hsb).equatable()
+            ColorValueRow(kind: .oklch, value: description.oklch).equatable()
+            ColorValueRow(kind: .displayP3, value: description.displayP3).equatable()
         } header: {
             Text("Values", bundle: .module)
         }
 
         Section {
-            ColorCodeRows(description: description)
-                .equatable()
+            ColorCodeRow(kind: .swiftUI, code: description.swiftUISnippet).equatable()
+            ColorCodeRow(kind: .uiKit, code: description.uiColorSnippet).equatable()
         } header: {
             Text("Code", bundle: .module)
         }
@@ -103,41 +112,73 @@ private struct ColorHeaderRow: View {
     }
 }
 
-/// RGB, HSL, HSB, OKLCH and Display P3, each with its copy icon.
-private struct ColorValueRows: View, Equatable {
-    let description: ColorDescription
+/// One color value, such as RGB, with its copy icon: one list row. The
+/// value sits after the label, or under it when the two don't fit on one
+/// line, e.g. at large text sizes.
+private struct ColorValueRow: View, Equatable {
+    enum Kind {
+        case rgb, hsl, hsb, oklch, displayP3
 
-    var body: some View {
-        valueRow(LocalizedStringResource("RGB", bundle: .module), description.rgb)
-        valueRow(LocalizedStringResource("HSL", bundle: .module), description.hsl)
-        valueRow(LocalizedStringResource("HSB", bundle: .module), description.hsb)
-        valueRow(LocalizedStringResource("OKLCH", bundle: .module), description.oklch)
-        valueRow(LocalizedStringResource("Display P3", bundle: .module), description.displayP3)
-    }
-
-    private func valueRow(_ title: LocalizedStringResource, _ value: String) -> some View {
-        CopyableRow(CopyButton(text: value, accessibilityLabel: LocalizedStringResource("Copy \(String(localized: title))", bundle: .module))) {
-            LabeledContent(title) {
-                Text(value)
-                    .monospacedDigit()
-                    .textSelection(.enabled)
+        var title: LocalizedStringResource {
+            switch self {
+            case .rgb: LocalizedStringResource("RGB", bundle: .module)
+            case .hsl: LocalizedStringResource("HSL", bundle: .module)
+            case .hsb: LocalizedStringResource("HSB", bundle: .module)
+            case .oklch: LocalizedStringResource("OKLCH", bundle: .module)
+            case .displayP3: LocalizedStringResource("Display P3", bundle: .module)
             }
         }
     }
-}
 
-/// The SwiftUI and UIKit snippets, each with its copy icon.
-private struct ColorCodeRows: View, Equatable {
-    let description: ColorDescription
+    let kind: Kind
+    let value: String
 
     var body: some View {
-        snippetRow(LocalizedStringResource("SwiftUI", bundle: .module), description.swiftUISnippet)
-        snippetRow(LocalizedStringResource("UIKit", bundle: .module), description.uiColorSnippet)
+        let title = kind.title
+        CopyableRow(CopyButton(text: value, accessibilityLabel: LocalizedStringResource("Copy \(String(localized: title))", bundle: .module))) {
+            ViewThatFits(in: .horizontal) {
+                LabeledContent(title) {
+                    valueText
+                        .lineLimit(1)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                    valueText
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .accessibilityElement(children: .combine)
+        }
     }
 
-    private func snippetRow(_ title: LocalizedStringResource, _ code: String) -> some View {
+    private var valueText: some View {
+        Text(value)
+            .monospacedDigit()
+            .textSelection(.enabled)
+    }
+}
+
+/// One code snippet, SwiftUI or UIKit, with its copy icon: one list row.
+private struct ColorCodeRow: View, Equatable {
+    enum Kind {
+        case swiftUI, uiKit
+
+        var title: LocalizedStringResource {
+            switch self {
+            case .swiftUI: LocalizedStringResource("SwiftUI", bundle: .module)
+            case .uiKit: LocalizedStringResource("UIKit", bundle: .module)
+            }
+        }
+    }
+
+    let kind: Kind
+    let code: String
+
+    var body: some View {
+        let title = kind.title
         CopyableRow(CopyButton(text: code, accessibilityLabel: LocalizedStringResource("Copy \(String(localized: title)) code", bundle: .module))) {
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 4) {
                 Text(title)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)

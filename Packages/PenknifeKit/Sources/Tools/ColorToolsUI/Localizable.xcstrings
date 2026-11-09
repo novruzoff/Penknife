@@ -82,9 +82,6 @@
     "HEX, RGB or HSL" : {
 
     },
-    "Holds %lld colors; the oldest is removed." : {
-
-    },
     "HSB" : {
 
     },
@@ -121,7 +118,7 @@
     "P3" : {
 
     },
-    "Palette" : {
+    "Palette (%lld max.)" : {
 
     },
     "Pass" : {

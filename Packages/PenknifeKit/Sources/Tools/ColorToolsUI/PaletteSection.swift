@@ -40,14 +40,13 @@ struct PaletteSection: View {
             }
         } header: {
             HStack {
-                Text("Palette", bundle: .module)
+                // The limit is in the title; adding past it drops the oldest.
+                Text("Palette (\(ColorPickerSettings.maxPaletteColors) max.)", bundle: .module)
                 Spacer()
                 if !palette.isEmpty {
                     EditButton()
                 }
             }
-        } footer: {
-            Text("Holds \(ColorPickerSettings.maxPaletteColors) colors; the oldest is removed.", bundle: .module)
         }
     }
 }
