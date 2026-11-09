@@ -7,8 +7,9 @@ import PhotoMetadata
 import UniformTypeIdentifiers
 
 /// One image in a Photo Privacy list: a thumbnail, what the original
-/// contains, and once cleaned, only what was removed (success) and any
-/// depth, matte or HDR data the copy couldn't keep (warning).
+/// contains, and once cleaned, what was removed (success), what the copy
+/// still has (secondary, only when something is left) and any depth,
+/// matte or HDR data the copy couldn't keep (warning).
 struct PhotoPrivacyItemRow: View {
     let item: PhotoPrivacyModel.Item
     let isCleaning: Bool
@@ -29,6 +30,13 @@ struct PhotoPrivacyItemRow: View {
                     // What the cleaned copy no longer contains.
                     StatusText(removedText(result), style: .success)
                         .font(.subheadline)
+                    // What the copy still has, as in Remove Location Only;
+                    // nothing when everything was removed.
+                    if !result.after.categories.isEmpty {
+                        Text("Kept: \(result.after.categories.listTitle)", bundle: .module)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
                     // Depth, mattes and HDR gain maps the copy lost.
                     if !result.removedAuxiliary.isEmpty {
                         StatusText(LocalizedStringResource("Not kept: \(result.removedAuxiliary.listTitle)", bundle: .module), style: .warning)
