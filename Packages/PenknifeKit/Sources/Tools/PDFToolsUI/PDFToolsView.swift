@@ -88,10 +88,37 @@ struct PDFToolsHome: View {
         .onChange(of: shown) { _, newValue in
             openScreen.wrappedValue = newValue
         }
-        .navigationDestination(item: $shown) { operation in
+        .navigationDestination(item: pushed) { operation in
             // The model is only fetched when the operation's screen is shown.
             PDFOperationDestination(operation: operation, model: session.model(for: operation), isShareSheet: false)
         }
+        // Edit Pages is an editing task: a full-screen modal with Cancel
+        // and Save, which covers the tab bar instead of hiding it.
+        .fullScreenCover(item: covered) { operation in
+            NavigationStack {
+                PDFOperationDestination(operation: operation, model: session.model(for: operation), isShareSheet: Self.showsShareLayout)
+            }
+        }
+    }
+
+    /// Whether a UI test asked for the share sheet's Edit Pages layout,
+    /// to measure its bottom bar (Debug builds only).
+    private static var showsShareLayout: Bool {
+        #if DEBUG
+        EditPagesFixture.showsShareLayout
+        #else
+        false
+        #endif
+    }
+
+    /// The operations pushed onto the stack: all but Edit Pages.
+    private var pushed: Binding<PDFOperation?> {
+        Binding { shown == .editPages ? nil : shown } set: { shown = $0 }
+    }
+
+    /// Edit Pages, presented over the tab bar.
+    private var covered: Binding<PDFOperation?> {
+        Binding { shown == .editPages ? .editPages : nil } set: { shown = $0 }
     }
 }
 

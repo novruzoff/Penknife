@@ -63,7 +63,6 @@ struct JobHandoffView: View {
                     Button("Try Again", systemImage: "arrow.clockwise") {
                         Task { await handOff() }
                     }
-                    .buttonStyle(.glass)
                 }
             }
         }

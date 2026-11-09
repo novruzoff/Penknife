@@ -35,7 +35,7 @@ struct MergePDFsScreen: View {
                     PDFAddButtons(model: model, contentTypes: [.pdf])
                 }
             }
-            PDFResultsSection(model: model, operation: .merge)
+            PDFResultsSection(model: model, operation: .merge, isShareSheet: isShareSheet)
         }
         .navigationTitle(LocalizedStringResource("Merge PDFs", bundle: .module))
         .onChange(of: model.items.map(\.id)) { model.invalidateOutputs() }
@@ -113,7 +113,7 @@ struct CompressPDFScreen: View {
                     }
                 }
             }
-            PDFResultsSection(model: model, operation: .compress)
+            PDFResultsSection(model: model, operation: .compress, isShareSheet: isShareSheet)
         }
         .navigationTitle(LocalizedStringResource("Compress PDF", bundle: .module))
         .primaryActionBar(isShareSheet: isShareSheet) {
@@ -225,7 +225,7 @@ struct PDFToImagesScreen: View {
                     }
                 }
             }
-            PDFResultsSection(model: model, operation: .toImages)
+            PDFResultsSection(model: model, operation: .toImages, isShareSheet: isShareSheet)
         }
         .navigationTitle(LocalizedStringResource("PDF to Images", bundle: .module))
         .primaryActionBar(isShareSheet: isShareSheet) {
@@ -306,7 +306,7 @@ struct ImagesToPDFScreen: View {
                     Text("Large", bundle: .module).tag(ImagesToPDFOptions.Margin.large)
                 }
             }
-            PDFResultsSection(model: model, operation: .imagesToPDF)
+            PDFResultsSection(model: model, operation: .imagesToPDF, isShareSheet: isShareSheet)
         }
         .navigationTitle(LocalizedStringResource("Images to PDF", bundle: .module))
         .primaryActionBar(isShareSheet: isShareSheet) {

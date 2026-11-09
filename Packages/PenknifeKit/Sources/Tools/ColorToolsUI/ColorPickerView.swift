@@ -145,10 +145,10 @@ struct ColorPickerScreen: View {
             }
             if let sampler = model.sampler {
                 ColorSamplerArea(model: model, sampler: sampler)
-                Button(LocalizedStringResource("Remove Photo", bundle: .module), systemImage: "xmark.circle", role: .destructive) {
+                // Red text only, as destructive rows in Apple's apps.
+                Button(LocalizedStringResource("Remove Photo", bundle: .module), role: .destructive) {
                     model.clearPhoto()
                 }
-                .buttonStyle(.glass)
             }
         } header: {
             Text("Pick from a Photo", bundle: .module)

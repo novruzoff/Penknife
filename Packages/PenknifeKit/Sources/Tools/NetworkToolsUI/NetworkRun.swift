@@ -43,6 +43,15 @@ final class NetworkRun<Value: Sendable> {
         isRunning = false
     }
 
+    /// Forgets the last result and error and stops a running check, e.g.
+    /// when the input changes: what is shown always belongs to the input
+    /// shown.
+    func clear() {
+        cancel()
+        value = nil
+        error = nil
+    }
+
     /// Stops a running check because the width changed and its screen is
     /// being created again, and says so; the input is kept by the caller.
     func interrupt() {

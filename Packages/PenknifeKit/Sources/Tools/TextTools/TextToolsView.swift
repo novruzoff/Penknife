@@ -63,6 +63,9 @@ struct TextToolsScreen: View {
     public var body: some View {
         content
             .navigationTitle(Text(TextToolsEngine.descriptor.title))
+            .resultToolbar(isShareSheet: false) {
+                TextResultActions(result: draft.input.isEmpty ? nil : draft.result)
+            }
             .onChange(of: draft.operation) { _, newValue in
                 TextToolsSessionMemory.lastOperation = newValue
             }
@@ -111,7 +114,8 @@ struct TextToolsScreen: View {
         }
     }
 
-    /// The text, its paste and clear buttons, and the operation.
+    /// The text with its own clear button, the paste button, and the
+    /// operation.
     @ViewBuilder
     private var inputSections: some View {
         Section(LocalizedStringResource("Text", bundle: .module)) {
@@ -120,25 +124,16 @@ struct TextToolsScreen: View {
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .accessibilityLabel(LocalizedStringResource("Text", bundle: .module))
+                .clearButton(text: $draft.input, accessibilityLabel: LocalizedStringResource("Clear text", bundle: .module), alignment: .top)
 
             // The system paste button does not trigger the paste
             // permission prompt.
-            FormActionRow {
-                PasteButton(payloadType: String.self) { strings in
-                    if let first = strings.first {
-                        draft.input = first
-                    }
+            PasteButton(payloadType: String.self) { strings in
+                if let first = strings.first {
+                    draft.input = first
                 }
-                .accessibilityLabel(LocalizedStringResource("Paste text", bundle: .module))
-
-                Button(role: .destructive) {
-                    draft.input = ""
-                } label: {
-                    Label(LocalizedStringResource("Clear", bundle: .module), systemImage: "xmark.circle")
-                }
-                .disabled(draft.input.isEmpty)
-                .accessibilityLabel(LocalizedStringResource("Clear text", bundle: .module))
             }
+            .accessibilityLabel(LocalizedStringResource("Paste text", bundle: .module))
         }
 
         Section {

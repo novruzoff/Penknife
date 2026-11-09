@@ -47,6 +47,9 @@ public struct TextToolsShareView: View {
         }
         .navigationTitle(Text(TextToolsEngine.descriptor.title))
         .navigationBarTitleDisplayMode(.inline)
+        .resultToolbar(isShareSheet: true) {
+            TextResultActions(result: result)
+        }
         .toolbar(overflowing: .last) {
             ToolbarItem(placement: .confirmationAction) {
                 Button(LocalizedStringResource("Done", bundle: .module), action: onDone)

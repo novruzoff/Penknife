@@ -67,7 +67,7 @@ struct PDFItemsSection<AddRows: View>: View {
         HStack(spacing: 12) {
             FileRow(name: item.name, detail: detail(item), systemImage: item.isPDF ? "doc.richtext" : "photo") {
                 if let problem = item.problem {
-                    Label(problem, systemImage: "exclamationmark.triangle")
+                    StatusText(problem, systemImage: "exclamationmark.triangle")
                         .font(.subheadline)
                         .foregroundStyle(.red)
                 }
@@ -76,7 +76,8 @@ struct PDFItemsSection<AddRows: View>: View {
                         unlockingName = item.name
                         unlocking = item
                     }
-                    .buttonStyle(.glass)
+                    // An accessory inside the file's row, like Copy.
+                    .buttonStyle(.borderless)
                 }
             }
             if isReorderable {
@@ -118,11 +119,15 @@ extension PDFItemsSection where AddRows == EmptyView {
     }
 }
 
-/// What a run made: progress while it runs, then every file with its pages
-/// and size, and Share and Save to Files.
+/// What a run made: progress and Cancel while it runs, then every file
+/// with its pages and size. Share and Save to Files are toolbar icons
+/// (``SwiftUICore/View/resultToolbar(isShareSheet:items:)``).
 struct PDFResultsSection: View {
     let model: PDFWorkModel
     let operation: PDFOperation
+    /// Puts Share and Save to Files in the share sheet's bottom bar
+    /// rather than top trailing.
+    var isShareSheet = false
 
     @State private var isShowingExporter = false
     @State private var exportMessage: String?
@@ -135,8 +140,7 @@ struct PDFResultsSection: View {
                     Text("Working…", bundle: .module)
                 }
                 .accessibilityValue(Text(model.progress, format: .percent.precision(.fractionLength(0))))
-                Button(LocalizedStringResource("Cancel", bundle: .module), systemImage: "xmark", role: .cancel) { model.cancel() }
-                    .buttonStyle(.glass)
+                Button(LocalizedStringResource("Cancel", bundle: .module), role: .cancel) { model.cancel() }
             }
         }
         if !outputs.isEmpty {
@@ -148,23 +152,21 @@ struct PDFResultsSection: View {
                     Label(LocalizedStringResource("\(name): \(model.failures[name] ?? "")", bundle: .module), systemImage: "exclamationmark.triangle")
                         .foregroundStyle(.red)
                 }
-                // Glass buttons: the screen's one prominent button is its
-                // operation, pinned at the bottom.
-                FormActionRow {
-                    ShareLink(items: outputs.map(\.url)) {
-                        Label(LocalizedStringResource("Share", bundle: .module), systemImage: "square.and.arrow.up")
-                    }
-                    Button {
-                        isShowingExporter = true
-                    } label: {
-                        Label(LocalizedStringResource("Save to Files", bundle: .module), systemImage: "folder.badge.plus")
-                    }
-                }
                 if let exportMessage {
                     Label(exportMessage, systemImage: "folder")
                 }
             } header: {
                 Text("Result", bundle: .module)
+            }
+            .resultToolbar(isShareSheet: isShareSheet) {
+                ShareLink(items: outputs.map(\.url)) {
+                    Label(LocalizedStringResource("Share", bundle: .module), systemImage: "square.and.arrow.up")
+                }
+                Button {
+                    isShowingExporter = true
+                } label: {
+                    Label(LocalizedStringResource("Save to Files", bundle: .module), systemImage: "folder.badge.plus")
+                }
             }
             .fileExporter(isPresented: $isShowingExporter, items: outputs.map { ExportedFile(url: $0.url) }) { result in
                 switch result {
@@ -209,7 +211,7 @@ struct PDFResultsSection: View {
     }
 
     private func note(_ text: LocalizedStringResource, systemImage: String) -> some View {
-        Label(text, systemImage: systemImage)
+        StatusText(text, systemImage: systemImage)
             .font(.footnote)
             .foregroundStyle(.secondary)
     }

@@ -101,6 +101,10 @@ struct QRStudioScreen: View {
     @Environment(\.openURL) private var openURL
 
     var body: some View {
+        // Rendered once per update, for the code's section and the toolbar.
+        let code = draft.mode == .create ? payload.map { payload in
+            (payload, Result { try RenderedQRCode(string: payload.encodedString, correction: draft.correction) })
+        } : nil
         Form {
             Section {
                 Picker(LocalizedStringResource("Mode", bundle: .module), selection: $draft.mode) {
@@ -112,7 +116,7 @@ struct QRStudioScreen: View {
 
             switch draft.mode {
             case .create:
-                createSections
+                createSections(code)
             case .scan:
                 scanSections
             }
@@ -121,6 +125,20 @@ struct QRStudioScreen: View {
         // form itself so scrolling never changes it.
         .measuresFoldForContent()
         .navigationTitle(Text(QRStudioEngine.descriptor.title))
+        // Copy and Share for the code made.
+        .resultToolbar(isShareSheet: false) {
+            if case let (payload, .success(rendered))? = code {
+                CopyButton(image: rendered.copyImage, accessibilityLabel: LocalizedStringResource("Copy QR code image", bundle: .module))
+                    .inToolbar()
+                ShareLink(
+                    item: QRCodePNG(string: payload.encodedString, correction: draft.correction),
+                    preview: SharePreview("QR Code", image: Image(uiImage: rendered.copyImage))
+                ) {
+                    Label(LocalizedStringResource("Share", bundle: .module), systemImage: "square.and.arrow.up")
+                }
+                .accessibilityLabel(LocalizedStringResource("Share QR code image", bundle: .module))
+            }
+        }
         .confirmationDialog(
             LocalizedStringResource("Open Link?", bundle: .module),
             isPresented: Binding(get: { linkToOpen != nil }, set: { if !$0 { linkToOpen = nil } }),
@@ -179,7 +197,7 @@ struct QRStudioScreen: View {
     }
 
     @ViewBuilder
-    private var createSections: some View {
+    private func createSections(_ code: (QRPayload, Result<RenderedQRCode, any Error>)?) -> some View {
         Section {
             Picker(LocalizedStringResource("Type", bundle: .module), selection: $draft.kind) {
                 ForEach(PayloadKind.allCases, id: \.self) { kind in
@@ -247,25 +265,13 @@ struct QRStudioScreen: View {
             }
         }
 
-        // The code itself, with share and copy actions.
-        if let payload {
+        // The code itself; Copy and Share are in the toolbar.
+        if case let (payload, result)? = code {
             Section(LocalizedStringResource("QR Code", bundle: .module)) {
-                switch Result(catching: { try RenderedQRCode(string: payload.encodedString, correction: draft.correction) }) {
+                switch result {
                 case .success(let rendered):
                     QRCodeImageView(image: rendered.preview, accessibilityLabel: payload.imageAccessibilityLabel)
                         .padding(.vertical)
-
-                    // Share, with the copy icon at the end of its row.
-                    CopyableRow(CopyButton(image: rendered.copyImage, accessibilityLabel: LocalizedStringResource("Copy QR code image", bundle: .module))) {
-                        ShareLink(
-                            item: QRCodePNG(string: payload.encodedString, correction: draft.correction),
-                            preview: SharePreview("QR Code", image: Image(uiImage: rendered.copyImage))
-                        ) {
-                            Label(LocalizedStringResource("Share", bundle: .module), systemImage: "square.and.arrow.up")
-                        }
-                        .buttonStyle(.glass)
-                        .accessibilityLabel(LocalizedStringResource("Share QR code image", bundle: .module))
-                    }
                 case .failure(let error):
                     Label(error.localizedDescription, systemImage: "exclamationmark.triangle")
                 }
@@ -319,12 +325,11 @@ struct QRStudioScreen: View {
             ContentUnavailableView {
                 Label(LocalizedStringResource("Camera Access Needed", bundle: .module), systemImage: "camera")
             } actions: {
-                Button(LocalizedStringResource("Open Settings", bundle: .module), systemImage: "gear") {
+                Button(LocalizedStringResource("Open Settings", bundle: .module)) {
                     if let url = URL(string: UIApplication.openSettingsURLString) {
                         openURL(url)
                     }
                 }
-                .buttonStyle(.glass)
             }
         } else {
             Button {
@@ -369,7 +374,6 @@ struct QRStudioScreen: View {
             } label: {
                 Label(LocalizedStringResource("Open Link", bundle: .module), systemImage: "safari")
             }
-            .buttonStyle(.glass)
             .accessibilityLabel(LocalizedStringResource("Open link", bundle: .module))
         case .text(let text):
             CopyableRow(CopyButton(text: text, accessibilityLabel: LocalizedStringResource("Copy text", bundle: .module))) {

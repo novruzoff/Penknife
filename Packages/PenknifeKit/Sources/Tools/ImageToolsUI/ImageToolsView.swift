@@ -77,12 +77,36 @@ struct ImageToolsScreen: View {
             }
         }
         .navigationTitle(Text(ImageToolsEngine.descriptor.title))
-        .toolbar(overflowing: .first) {
+        // Save to Photos is the one primary action, pinned above the tab bar.
+        .primaryActionBar(isShareSheet: false) {
             if !model.items.isEmpty {
-                ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    Task { await saver.save(model.outputFiles) }
+                } label: {
+                    Label(LocalizedStringResource("Save to Photos", bundle: .module), systemImage: "square.and.arrow.down")
+                }
+                .disabled(!model.allProcessed || saver.isSaving)
+            }
+        }
+        // Share, Save to Files, and Clear All in the More menu.
+        .resultToolbar(isShareSheet: false) {
+            if !model.items.isEmpty {
+                ShareLink(items: model.outputFiles) {
+                    Label(LocalizedStringResource("Share", bundle: .module), systemImage: "square.and.arrow.up")
+                }
+                .disabled(!model.allProcessed)
+                Button {
+                    isShowingExporter = true
+                } label: {
+                    Label(LocalizedStringResource("Save to Files", bundle: .module), systemImage: "folder.badge.plus")
+                }
+                .disabled(!model.allProcessed)
+                Menu {
                     Button(LocalizedStringResource("Clear All", bundle: .module), systemImage: "trash", role: .destructive) {
                         model.tearDown()
                     }
+                } label: {
+                    Label(LocalizedStringResource("More", bundle: .module), systemImage: "ellipsis")
                 }
             }
         }
@@ -185,27 +209,6 @@ struct ImageToolsScreen: View {
 
     private var actionsSection: some View {
         Section {
-            FormActionRow {
-                ShareLink(items: model.outputFiles) {
-                    Label(LocalizedStringResource("Share", bundle: .module), systemImage: "square.and.arrow.up")
-                }
-                .disabled(!model.allProcessed)
-
-                Button {
-                    Task { await saver.save(model.outputFiles) }
-                } label: {
-                    Label(LocalizedStringResource("Save to Photos", bundle: .module), systemImage: "square.and.arrow.down")
-                }
-                .disabled(!model.allProcessed || saver.isSaving)
-
-                Button {
-                    isShowingExporter = true
-                } label: {
-                    Label(LocalizedStringResource("Save to Files", bundle: .module), systemImage: "folder.badge.plus")
-                }
-                .disabled(!model.allProcessed)
-            }
-
             if saver.isSaving {
                 ProgressView()
                     .frame(maxWidth: .infinity)
@@ -221,7 +224,6 @@ struct ImageToolsScreen: View {
                         openURL(url)
                     }
                 }
-                .buttonStyle(.glass)
             }
             if let exportMessage {
                 Label(exportMessage, systemImage: "folder")

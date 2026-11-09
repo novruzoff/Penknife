@@ -31,7 +31,6 @@ struct ContrastCheckerView: View {
                     text = background
                     background = previous
                 }
-                .buttonStyle(.glass)
             }
 
             Section {
@@ -94,7 +93,7 @@ struct ContrastCheckerView: View {
 
     private func levelRow(_ title: LocalizedStringResource, passes: Bool, needs: String) -> some View {
         LabeledContent {
-            Label(passes ? "Pass" : "Fail", systemImage: passes ? "checkmark.circle.fill" : "xmark.circle")
+            StatusText(passes ? LocalizedStringResource("Pass", bundle: .module) : LocalizedStringResource("Fail", bundle: .module), systemImage: passes ? "checkmark.circle.fill" : "xmark.circle")
                 .foregroundStyle(passes ? .green : .red)
         } label: {
             VStack(alignment: .leading) {
@@ -135,6 +134,5 @@ struct ContrastCheckerView: View {
             Button(LocalizedStringResource("Use Picked Color", bundle: .module), systemImage: "eyedropper") {
                 color.wrappedValue = current
             }
-            .buttonStyle(.glass)
     }
 }

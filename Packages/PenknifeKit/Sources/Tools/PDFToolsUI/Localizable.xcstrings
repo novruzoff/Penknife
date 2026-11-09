@@ -17,6 +17,9 @@
     "%lld dpi" : {
 
     },
+    "^[%lld page](inflect: true)" : {
+
+    },
     "^[%lld page](inflect: true) · %@" : {
 
     },
@@ -72,7 +75,13 @@
     "Create PDF (^[%lld Page](inflect: true))" : {
 
     },
-    "Delete Selected Pages" : {
+    "Delete" : {
+
+    },
+    "Discard Changes" : {
+
+    },
+    "Discard Changes?" : {
 
     },
     "Done" : {
@@ -87,7 +96,7 @@
     "Enter Password for \"%@\"" : {
 
     },
-    "Extract Selected as New PDF" : {
+    "Extract" : {
 
     },
     "Fit Image" : {
@@ -128,6 +137,9 @@
 
     },
     "Merge PDFs" : {
+
+    },
+    "More" : {
 
     },
     "Move Down" : {
@@ -199,7 +211,13 @@
     "Result" : {
 
     },
-    "Save New PDF (^[%lld Page](inflect: true))" : {
+    "Rotate Left" : {
+
+    },
+    "Rotate Right" : {
+
+    },
+    "Save" : {
 
     },
     "Save to Files" : {
@@ -236,12 +254,6 @@
 
     },
     "The new file is not password-protected." : {
-
-    },
-    "Turn Left" : {
-
-    },
-    "Turn Right" : {
 
     },
     "turned %lld degrees" : {

@@ -112,14 +112,23 @@ final class PageEditorModel {
 
 /// Edit Pages: select pages in a thumbnail grid to turn, delete or
 /// extract them; reorder them in a list; then save a new PDF.
+///
+/// In the app it is a full-screen modal (``PDFToolsHome``), so the tab bar
+/// is covered rather than hidden: Cancel at the leading end (it asks
+/// before discarding unsaved edits), Save at the trailing end, the page
+/// actions in the bottom toolbar, and Reorder and Undo All Changes in a
+/// More menu. In the share sheet it is pushed, with no tab bar: the page
+/// actions, the More menu and Save share the bottom bar.
 struct EditPagesScreen: View {
     @State var model: PDFWorkModel
     let isShareSheet: Bool
 
     /// The unsaved edits live in the model, so a rebuilt screen keeps them.
     private var editor: PageEditorModel { model.pageEditor }
+    @Environment(\.dismiss) private var dismiss
     @State private var isReordering = false
     @State private var isConfirmingUndo = false
+    @State private var isConfirmingDiscard = false
     /// Columns for the page grid, from the width the grid gets.
     @State private var columnCount = 3
     /// The narrowest a page column may be; grows with the text size.
@@ -128,9 +137,24 @@ struct EditPagesScreen: View {
 
     private var item: PDFWorkModel.Item? { model.pdfItems.first }
 
-    /// Sections: the PDF (with Add while there is none), its pages and the
-    /// page actions, then the result. Saving is the pinned primary button,
-    /// with the page count.
+    /// The PDF is read and its pages listed.
+    private var hasPages: Bool {
+        guard let item else { return false }
+        return item.isReady && item.info != nil
+    }
+
+    /// Edits that no saved PDF holds yet; a saved PDF's outputs are
+    /// cleared by any later edit.
+    private var hasUnsavedEdits: Bool {
+        editor.hasChanges && model.outputs(for: .editPages).isEmpty
+    }
+
+    private var canSave: Bool {
+        hasPages && editor.hasChanges && !editor.pages.isEmpty && !model.isWorking
+    }
+
+    /// Sections: the PDF (with Add while there is none), its pages, then
+    /// the result.
     var body: some View {
         Form {
             PDFItemsSection(model: model, title: LocalizedStringResource("PDF", bundle: .module), allowsReorder: false) {
@@ -138,27 +162,59 @@ struct EditPagesScreen: View {
                     PDFAddButtons(model: model, contentTypes: [.pdf], allowsMultiple: false)
                 }
             }
-            if let item, item.isReady, item.info != nil {
+            if hasPages {
                 pagesSection
-                actionsSection(item)
             }
-            PDFResultsSection(model: model, operation: .editPages)
+            // In the share sheet the bottom bar is full: Share and Save to
+            // Files go top trailing.
+            PDFResultsSection(model: model, operation: .editPages, isShareSheet: false)
         }
         .navigationTitle(LocalizedStringResource("Edit Pages", bundle: .module))
-        .primaryActionBar(isShareSheet: isShareSheet) {
-            if let item, item.isReady, item.info != nil {
-                Button {
-                    save(item, pages: editor.pages, suffix: "-edited")
-                } label: {
-                    Label {
-                        Text("Save New PDF (^[\(editor.pages.count) Page](inflect: true))", bundle: .module)
-                    } icon: {
-                        Image(systemName: "square.and.arrow.down")
+        .navigationSubtitle(hasPages ? Text("^[\(editor.pages.count) page](inflect: true)", bundle: .module) : Text(verbatim: ""))
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if !isShareSheet {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(closeTitle) {
+                        if hasUnsavedEdits { isConfirmingDiscard = true } else { dismiss() }
                     }
                 }
-                .disabled(!editor.hasChanges || editor.pages.isEmpty || model.isWorking)
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(LocalizedStringResource("Save", bundle: .module), role: .confirm, action: saveEdited)
+                        .disabled(!canSave)
+                }
+            }
+            if hasPages {
+                pageActions
+            }
+            if isShareSheet, hasPages {
+                ToolbarItem(placement: .bottomBar) {
+                    Button(LocalizedStringResource("Save", bundle: .module), action: saveEdited)
+                        .buttonStyle(.glassProminent)
+                        .disabled(!canSave)
+                }
             }
         }
+        .confirmationDialog(LocalizedStringResource("Discard Changes?", bundle: .module), isPresented: $isConfirmingDiscard, titleVisibility: .visible) {
+            Button(LocalizedStringResource("Discard Changes", bundle: .module), role: .destructive) {
+                editor.reset()
+                dismiss()
+            }
+            Button(LocalizedStringResource("Cancel", bundle: .module), role: .cancel) {}
+        }
+        .confirmationDialog(LocalizedStringResource("Undo all changes?", bundle: .module), isPresented: $isConfirmingUndo, titleVisibility: .visible) {
+            Button(LocalizedStringResource("Undo All Changes", bundle: .module), role: .destructive) {
+                editor.reset()
+            }
+        }
+        #if DEBUG
+        // UI tests: start with a generated PDF (Debug builds only).
+        .task {
+            if EditPagesFixture.isRequested, model.items.isEmpty, let file = try? EditPagesFixture.write() {
+                await model.importFiles([file], removeSourceFolder: true)
+            }
+        }
+        #endif
         .task(id: item.map { "\($0.id)-\($0.isReady)-\($0.info?.pageCount ?? 0)" }) {
             guard let item, item.isReady, let info = item.info else { return }
             await editor.load(item.source, pageCount: info.pageCount)
@@ -167,6 +223,58 @@ struct EditPagesScreen: View {
         .sheet(isPresented: $isReordering) {
             ReorderPagesSheet(editor: editor)
         }
+    }
+
+    /// "Done" once the edits are saved, "Cancel" before.
+    private var closeTitle: LocalizedStringResource {
+        !hasUnsavedEdits && !model.outputs(for: .editPages).isEmpty
+            ? LocalizedStringResource("Done", bundle: .module)
+            : LocalizedStringResource("Cancel", bundle: .module)
+    }
+
+    /// Rotate Left, Rotate Right, Extract and Delete as icons, then the
+    /// More menu. In the share sheet Extract moves into the menu, leaving
+    /// room for Save.
+    @ToolbarContentBuilder
+    private var pageActions: some ToolbarContent {
+        let noSelection = editor.selection.isEmpty
+        ToolbarItemGroup(placement: .bottomBar) {
+            Button(LocalizedStringResource("Rotate Left", bundle: .module), systemImage: "rotate.left") { editor.rotateSelected(by: -90) }
+                .disabled(noSelection)
+            Button(LocalizedStringResource("Rotate Right", bundle: .module), systemImage: "rotate.right") { editor.rotateSelected(by: 90) }
+                .disabled(noSelection)
+            if !isShareSheet {
+                extractButton
+            }
+            Button(LocalizedStringResource("Delete", bundle: .module), systemImage: "trash", role: .destructive) { editor.deleteSelected() }
+                .tint(.red)
+                .disabled(noSelection || editor.selection.count == editor.pages.count)
+        }
+        ToolbarSpacer(.flexible, placement: .bottomBar)
+        ToolbarItem(placement: .bottomBar) {
+            Menu {
+                if isShareSheet {
+                    extractButton
+                }
+                Button(LocalizedStringResource("Reorder Pages", bundle: .module), systemImage: "arrow.up.arrow.down") { isReordering = true }
+                    .disabled(editor.pages.count < 2)
+                Section {
+                    Button(LocalizedStringResource("Undo All Changes", bundle: .module), systemImage: "arrow.uturn.backward", role: .destructive) {
+                        isConfirmingUndo = true
+                    }
+                    .disabled(!editor.hasChanges)
+                }
+            } label: {
+                Label(LocalizedStringResource("More", bundle: .module), systemImage: "ellipsis")
+            }
+        }
+    }
+
+    private var extractButton: some View {
+        Button(LocalizedStringResource("Extract", bundle: .module), systemImage: "doc.on.doc") {
+            if let item { save(item, pages: editor.selectedPages, suffix: "-extracted") }
+        }
+        .disabled(editor.selection.isEmpty || model.isWorking)
     }
 
     private var pagesSection: some View {
@@ -204,45 +312,9 @@ struct EditPagesScreen: View {
         }
     }
 
-    /// The page actions as glass buttons; Undo All Changes in a section of
-    /// its own, confirmed before the edits are discarded.
-    @ViewBuilder
-    private func actionsSection(_ item: PDFWorkModel.Item) -> some View {
-        Section {
-            FormActionRow {
-                Button(LocalizedStringResource("Turn Left", bundle: .module), systemImage: "rotate.left") { editor.rotateSelected(by: -90) }
-                    .disabled(editor.selection.isEmpty)
-                Button(LocalizedStringResource("Turn Right", bundle: .module), systemImage: "rotate.right") { editor.rotateSelected(by: 90) }
-                    .disabled(editor.selection.isEmpty)
-            }
-            FormActionRow {
-                Button(LocalizedStringResource("Reorder Pages", bundle: .module), systemImage: "arrow.up.arrow.down") { isReordering = true }
-                    .disabled(editor.pages.count < 2)
-            }
-            FormActionRow {
-                Button(LocalizedStringResource("Extract Selected as New PDF", bundle: .module), systemImage: "doc.on.doc") {
-                    save(item, pages: editor.selectedPages, suffix: "-extracted")
-                }
-                .disabled(editor.selection.isEmpty || model.isWorking)
-            }
-            FormActionRow {
-                Button(LocalizedStringResource("Delete Selected Pages", bundle: .module), systemImage: "trash", role: .destructive) { editor.deleteSelected() }
-                    .disabled(editor.selection.isEmpty || editor.selection.count == editor.pages.count)
-            }
-        }
-
-        Section {
-            Button(LocalizedStringResource("Undo All Changes", bundle: .module), systemImage: "arrow.uturn.backward", role: .destructive) {
-                isConfirmingUndo = true
-            }
-            .buttonStyle(.glass)
-            .disabled(!editor.hasChanges)
-        }
-        .confirmationDialog(LocalizedStringResource("Undo all changes?", bundle: .module), isPresented: $isConfirmingUndo, titleVisibility: .visible) {
-            Button(LocalizedStringResource("Undo All Changes", bundle: .module), role: .destructive) {
-                editor.reset()
-            }
-        }
+    private func saveEdited() {
+        guard let item else { return }
+        save(item, pages: editor.pages, suffix: "-edited")
     }
 
     private func save(_ item: PDFWorkModel.Item, pages: [PageEditorModel.Page], suffix: String) {

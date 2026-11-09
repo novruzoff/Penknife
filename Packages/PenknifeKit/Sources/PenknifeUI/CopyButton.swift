@@ -12,6 +12,8 @@ public struct CopyButton: View {
     }
 
     private let content: Content
+    /// Set by ``inToolbar()``: the toolbar draws the button.
+    private var isToolbarItem = false
     /// What VoiceOver reads. A resource, not a key, so it carries the
     /// caller's bundle and resolves in the caller's own string catalog.
     private let accessibilityLabel: LocalizedStringResource
@@ -82,9 +84,31 @@ public struct CopyButton: View {
         // accessibility label, "Copy <name>". Borderless, so in a form only
         // the icon reacts, not the whole row.
         .labelStyle(.iconOnly)
-        .buttonStyle(.borderless)
+        .modifier(CopyButtonStyle(isToolbarItem: isToolbarItem))
         .accessibilityLabel(Text(accessibilityLabel))
         .sensoryFeedback(.success, trigger: copyCount)
+    }
+
+    /// The same button as a toolbar item, next to Share: the toolbar gives
+    /// it its look, so it isn't borderless.
+    public func inToolbar() -> CopyButton {
+        var copy = self
+        copy.isToolbarItem = true
+        return copy
+    }
+}
+
+/// Borderless in a form, so only the icon reacts and not the whole row;
+/// left to the toolbar in a toolbar.
+private struct CopyButtonStyle: ViewModifier {
+    let isToolbarItem: Bool
+
+    func body(content: Content) -> some View {
+        if isToolbarItem {
+            content
+        } else {
+            content.buttonStyle(.borderless)
+        }
     }
 }
 

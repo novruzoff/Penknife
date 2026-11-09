@@ -85,21 +85,21 @@ struct JobDetailView: View {
                 exportSection(job: job, outputs: outputs)
             }
 
+            // Plain rows; the destructive one last.
             Section {
-                FormActionRow {
-                    if job.state == .running || job.state == .pending {
-                        Button("Cancel Job", systemImage: "xmark.circle") {
-                            Task { await model.cancel(job) }
-                        }
+                if job.state == .running || job.state == .pending {
+                    Button("Cancel Job", systemImage: "xmark.circle") {
+                        Task { await model.cancel(job) }
                     }
-                    if job.state == .failed || job.state == .cancelled {
-                        Button("Retry", systemImage: "arrow.clockwise") {
-                            Task { await model.retry(job) }
-                        }
+                }
+                if job.state == .failed || job.state == .cancelled {
+                    Button("Retry", systemImage: "arrow.clockwise") {
+                        Task { await model.retry(job) }
                     }
-                    Button("Delete Job", systemImage: "trash", role: .destructive) {
-                        isConfirmingDelete = true
-                    }
+                }
+                // Red text only, as destructive rows in Apple's apps.
+                Button("Delete Job", role: .destructive) {
+                    isConfirmingDelete = true
                 }
             }
         }
@@ -135,22 +135,19 @@ struct JobDetailView: View {
     @ViewBuilder
     private func exportSection(job: Job, outputs: [URL]) -> some View {
         Section {
-            FormActionRow {
+            // Only photos and videos can go to Photos.
+            if !outputs.isEmpty, outputs.allSatisfy(PhotoLibrarySaver.canSave) {
                 Button {
-                    isShowingExporter = true
+                    Task { await saver.save(outputs) }
                 } label: {
-                    Label("Save to Files", systemImage: "folder.badge.plus")
+                    Label("Save to Photos", systemImage: "square.and.arrow.down")
                 }
-
-                // Only photos and videos can go to Photos.
-                if !outputs.isEmpty, outputs.allSatisfy(PhotoLibrarySaver.canSave) {
-                    Button {
-                        Task { await saver.save(outputs) }
-                    } label: {
-                        Label("Save to Photos", systemImage: "square.and.arrow.down")
-                    }
-                    .disabled(saver.isSaving)
-                }
+                .disabled(saver.isSaving)
+            }
+            Button {
+                isShowingExporter = true
+            } label: {
+                Label("Save to Files", systemImage: "folder.badge.plus")
             }
 
             if saver.isSaving {
@@ -168,7 +165,6 @@ struct JobDetailView: View {
                         openURL(url)
                     }
                 }
-                .buttonStyle(.glass)
             }
             if let exportMessage {
                 Label(exportMessage, systemImage: "folder")

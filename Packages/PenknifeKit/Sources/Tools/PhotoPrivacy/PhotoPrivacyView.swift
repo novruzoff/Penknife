@@ -71,13 +71,29 @@ struct PhotoPrivacyScreen: View {
             }
         }
         .navigationTitle(Text(PhotoPrivacyEngine.descriptor.title))
-        .toolbar(overflowing: .first) {
+        // Save to Photos is the one primary action, pinned above the tab
+        // bar. It saves the cleaned copies, never the originals.
+        .primaryActionBar(isShareSheet: false) {
             if !model.items.isEmpty {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button(LocalizedStringResource("Clear All", bundle: .module), systemImage: "trash", role: .destructive) {
-                        model.tearDown()
-                    }
+                Button {
+                    Task { await saver.save(model.cleanedFiles) }
+                } label: {
+                    Label(LocalizedStringResource("Save to Photos", bundle: .module), systemImage: "square.and.arrow.down")
                 }
+                .disabled(!model.allCleaned || saver.isSaving)
+            }
+        }
+        // Share and Clear All; two items, so no More menu.
+        .resultToolbar(isShareSheet: false) {
+            if !model.items.isEmpty {
+                ShareLink(items: model.cleanedFiles) {
+                    Label(LocalizedStringResource("Share Clean Copies", bundle: .module), systemImage: "square.and.arrow.up")
+                }
+                .disabled(!model.allCleaned)
+                Button(LocalizedStringResource("Clear All", bundle: .module), systemImage: "trash", role: .destructive) {
+                    model.tearDown()
+                }
+                .tint(.red)
             }
         }
         .fileImporter(
@@ -159,21 +175,6 @@ struct PhotoPrivacyScreen: View {
 
     private var actionsSection: some View {
         Section {
-            FormActionRow {
-                ShareLink(items: model.cleanedFiles) {
-                    Label(LocalizedStringResource("Share Clean Copies", bundle: .module), systemImage: "square.and.arrow.up")
-                }
-                .disabled(!model.allCleaned)
-
-                // Saves the cleaned copies, never the originals, as new photos.
-                Button {
-                    Task { await saver.save(model.cleanedFiles) }
-                } label: {
-                    Label(LocalizedStringResource("Save to Photos", bundle: .module), systemImage: "square.and.arrow.down")
-                }
-                .disabled(!model.allCleaned || saver.isSaving)
-            }
-
             if saver.isSaving {
                 ProgressView()
                     .frame(maxWidth: .infinity)
@@ -198,7 +199,6 @@ struct PhotoPrivacyScreen: View {
                         openURL(url)
                     }
                 }
-                .buttonStyle(.glass)
             }
         } footer: {
             Text("Only copies are cleaned; originals keep their metadata.", bundle: .module)

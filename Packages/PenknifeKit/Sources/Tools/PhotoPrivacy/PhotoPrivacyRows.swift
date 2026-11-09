@@ -33,7 +33,7 @@ struct PhotoPrivacyItemRow: View {
 
                 // What the cleaned copy no longer contains.
                 if let result = item.result {
-                    Label(removedText(result), systemImage: "checkmark.circle")
+                    StatusText(removedText(result), systemImage: "checkmark.circle")
                         .font(.subheadline)
 
                     // Depth, mattes and HDR gain maps the original had:
@@ -44,7 +44,7 @@ struct PhotoPrivacyItemRow: View {
                             .foregroundStyle(.secondary)
                     }
                     if !result.removedAuxiliary.isEmpty {
-                        Label(LocalizedStringResource("Not kept: \(result.removedAuxiliary.listTitle)", bundle: .module), systemImage: "exclamationmark.triangle")
+                        StatusText(LocalizedStringResource("Not kept: \(result.removedAuxiliary.listTitle)", bundle: .module), systemImage: "exclamationmark.triangle")
                             .font(.footnote)
                     }
                 } else if isCleaning, item.errorMessage == nil {
@@ -54,17 +54,17 @@ struct PhotoPrivacyItemRow: View {
                 }
 
                 if let message = item.errorMessage {
-                    Label(message, systemImage: "exclamationmark.triangle")
+                    StatusText(message, systemImage: "exclamationmark.triangle")
                         .font(.subheadline)
                 }
 
                 // The result of saving this photo's cleaned copy.
                 switch saveOutcome {
                 case .saved:
-                    Label(LocalizedStringResource("Saved to Photos", bundle: .module), systemImage: "photo.badge.checkmark")
+                    StatusText(LocalizedStringResource("Saved to Photos", bundle: .module), systemImage: "photo.badge.checkmark")
                         .font(.subheadline)
                 case .failed(let message):
-                    Label(LocalizedStringResource("Not saved to Photos: \(message)", bundle: .module), systemImage: "exclamationmark.triangle")
+                    StatusText(LocalizedStringResource("Not saved to Photos: \(message)", bundle: .module), systemImage: "exclamationmark.triangle")
                         .font(.subheadline)
                 case nil:
                     EmptyView()

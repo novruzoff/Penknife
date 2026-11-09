@@ -1,7 +1,13 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ %@" : {
+
+    },
     "Adding photos is restricted on this iPhone, for example by Screen Time or device management." : {
+
+    },
+    "Clear" : {
 
     },
     "Copy" : {

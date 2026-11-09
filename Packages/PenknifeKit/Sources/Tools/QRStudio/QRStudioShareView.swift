@@ -49,20 +49,9 @@ public struct QRStudioShareView: View {
                 Section(LocalizedStringResource("QR Code", bundle: .module)) {
                     switch rendered {
                     case .success(let code)?:
+                        // Copy and Share are bottom-bar icons.
                         QRCodeImageView(image: code.preview, accessibilityLabel: payload.imageAccessibilityLabel)
                             .padding(.vertical)
-
-                        // Share, with the copy icon at the end of its row.
-                        CopyableRow(CopyButton(image: code.copyImage, accessibilityLabel: LocalizedStringResource("Copy QR code image", bundle: .module))) {
-                            ShareLink(
-                                item: QRCodePNG(string: string, correction: Self.correction),
-                                preview: SharePreview("QR Code", image: Image(uiImage: code.copyImage))
-                            ) {
-                                Label(LocalizedStringResource("Share", bundle: .module), systemImage: "square.and.arrow.up")
-                            }
-                            .buttonStyle(.glass)
-                            .accessibilityLabel(LocalizedStringResource("Share QR code image", bundle: .module))
-                        }
                     case .failure(let error)?:
                         Label(error.localizedDescription, systemImage: "exclamationmark.triangle")
                     case nil:
@@ -88,6 +77,19 @@ public struct QRStudioShareView: View {
         .measuresFoldForContent()
         .navigationTitle(Text(QRStudioEngine.descriptor.title))
         .navigationBarTitleDisplayMode(.inline)
+        .resultToolbar(isShareSheet: true) {
+            if let string, let code {
+                CopyButton(image: code.copyImage, accessibilityLabel: LocalizedStringResource("Copy QR code image", bundle: .module))
+                    .inToolbar()
+                ShareLink(
+                    item: QRCodePNG(string: string, correction: Self.correction),
+                    preview: SharePreview("QR Code", image: Image(uiImage: code.copyImage))
+                ) {
+                    Label(LocalizedStringResource("Share", bundle: .module), systemImage: "square.and.arrow.up")
+                }
+                .accessibilityLabel(LocalizedStringResource("Share QR code image", bundle: .module))
+            }
+        }
         .toolbar(overflowing: .last) {
             ToolbarItem(placement: .confirmationAction) {
                 Button(LocalizedStringResource("Done", bundle: .module), action: onDone)

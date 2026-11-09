@@ -42,6 +42,24 @@ struct TextToolsRequest: Equatable {
     }
 }
 
+/// Copy and Share for a text result, as toolbar items
+/// (``SwiftUICore/View/resultToolbar(isShareSheet:items:)``); nothing for
+/// other results, which copy from their own rows.
+struct TextResultActions: View {
+    let result: TextToolsResult?
+
+    var body: some View {
+        if case .text(let text)? = result, !text.isEmpty {
+            CopyButton(text: text, accessibilityLabel: LocalizedStringResource("Copy result", bundle: .module))
+                .inToolbar()
+            ShareLink(item: text) {
+                Label(LocalizedStringResource("Share", bundle: .module), systemImage: "square.and.arrow.up")
+            }
+            .accessibilityLabel(LocalizedStringResource("Share result", bundle: .module))
+        }
+    }
+}
+
 /// Form sections that display a ``TextToolsResult``.
 struct TextToolsResultSections: View {
     let result: TextToolsResult
@@ -66,15 +84,8 @@ struct TextToolsResultSections: View {
                     Text("Empty result", bundle: .module)
                         .foregroundStyle(.secondary)
                 } else {
-                    CopyableRow(CopyButton(text: text, accessibilityLabel: LocalizedStringResource("Copy result", bundle: .module))) {
-                        MonospacedText(text)
-                    }
-                    FormActionRow {
-                        ShareLink(item: text) {
-                            Label(LocalizedStringResource("Share", bundle: .module), systemImage: "square.and.arrow.up")
-                        }
-                        .accessibilityLabel(LocalizedStringResource("Share result", bundle: .module))
-                    }
+                    // Copy and Share are in the toolbar (TextResultActions).
+                    MonospacedText(text)
                 }
             }
 
@@ -134,10 +145,10 @@ private struct JWTSections: View {
             if let isExpired = token.isExpired(at: .now) {
                 LabeledContent(LocalizedStringResource("Status", bundle: .module)) {
                     if isExpired {
-                        Label(LocalizedStringResource("Expired", bundle: .module), systemImage: "xmark.circle")
+                        StatusText(LocalizedStringResource("Expired", bundle: .module), systemImage: "xmark.circle")
                             .foregroundStyle(.red)
                     } else {
-                        Label(LocalizedStringResource("Not Expired", bundle: .module), systemImage: "checkmark.circle")
+                        StatusText(LocalizedStringResource("Not Expired", bundle: .module), systemImage: "checkmark.circle")
                             .foregroundStyle(.green)
                     }
                 }

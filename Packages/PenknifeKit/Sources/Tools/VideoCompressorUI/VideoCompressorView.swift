@@ -253,7 +253,6 @@ struct VideoCompressorScreen: View {
                         if let queuedJob {
                             Label(LocalizedStringResource("Compressing in the Jobs tab.", bundle: .module), systemImage: "checkmark.circle")
                             Button(LocalizedStringResource("Show Job", bundle: .module), systemImage: "tray") { openURL(JobLink.url(for: queuedJob)) }
-                                .buttonStyle(.glass)
                         }
                         if let jobError {
                             Label(jobError, systemImage: "exclamationmark.triangle")

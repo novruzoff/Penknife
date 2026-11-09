@@ -73,7 +73,6 @@ public struct ImageToolsShareView: View {
                             store.map(ImageToolsShareRunRecord.init)?.clearInterruptedRun()
                             waitsForConvert = false
                         }
-                        .buttonStyle(.glass)
                     }
                 }
 

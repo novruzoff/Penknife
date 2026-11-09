@@ -118,18 +118,18 @@ struct NetworkToolsHome: View {
     }
 }
 
-/// Share and Copy for a check's text report, on one row: Share, with the
-/// copy icon at its trailing end.
+/// Copy and Share for a check's text report, as toolbar icons
+/// (``SwiftUICore/View/resultToolbar(isShareSheet:items:)``); nothing
+/// before there is a report.
 struct ReportActions: View {
-    let report: String
+    let report: String?
 
     var body: some View {
-        Section {
-            CopyableRow(CopyButton(text: report, accessibilityLabel: LocalizedStringResource("Copy result", bundle: .module))) {
-                ShareLink(item: report) {
-                    Label(LocalizedStringResource("Share", bundle: .module), systemImage: "square.and.arrow.up")
-                }
-                .buttonStyle(.glass)
+        if let report {
+            CopyButton(text: report, accessibilityLabel: LocalizedStringResource("Copy result", bundle: .module))
+                .inToolbar()
+            ShareLink(item: report) {
+                Label(LocalizedStringResource("Share", bundle: .module), systemImage: "square.and.arrow.up")
             }
         }
     }
@@ -145,13 +145,10 @@ struct RunControls<Value: Sendable>: View {
         if run.isRunning || run.error != nil {
             Section {
                 if run.isRunning {
-                    HStack {
-                        ProgressView()
-                            .accessibilityLabel(LocalizedStringResource("Running", bundle: .module))
-                        Spacer()
-                        Button(LocalizedStringResource("Cancel", bundle: .module), systemImage: "xmark", role: .cancel) { run.cancel() }
-                            .buttonStyle(.glass)
-                    }
+                    ProgressView()
+                        .frame(maxWidth: .infinity)
+                        .accessibilityLabel(LocalizedStringResource("Running", bundle: .module))
+                    Button(LocalizedStringResource("Cancel", bundle: .module), role: .cancel) { run.cancel() }
                 }
                 if let error = run.error {
                     Label(error, systemImage: "exclamationmark.triangle")
@@ -212,7 +209,7 @@ struct HostField: View {
 @Observable
 final class HTTPInspectorDraft {
     var address: String {
-        didSet { if address != oldValue { validation.inputChanged() } }
+        didSet { if address != oldValue { inputChanged() } }
     }
     let run = NetworkRun<HTTPInspection>()
     /// An http:// address or a host that isn't a full internet address,
@@ -226,9 +223,18 @@ final class HTTPInspectorDraft {
     /// Run is enabled as soon as something is typed.
     var canRun: Bool { SubmitValidation<NetworkToolsError>.hasInput(address) }
 
-    /// Checks the address when Run is tapped; `false` shows the problem.
+    /// Checks the address when Run is tapped; `false` shows the problem,
+    /// and only it.
     func submit() -> Bool {
-        validation.submit(HTTPInspector.problem(with: address))
+        let valid = validation.submit(HTTPInspector.problem(with: address))
+        if !valid { run.clear() }
+        return valid
+    }
+
+    /// A new address: its problem and the last result no longer apply.
+    private func inputChanged() {
+        validation.inputChanged()
+        run.clear()
     }
 }
 
@@ -276,10 +282,12 @@ struct HTTPInspectorScreen: View {
                 ForEach(Array(result.certificates.enumerated()), id: \.offset) { index, certificate in
                     certificateSection(certificate, index: index)
                 }
-                ReportActions(report: result.report)
             }
         }
         .navigationTitle(LocalizedStringResource("HTTPS Inspector", bundle: .module))
+        .resultToolbar(isShareSheet: isShareSheet) {
+            ReportActions(report: run.value?.report)
+        }
         .primaryActionBar(isShareSheet: isShareSheet) {
             RunButton(run: run, title: LocalizedStringResource("Run", bundle: .module), isEnabled: draft.canRun, action: start)
         }
@@ -351,9 +359,11 @@ struct HTTPInspectorScreen: View {
 @Observable
 final class DNSLookupDraft {
     var host: String {
-        didSet { if host != oldValue { validation.inputChanged() } }
+        didSet { if host != oldValue { inputChanged() } }
     }
-    var types = Set(DNSRecordType.allCases)
+    var types = Set(DNSRecordType.allCases) {
+        didSet { if types != oldValue { inputChanged() } }
+    }
     let run = NetworkRun<[DNSTypeResult]>()
     /// A host that isn't a valid name or address, found when Look Up is
     /// tapped.
@@ -366,9 +376,19 @@ final class DNSLookupDraft {
     /// Look Up is enabled once a host is typed and a record type is on.
     var canRun: Bool { SubmitValidation<NetworkToolsError>.hasInput(host) && !types.isEmpty }
 
-    /// Checks the host when Look Up is tapped; `false` shows the problem.
+    /// Checks the host when Look Up is tapped; `false` shows the problem,
+    /// and only it.
     func submit() -> Bool {
-        validation.submit(HostInput.problem(with: host))
+        let valid = validation.submit(HostInput.problem(with: host))
+        if !valid { run.clear() }
+        return valid
+    }
+
+    /// A new host or record types: the problem and the last result no
+    /// longer apply.
+    private func inputChanged() {
+        validation.inputChanged()
+        run.clear()
     }
 }
 
@@ -414,13 +434,20 @@ struct DNSLookupScreen: View {
                         }
                     }
                 }
-                ReportActions(report: DNSLookup.report(host: (try? HostInput(draft.host).host) ?? draft.host, results: results.map { ($0.type, $0.records) }))
             }
         }
         .navigationTitle(LocalizedStringResource("DNS Lookup", bundle: .module))
+        .resultToolbar(isShareSheet: isShareSheet) {
+            ReportActions(report: run.value.map(report))
+        }
         .primaryActionBar(isShareSheet: isShareSheet) {
             RunButton(run: run, title: LocalizedStringResource("Look Up", bundle: .module), isEnabled: draft.canRun, action: start)
         }
+    }
+
+    /// The lookup's text report, for Copy and Share.
+    private func report(_ results: [DNSTypeResult]) -> String {
+        DNSLookup.report(host: (try? HostInput(draft.host).host) ?? draft.host, results: results.map { ($0.type, $0.records) })
     }
 
     private func start() {
@@ -449,9 +476,11 @@ struct DNSTypeResult: Sendable, Identifiable {
 @Observable
 final class TCPLatencyDraft {
     var host = "" {
-        didSet { if host != oldValue { validation.inputChanged() } }
+        didSet { if host != oldValue { inputChanged() } }
     }
-    var port = "443"
+    var port = "443" {
+        didSet { if port != oldValue { inputChanged() } }
+    }
     let run = NetworkRun<TCPLatencyResult>()
     /// A host that isn't a valid name or address, found when Run is tapped.
     private(set) var validation = SubmitValidation<NetworkToolsError>()
@@ -459,9 +488,18 @@ final class TCPLatencyDraft {
     /// Run is enabled as soon as a host is typed.
     var canRun: Bool { SubmitValidation<NetworkToolsError>.hasInput(host) }
 
-    /// Checks the host when Run is tapped; `false` shows the problem.
+    /// Checks the host when Run is tapped; `false` shows the problem, and
+    /// only it.
     func submit() -> Bool {
-        validation.submit(HostInput.problem(with: host))
+        let valid = validation.submit(HostInput.problem(with: host))
+        if !valid { run.clear() }
+        return valid
+    }
+
+    /// A new host or port: the problem and the last result no longer apply.
+    private func inputChanged() {
+        validation.inputChanged()
+        run.clear()
     }
 }
 
@@ -500,10 +538,12 @@ struct TCPLatencyScreen: View {
                         LabeledContent(LocalizedStringResource("Maximum", bundle: .module), value: TCPLatencyResult.milliseconds(maximum))
                     }
                 }
-                ReportActions(report: result.report)
             }
         }
         .navigationTitle(LocalizedStringResource("TCP Latency", bundle: .module))
+        .resultToolbar(isShareSheet: false) {
+            ReportActions(report: run.value?.report)
+        }
         .primaryActionBar(isShareSheet: false) {
             RunButton(run: run, title: LocalizedStringResource("Run", bundle: .module), isEnabled: draft.canRun, action: start)
         }
@@ -572,10 +612,12 @@ struct NetworkStatusScreen: View {
                         }
                     }
                 }
-                ReportActions(report: status.report)
             }
         }
         .navigationTitle(LocalizedStringResource("Network Status", bundle: .module))
+        .resultToolbar(isShareSheet: false) {
+            ReportActions(report: run.value?.report)
+        }
         .primaryActionBar(isShareSheet: false) {
             RunButton(run: run, title: LocalizedStringResource("Check Now", bundle: .module), isEnabled: true) {
                 // A new check may be on another network: ask again.
@@ -603,15 +645,13 @@ struct NetworkStatusScreen: View {
                 if let message = wifiName.state.message {
                     Label(message, systemImage: wifiName.state.offersSettings ? "location.slash" : "wifi.slash")
                 }
-                FormActionRow {
-                    Button(LocalizedStringResource("Show Wi-Fi Name", bundle: .module), systemImage: "wifi") {
-                        Task { await wifiName.show(isOnWiFi: isOnWiFi) }
-                    }
-                    if wifiName.state.offersSettings {
-                        Button(LocalizedStringResource("Open Settings", bundle: .module), systemImage: "gear") {
-                            if let url = URL(string: UIApplication.openSettingsURLString) {
-                                openURL(url)
-                            }
+                Button(LocalizedStringResource("Show Wi-Fi Name", bundle: .module), systemImage: "wifi") {
+                    Task { await wifiName.show(isOnWiFi: isOnWiFi) }
+                }
+                if wifiName.state.offersSettings {
+                    Button(LocalizedStringResource("Open Settings", bundle: .module), systemImage: "gear") {
+                        if let url = URL(string: UIApplication.openSettingsURLString) {
+                            openURL(url)
                         }
                     }
                 }

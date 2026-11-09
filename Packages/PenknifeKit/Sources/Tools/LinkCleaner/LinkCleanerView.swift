@@ -66,8 +66,9 @@ struct LinkCleanerScreen: View {
     public var body: some View {
         Form {
             // Input: a multi-line URL field so long tracking links stay
-            // fully visible, the system paste button (which does not
-            // trigger the paste permission prompt) and a Clear button.
+            // fully visible, with its own clear button, then the system
+            // paste button (which does not trigger the paste permission
+            // prompt).
             Section {
                 TextField(LocalizedStringResource("https://example.com/page", bundle: .module), text: $draft.input, axis: .vertical)
                     .lineLimit(1...6)
@@ -75,48 +76,31 @@ struct LinkCleanerScreen: View {
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .accessibilityLabel(LocalizedStringResource("Link", bundle: .module))
+                    .clearButton(text: $draft.input, accessibilityLabel: LocalizedStringResource("Clear link", bundle: .module))
 
-                FormActionRow {
-                    PasteButton(payloadType: String.self) { strings in
-                        if let first = strings.first {
-                            draft.input = first
-                        }
+                PasteButton(payloadType: String.self) { strings in
+                    if let first = strings.first {
+                        draft.input = first
                     }
-                    .accessibilityLabel(LocalizedStringResource("Paste link", bundle: .module))
-
-                    Button(role: .destructive) {
-                        draft.input = ""
-                    } label: {
-                        Label(LocalizedStringResource("Clear", bundle: .module), systemImage: "xmark.circle")
-                    }
-                    .disabled(draft.input.isEmpty)
-                    .accessibilityLabel(LocalizedStringResource("Clear link", bundle: .module))
                 }
+                .accessibilityLabel(LocalizedStringResource("Paste link", bundle: .module))
             } header: {
                 Text("Link", bundle: .module)
             }
 
             if let result {
-                // Output: the cleaned link with copy and share actions.
+                // Output: the cleaned link and Open Link; Copy and Share are
+                // in the toolbar.
                 Section(LocalizedStringResource("Clean Link", bundle: .module)) {
-                    CopyableRow(CopyButton(url: result.cleaned, accessibilityLabel: LocalizedStringResource("Copy clean link", bundle: .module))) {
-                        Text(result.cleaned.absoluteString)
-                            .textSelection(.enabled)
-                    }
+                    Text(result.cleaned.absoluteString)
+                        .textSelection(.enabled)
 
-                    FormActionRow {
-                        ShareLink(item: result.cleaned) {
-                            Label(LocalizedStringResource("Share", bundle: .module), systemImage: "square.and.arrow.up")
-                        }
-                        .accessibilityLabel(LocalizedStringResource("Share clean link", bundle: .module))
-
-                        Button {
-                            openURL(result.cleaned)
-                        } label: {
-                            Label(LocalizedStringResource("Open Link", bundle: .module), systemImage: "safari")
-                        }
-                        .accessibilityLabel(LocalizedStringResource("Open clean link", bundle: .module))
+                    Button {
+                        openURL(result.cleaned)
+                    } label: {
+                        Label(LocalizedStringResource("Open Link", bundle: .module), systemImage: "safari")
                     }
+                    .accessibilityLabel(LocalizedStringResource("Open clean link", bundle: .module))
                 }
 
                 // What was stripped, so the user can see the change.
@@ -133,6 +117,16 @@ struct LinkCleanerScreen: View {
             }
         }
         .navigationTitle(Text(LinkCleanerEngine.descriptor.title))
+        .resultToolbar(isShareSheet: false) {
+            if let result {
+                CopyButton(url: result.cleaned, accessibilityLabel: LocalizedStringResource("Copy clean link", bundle: .module))
+                    .inToolbar()
+                ShareLink(item: result.cleaned) {
+                    Label(LocalizedStringResource("Share", bundle: .module), systemImage: "square.and.arrow.up")
+                }
+                .accessibilityLabel(LocalizedStringResource("Share clean link", bundle: .module))
+            }
+        }
     }
 }
 

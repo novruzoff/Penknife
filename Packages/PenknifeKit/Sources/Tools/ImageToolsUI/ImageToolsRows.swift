@@ -59,16 +59,16 @@ struct ImageToolsItemRow: View {
                 }
 
                 if let message = item.errorMessage {
-                    Label(message, systemImage: "exclamationmark.triangle")
+                    StatusText(message, systemImage: "exclamationmark.triangle")
                         .font(.subheadline)
                 }
 
                 switch saveOutcome {
                 case .saved:
-                    Label(LocalizedStringResource("Saved to Photos", bundle: .module), systemImage: "photo.badge.checkmark")
+                    StatusText(LocalizedStringResource("Saved to Photos", bundle: .module), systemImage: "photo.badge.checkmark")
                         .font(.subheadline)
                 case .failed(let message):
-                    Label(LocalizedStringResource("Not saved to Photos: \(message)", bundle: .module), systemImage: "exclamationmark.triangle")
+                    StatusText(LocalizedStringResource("Not saved to Photos: \(message)", bundle: .module), systemImage: "exclamationmark.triangle")
                         .font(.subheadline)
                 case nil:
                     EmptyView()
