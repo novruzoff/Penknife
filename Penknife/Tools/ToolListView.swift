@@ -22,6 +22,10 @@ struct ToolListView: View {
 
     private var isSearching: Bool { !ToolSearch.words(in: query).isEmpty }
 
+    /// The list is the split view's sidebar, which has room for each tool's
+    /// summary; the iPhone list shows titles only.
+    private var isSidebar: Bool { selection != nil }
+
     /// The tools matching the search, in registry order.
     private var results: [ToolDescriptor] {
         ToolSearch.results(in: registry.all, matching: query, categoryTitle: { String(localized: $0.title) })
@@ -48,7 +52,7 @@ struct ToolListView: View {
                     ContentUnavailableView.search(text: query)
                 } else {
                     List(found, selection: selection) { tool in
-                        ToolRow(tool: tool)
+                        ToolRow(tool: tool, showsSummary: isSidebar)
                     }
                 }
             } else {
@@ -56,7 +60,7 @@ struct ToolListView: View {
                     ForEach(sections, id: \.category) { section in
                         Section {
                             ForEach(section.tools) { tool in
-                                ToolRow(tool: tool)
+                                ToolRow(tool: tool, showsSummary: isSidebar)
                             }
                         } header: {
                             Text(section.category.title)
@@ -69,15 +73,27 @@ struct ToolListView: View {
     }
 }
 
-/// A single tool row: icon and title. Tapping it pushes the tool's screen
-/// by ID in a stack, or selects it in a split view's sidebar.
+/// A single tool row: icon and title, with the tool's summary under the
+/// title in the sidebar. Tapping it pushes the tool's screen by ID in a
+/// stack, or selects it in a split view's sidebar.
 struct ToolRow: View {
     let tool: ToolDescriptor
+    /// Shows the summary as a second line; only the sidebar sets it.
+    var showsSummary = false
 
     var body: some View {
         NavigationLink(value: tool.id) {
             Label {
-                Text(tool.title)
+                if showsSummary {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(tool.title)
+                        Text(tool.summary)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                } else {
+                    Text(tool.title)
+                }
             } icon: {
                 Image(systemName: tool.systemImage)
             }
