@@ -26,28 +26,28 @@ struct HowPenknifeWorksView: View {
                     .frame(maxWidth: .infinity)
 
                 Text("How Penknife Works")
-                    .font(.largeTitle.bold())
+                    .font(.title.bold())
                     .accessibilityAddTraits(.isHeader)
 
                 VStack(alignment: .leading, spacing: 20) {
                     FeatureRow(
                         "Use the Share Sheet",
-                        "In Safari, Photos, Files and other apps, tap Share, then Penknife. It offers the tools that fit what you shared.",
+                        "Tap Share in any app, then Penknife, to use the tools that fit.",
                         systemImage: "square.and.arrow.up.fill"
                     )
                     FeatureRow(
                         "Keep Penknife Close",
-                        "In the share sheet, tap More at the end of the app row, then Edit, and add Penknife to Favorites.",
+                        "In the share sheet, tap More, then Edit, to add Penknife to Favorites.",
                         systemImage: "star.fill"
                     )
                     FeatureRow(
                         "Use Shortcuts",
-                        "Penknife's tools are actions in Shortcuts. Run them with Siri, Spotlight or the Action button.",
+                        "Penknife’s tools are actions in Shortcuts. Run them with Siri, Spotlight or the Action button.",
                         systemImage: "square.2.layers.3d.fill"
                     )
                     FeatureRow(
                         "Finish Big Jobs in the App",
-                        "Large videos and PDFs continue in the Jobs tab instead of the share sheet. A notification tells you when they're done.",
+                        "Large videos and PDFs finish in the Jobs tab. You’ll get a notification when they’re done.",
                         systemImage: "tray.fill"
                     )
                     FeatureRow(
@@ -59,7 +59,7 @@ struct HowPenknifeWorksView: View {
             }
             .frame(maxWidth: Self.maxContentWidth, alignment: .leading)
             .padding(.horizontal, 24)
-            .padding(.top, 16)
+            .padding(.top, 44)
             .padding(.bottom, 24)
             .frame(maxWidth: .infinity)
         }
@@ -68,6 +68,7 @@ struct HowPenknifeWorksView: View {
                 dismiss()
             } label: {
                 Text("Continue")
+                    .fontWeight(.semibold)
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.glassProminent)

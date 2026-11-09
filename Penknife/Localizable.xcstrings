@@ -112,10 +112,7 @@
     "How Penknife Works" : {
 
     },
-    "In Safari, Photos, Files and other apps, tap Share, then Penknife. It offers the tools that fit what you shared." : {
-
-    },
-    "In the share sheet, tap More at the end of the app row, then Edit, and add Penknife to Favorites." : {
+    "In the share sheet, tap More, then Edit, to add Penknife to Favorites." : {
 
     },
     "Job" : {
@@ -134,6 +131,9 @@
       "extractionState" : "manual"
     },
     "Keep Penknife Close" : {
+
+    },
+    "Large videos and PDFs finish in the Jobs tab. You’ll get a notification when they’re done." : {
 
     },
     "Look Up DNS" : {
@@ -175,7 +175,7 @@
     "Penknife File" : {
 
     },
-    "Penknife's tools are actions in Shortcuts. Run them with Siri, Spotlight or the Action button." : {
+    "Penknife’s tools are actions in Shortcuts. Run them with Siri, Spotlight or the Action button." : {
 
     },
     "Pretty-print and validate JSON." : {
@@ -241,6 +241,9 @@
     "Strip Metadata" : {
       "extractionState" : "manual"
     },
+    "Tap Share in any app, then Penknife, to use the tools that fit." : {
+
+    },
     "Text" : {
 
     },
@@ -269,9 +272,6 @@
 
     },
     "Version" : {
-
-    },
-    "Large videos and PDFs continue in the Jobs tab instead of the share sheet. A notification tells you when they're done." : {
 
     },
     "Waiting" : {
