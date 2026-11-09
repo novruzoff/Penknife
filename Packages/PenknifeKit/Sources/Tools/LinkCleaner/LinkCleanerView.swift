@@ -76,20 +76,22 @@ struct LinkCleanerScreen: View {
                     .autocorrectionDisabled()
                     .accessibilityLabel(LocalizedStringResource("Link", bundle: .module))
 
-                PasteButton(payloadType: String.self) { strings in
-                    if let first = strings.first {
-                        draft.input = first
+                FormActionRow {
+                    PasteButton(payloadType: String.self) { strings in
+                        if let first = strings.first {
+                            draft.input = first
+                        }
                     }
-                }
-                .accessibilityLabel(LocalizedStringResource("Paste link", bundle: .module))
+                    .accessibilityLabel(LocalizedStringResource("Paste link", bundle: .module))
 
-                Button(role: .destructive) {
-                    draft.input = ""
-                } label: {
-                    Label(LocalizedStringResource("Clear", bundle: .module), systemImage: "xmark.circle")
+                    Button(role: .destructive) {
+                        draft.input = ""
+                    } label: {
+                        Label(LocalizedStringResource("Clear", bundle: .module), systemImage: "xmark.circle")
+                    }
+                    .disabled(draft.input.isEmpty)
+                    .accessibilityLabel(LocalizedStringResource("Clear link", bundle: .module))
                 }
-                .disabled(draft.input.isEmpty)
-                .accessibilityLabel(LocalizedStringResource("Clear link", bundle: .module))
             } header: {
                 Text("Link", bundle: .module)
             }
@@ -102,17 +104,19 @@ struct LinkCleanerScreen: View {
                             .textSelection(.enabled)
                     }
 
-                    ShareLink(item: result.cleaned) {
-                        Label(LocalizedStringResource("Share", bundle: .module), systemImage: "square.and.arrow.up")
-                    }
-                    .accessibilityLabel(LocalizedStringResource("Share clean link", bundle: .module))
+                    FormActionRow {
+                        ShareLink(item: result.cleaned) {
+                            Label(LocalizedStringResource("Share", bundle: .module), systemImage: "square.and.arrow.up")
+                        }
+                        .accessibilityLabel(LocalizedStringResource("Share clean link", bundle: .module))
 
-                    Button {
-                        openURL(result.cleaned)
-                    } label: {
-                        Label(LocalizedStringResource("Open Link", bundle: .module), systemImage: "safari")
+                        Button {
+                            openURL(result.cleaned)
+                        } label: {
+                            Label(LocalizedStringResource("Open Link", bundle: .module), systemImage: "safari")
+                        }
+                        .accessibilityLabel(LocalizedStringResource("Open clean link", bundle: .module))
                     }
-                    .accessibilityLabel(LocalizedStringResource("Open clean link", bundle: .module))
                 }
 
                 // What was stripped, so the user can see the change.

@@ -46,12 +46,14 @@ final class VideoCompressorModel {
     /// The expected size for the current options.
     var estimatedBytes: Int? { info.map(options.estimatedBytes) }
 
-    /// Copies `url` into the model's folder and reads it.
+    /// Copies `url` into the model's folder and reads it. Loading shows
+    /// from the start, through the copy and the read.
     func importFile(_ url: URL, securityScoped: Bool = false, removeSourceFolder: Bool = false) async {
         generation += 1
         let run = generation
         problem = nil
         info = nil
+        isLoading = true
         do {
             scratch = nil
             let directory = try WorkDirectory.create(in: workParent)
@@ -62,8 +64,35 @@ final class VideoCompressorModel {
             await load(run: run)
         } catch {
             guard run == generation else { return }
+            isLoading = false
             problem = error.localizedDescription
         }
+    }
+
+    /// Shows the loading state at once, while the photo picker is still
+    /// transferring the video, which can take a while for one in iCloud,
+    /// before ``importFile(_:securityScoped:removeSourceFolder:)``. The new
+    /// video replaces the current one. Returns a token for
+    /// ``transferFailed(_:token:)`` and ``isCurrentTransfer(_:)``.
+    func beginTransfer() -> Int {
+        generation += 1
+        file = nil
+        info = nil
+        scratch = nil
+        problem = nil
+        isLoading = true
+        return generation
+    }
+
+    /// Whether `token` is still the newest video being loaded.
+    func isCurrentTransfer(_ token: Int) -> Bool { token == generation }
+
+    /// Ends a transfer that brought no video, with a message, unless a
+    /// newer video is already being loaded.
+    func transferFailed(_ message: String, token: Int) {
+        guard token == generation else { return }
+        isLoading = false
+        problem = message
     }
 
     /// Reads the current file, e.g. a shared one.
@@ -224,6 +253,7 @@ struct VideoCompressorScreen: View {
                         if let queuedJob {
                             Label(LocalizedStringResource("Compressing in the Jobs tab.", bundle: .module), systemImage: "checkmark.circle")
                             Button(LocalizedStringResource("Show Job", bundle: .module), systemImage: "tray") { openURL(JobLink.url(for: queuedJob)) }
+                                .buttonStyle(.glass)
                         }
                         if let jobError {
                             Label(jobError, systemImage: "exclamationmark.triangle")
@@ -253,9 +283,23 @@ struct VideoCompressorScreen: View {
             guard let item = pickerItem else { return }
             pickerItem = nil
             queuedJob = nil
+            jobError = nil
+            // Loading shows at once: a video in iCloud can take a while to
+            // arrive. A failed transfer says so instead of doing nothing.
+            let token = model.beginTransfer()
             Task {
-                if let file = try? await item.loadTransferable(type: PickedMovieFile.self) {
+                do {
+                    guard let file = try await item.loadTransferable(type: PickedMovieFile.self) else {
+                        model.transferFailed(Self.transferFailure, token: token)
+                        return
+                    }
+                    guard model.isCurrentTransfer(token) else {
+                        try? FileManager.default.removeItem(at: file.url.deletingLastPathComponent())
+                        return
+                    }
                     await model.importFile(file.url, removeSourceFolder: true)
+                } catch {
+                    model.transferFailed(Self.transferFailure, token: token)
                 }
             }
         }
@@ -268,6 +312,11 @@ struct VideoCompressorScreen: View {
             settings[VideoCompressorSettings.optionsKey] = model.options
             queuedJob = nil
         }
+    }
+
+    /// Shown when the photo picker can't hand over the chosen video.
+    private static var transferFailure: String {
+        String(localized: "The video couldn't be loaded. Try again, or choose it from Files.", bundle: .module)
     }
 
     /// "0:42 · 24.6 MB": the video's length and size.

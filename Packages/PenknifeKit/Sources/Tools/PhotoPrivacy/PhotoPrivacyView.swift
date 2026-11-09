@@ -159,18 +159,20 @@ struct PhotoPrivacyScreen: View {
 
     private var actionsSection: some View {
         Section {
-            ShareLink(items: model.cleanedFiles) {
-                Label(LocalizedStringResource("Share Clean Copies", bundle: .module), systemImage: "square.and.arrow.up")
-            }
-            .disabled(!model.allCleaned)
+            FormActionRow {
+                ShareLink(items: model.cleanedFiles) {
+                    Label(LocalizedStringResource("Share Clean Copies", bundle: .module), systemImage: "square.and.arrow.up")
+                }
+                .disabled(!model.allCleaned)
 
-            // Saves the cleaned copies, never the originals, as new photos.
-            Button {
-                Task { await saver.save(model.cleanedFiles) }
-            } label: {
-                Label(LocalizedStringResource("Save to Photos", bundle: .module), systemImage: "square.and.arrow.down")
+                // Saves the cleaned copies, never the originals, as new photos.
+                Button {
+                    Task { await saver.save(model.cleanedFiles) }
+                } label: {
+                    Label(LocalizedStringResource("Save to Photos", bundle: .module), systemImage: "square.and.arrow.down")
+                }
+                .disabled(!model.allCleaned || saver.isSaving)
             }
-            .disabled(!model.allCleaned || saver.isSaving)
 
             if saver.isSaving {
                 ProgressView()
@@ -191,11 +193,12 @@ struct PhotoPrivacyScreen: View {
             // where the Photos permission can be changed.
             if let problem = saver.accessProblem {
                 Label(problem.message, systemImage: "lock")
-                Button(LocalizedStringResource("Open Settings", bundle: .module)) {
+                Button(LocalizedStringResource("Open Settings", bundle: .module), systemImage: "gear") {
                     if let url = URL(string: UIApplication.openSettingsURLString) {
                         openURL(url)
                     }
                 }
+                .buttonStyle(.glass)
             }
         } footer: {
             Text("Only copies are cleaned; originals keep their metadata.", bundle: .module)

@@ -123,20 +123,22 @@ struct TextToolsScreen: View {
 
             // The system paste button does not trigger the paste
             // permission prompt.
-            PasteButton(payloadType: String.self) { strings in
-                if let first = strings.first {
-                    draft.input = first
+            FormActionRow {
+                PasteButton(payloadType: String.self) { strings in
+                    if let first = strings.first {
+                        draft.input = first
+                    }
                 }
-            }
-            .accessibilityLabel(LocalizedStringResource("Paste text", bundle: .module))
+                .accessibilityLabel(LocalizedStringResource("Paste text", bundle: .module))
 
-            Button(role: .destructive) {
-                draft.input = ""
-            } label: {
-                Label(LocalizedStringResource("Clear", bundle: .module), systemImage: "xmark.circle")
+                Button(role: .destructive) {
+                    draft.input = ""
+                } label: {
+                    Label(LocalizedStringResource("Clear", bundle: .module), systemImage: "xmark.circle")
+                }
+                .disabled(draft.input.isEmpty)
+                .accessibilityLabel(LocalizedStringResource("Clear text", bundle: .module))
             }
-            .disabled(draft.input.isEmpty)
-            .accessibilityLabel(LocalizedStringResource("Clear text", bundle: .module))
         }
 
         Section {

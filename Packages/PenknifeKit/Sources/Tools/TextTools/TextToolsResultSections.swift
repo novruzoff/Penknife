@@ -69,10 +69,12 @@ struct TextToolsResultSections: View {
                     CopyableRow(CopyButton(text: text, accessibilityLabel: LocalizedStringResource("Copy result", bundle: .module))) {
                         MonospacedText(text)
                     }
-                    ShareLink(item: text) {
-                        Label(LocalizedStringResource("Share", bundle: .module), systemImage: "square.and.arrow.up")
+                    FormActionRow {
+                        ShareLink(item: text) {
+                            Label(LocalizedStringResource("Share", bundle: .module), systemImage: "square.and.arrow.up")
+                        }
+                        .accessibilityLabel(LocalizedStringResource("Share result", bundle: .module))
                     }
-                    .accessibilityLabel(LocalizedStringResource("Share result", bundle: .module))
                 }
             }
 

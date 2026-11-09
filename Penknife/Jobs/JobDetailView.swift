@@ -86,18 +86,20 @@ struct JobDetailView: View {
             }
 
             Section {
-                if job.state == .running || job.state == .pending {
-                    Button("Cancel Job", systemImage: "xmark.circle") {
-                        Task { await model.cancel(job) }
+                FormActionRow {
+                    if job.state == .running || job.state == .pending {
+                        Button("Cancel Job", systemImage: "xmark.circle") {
+                            Task { await model.cancel(job) }
+                        }
                     }
-                }
-                if job.state == .failed || job.state == .cancelled {
-                    Button("Retry", systemImage: "arrow.clockwise") {
-                        Task { await model.retry(job) }
+                    if job.state == .failed || job.state == .cancelled {
+                        Button("Retry", systemImage: "arrow.clockwise") {
+                            Task { await model.retry(job) }
+                        }
                     }
-                }
-                Button("Delete Job", systemImage: "trash", role: .destructive) {
-                    isConfirmingDelete = true
+                    Button("Delete Job", systemImage: "trash", role: .destructive) {
+                        isConfirmingDelete = true
+                    }
                 }
             }
         }
@@ -133,20 +135,22 @@ struct JobDetailView: View {
     @ViewBuilder
     private func exportSection(job: Job, outputs: [URL]) -> some View {
         Section {
-            Button {
-                isShowingExporter = true
-            } label: {
-                Label("Save to Files", systemImage: "folder.badge.plus")
-            }
-
-            // Only photos and videos can go to Photos.
-            if !outputs.isEmpty, outputs.allSatisfy(PhotoLibrarySaver.canSave) {
+            FormActionRow {
                 Button {
-                    Task { await saver.save(outputs) }
+                    isShowingExporter = true
                 } label: {
-                    Label("Save to Photos", systemImage: "square.and.arrow.down")
+                    Label("Save to Files", systemImage: "folder.badge.plus")
                 }
-                .disabled(saver.isSaving)
+
+                // Only photos and videos can go to Photos.
+                if !outputs.isEmpty, outputs.allSatisfy(PhotoLibrarySaver.canSave) {
+                    Button {
+                        Task { await saver.save(outputs) }
+                    } label: {
+                        Label("Save to Photos", systemImage: "square.and.arrow.down")
+                    }
+                    .disabled(saver.isSaving)
+                }
             }
 
             if saver.isSaving {
@@ -159,11 +163,12 @@ struct JobDetailView: View {
             }
             if let problem = saver.accessProblem {
                 Label(problem.message, systemImage: "lock")
-                Button("Open Settings") {
+                Button("Open Settings", systemImage: "gear") {
                     if let url = URL(string: UIApplication.openSettingsURLString) {
                         openURL(url)
                     }
                 }
+                .buttonStyle(.glass)
             }
             if let exportMessage {
                 Label(exportMessage, systemImage: "folder")

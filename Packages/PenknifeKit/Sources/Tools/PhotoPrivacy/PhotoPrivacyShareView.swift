@@ -157,6 +157,7 @@ extension PhotoPrivacyShareView {
                     } label: {
                         Label(LocalizedStringResource("Finish in Penknife", bundle: .module), systemImage: "arrow.up.forward.app")
                     }
+                    .buttonStyle(.glass)
                     .disabled(isHandingOff)
                     if isHandingOff {
                         ProgressView()

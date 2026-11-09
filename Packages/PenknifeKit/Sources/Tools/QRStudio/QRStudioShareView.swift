@@ -60,7 +60,7 @@ public struct QRStudioShareView: View {
                             ) {
                                 Label(LocalizedStringResource("Share", bundle: .module), systemImage: "square.and.arrow.up")
                             }
-                            .buttonStyle(.borderless)
+                            .buttonStyle(.glass)
                             .accessibilityLabel(LocalizedStringResource("Share QR code image", bundle: .module))
                         }
                     case .failure(let error)?:

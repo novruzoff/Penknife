@@ -76,7 +76,7 @@ struct PDFItemsSection<AddRows: View>: View {
                         unlockingName = item.name
                         unlocking = item
                     }
-                    .buttonStyle(.borderless)
+                    .buttonStyle(.glass)
                 }
             }
             if isReorderable {
@@ -135,7 +135,8 @@ struct PDFResultsSection: View {
                     Text("Working…", bundle: .module)
                 }
                 .accessibilityValue(Text(model.progress, format: .percent.precision(.fractionLength(0))))
-                Button(LocalizedStringResource("Cancel", bundle: .module), role: .cancel) { model.cancel() }
+                Button(LocalizedStringResource("Cancel", bundle: .module), systemImage: "xmark", role: .cancel) { model.cancel() }
+                    .buttonStyle(.glass)
             }
         }
         if !outputs.isEmpty {
@@ -147,15 +148,17 @@ struct PDFResultsSection: View {
                     Label(LocalizedStringResource("\(name): \(model.failures[name] ?? "")", bundle: .module), systemImage: "exclamationmark.triangle")
                         .foregroundStyle(.red)
                 }
-                // List-row buttons: the screen's one prominent button is its
+                // Glass buttons: the screen's one prominent button is its
                 // operation, pinned at the bottom.
-                ShareLink(items: outputs.map(\.url)) {
-                    Label(LocalizedStringResource("Share", bundle: .module), systemImage: "square.and.arrow.up")
-                }
-                Button {
-                    isShowingExporter = true
-                } label: {
-                    Label(LocalizedStringResource("Save to Files", bundle: .module), systemImage: "folder.badge.plus")
+                FormActionRow {
+                    ShareLink(items: outputs.map(\.url)) {
+                        Label(LocalizedStringResource("Share", bundle: .module), systemImage: "square.and.arrow.up")
+                    }
+                    Button {
+                        isShowingExporter = true
+                    } label: {
+                        Label(LocalizedStringResource("Save to Files", bundle: .module), systemImage: "folder.badge.plus")
+                    }
                 }
                 if let exportMessage {
                     Label(exportMessage, systemImage: "folder")

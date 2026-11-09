@@ -119,6 +119,7 @@ struct EditPagesScreen: View {
     /// The unsaved edits live in the model, so a rebuilt screen keeps them.
     private var editor: PageEditorModel { model.pageEditor }
     @State private var isReordering = false
+    @State private var isConfirmingUndo = false
     /// Columns for the page grid, from the width the grid gets.
     @State private var columnCount = 3
     /// The narrowest a page column may be; grows with the text size.
@@ -203,23 +204,44 @@ struct EditPagesScreen: View {
         }
     }
 
+    /// The page actions as glass buttons; Undo All Changes in a section of
+    /// its own, confirmed before the edits are discarded.
+    @ViewBuilder
     private func actionsSection(_ item: PDFWorkModel.Item) -> some View {
         Section {
-            Button(LocalizedStringResource("Turn Left", bundle: .module), systemImage: "rotate.left") { editor.rotateSelected(by: -90) }
-                .disabled(editor.selection.isEmpty)
-            Button(LocalizedStringResource("Turn Right", bundle: .module), systemImage: "rotate.right") { editor.rotateSelected(by: 90) }
-                .disabled(editor.selection.isEmpty)
-            Button(LocalizedStringResource("Delete Selected Pages", bundle: .module), systemImage: "trash", role: .destructive) { editor.deleteSelected() }
-                .disabled(editor.selection.isEmpty || editor.selection.count == editor.pages.count)
-            Button(LocalizedStringResource("Reorder Pages", bundle: .module), systemImage: "arrow.up.arrow.down") { isReordering = true }
-                .disabled(editor.pages.count < 2)
-            Button(LocalizedStringResource("Undo All Changes", bundle: .module), systemImage: "arrow.uturn.backward") { editor.reset() }
-                .disabled(!editor.hasChanges)
-
-            Button(LocalizedStringResource("Extract Selected as New PDF", bundle: .module), systemImage: "doc.on.doc") {
-                save(item, pages: editor.selectedPages, suffix: "-extracted")
+            FormActionRow {
+                Button(LocalizedStringResource("Turn Left", bundle: .module), systemImage: "rotate.left") { editor.rotateSelected(by: -90) }
+                    .disabled(editor.selection.isEmpty)
+                Button(LocalizedStringResource("Turn Right", bundle: .module), systemImage: "rotate.right") { editor.rotateSelected(by: 90) }
+                    .disabled(editor.selection.isEmpty)
             }
-            .disabled(editor.selection.isEmpty || model.isWorking)
+            FormActionRow {
+                Button(LocalizedStringResource("Reorder Pages", bundle: .module), systemImage: "arrow.up.arrow.down") { isReordering = true }
+                    .disabled(editor.pages.count < 2)
+            }
+            FormActionRow {
+                Button(LocalizedStringResource("Extract Selected as New PDF", bundle: .module), systemImage: "doc.on.doc") {
+                    save(item, pages: editor.selectedPages, suffix: "-extracted")
+                }
+                .disabled(editor.selection.isEmpty || model.isWorking)
+            }
+            FormActionRow {
+                Button(LocalizedStringResource("Delete Selected Pages", bundle: .module), systemImage: "trash", role: .destructive) { editor.deleteSelected() }
+                    .disabled(editor.selection.isEmpty || editor.selection.count == editor.pages.count)
+            }
+        }
+
+        Section {
+            Button(LocalizedStringResource("Undo All Changes", bundle: .module), systemImage: "arrow.uturn.backward", role: .destructive) {
+                isConfirmingUndo = true
+            }
+            .buttonStyle(.glass)
+            .disabled(!editor.hasChanges)
+        }
+        .confirmationDialog(LocalizedStringResource("Undo all changes?", bundle: .module), isPresented: $isConfirmingUndo, titleVisibility: .visible) {
+            Button(LocalizedStringResource("Undo All Changes", bundle: .module), role: .destructive) {
+                editor.reset()
+            }
         }
     }
 

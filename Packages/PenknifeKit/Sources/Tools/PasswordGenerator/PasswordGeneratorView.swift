@@ -96,6 +96,7 @@ public struct PasswordGeneratorView: View {
                 } label: {
                     Label(LocalizedStringResource("Regenerate", bundle: .module), systemImage: "arrow.clockwise")
                 }
+                .buttonStyle(.glass)
                 .accessibilityLabel(mode == .password ? "Generate a new password" : "Generate a new passphrase")
             } footer: {
                 // Describes CopyButton(sensitiveText:), which copies with

@@ -329,8 +329,9 @@ final class PenknifeUITests: XCTestCase {
         XCTAssertGreaterThan(share.frame.width, app.windows.firstMatch.frame.width * 0.6)
     }
 
-    /// A host that isn't a full address is caught as it is typed: one
-    /// message under the field, and Look Up waits.
+    /// A host that isn't a full address is never flagged while typing:
+    /// Look Up is enabled once something is typed, the one message under
+    /// the field appears when it is tapped, and editing clears it.
     @MainActor
     func testNetworkToolsAsksForAFullAddress() throws {
         let app = launch()
@@ -341,15 +342,20 @@ final class PenknifeUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["DNS Lookup"].waitForExistence(timeout: 5))
 
         let field = app.textFields["example.com"].firstMatch
+        let lookUp = app.buttons["Look Up"].firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertFalse(lookUp.isEnabled, "Look Up is enabled with an empty field")
         field.tap()
         field.typeText("hello")
         let message = app.staticTexts["Enter a full address, like apple.com."]
-        XCTAssertTrue(message.waitForExistence(timeout: 5))
-        let lookUp = app.buttons["Look Up"].firstMatch
-        XCTAssertTrue(lookUp.exists)
-        XCTAssertFalse(lookUp.isEnabled)
+        XCTAssertFalse(message.waitForExistence(timeout: 1), "A problem showed while typing")
+        XCTAssertTrue(lookUp.isEnabled)
 
+        lookUp.tap()
+        XCTAssertTrue(message.waitForExistence(timeout: 5))
+
+        // Back in the field, after the text, to edit it.
+        field.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
         field.typeText(".com")
         XCTAssertTrue(message.waitForNonExistence(timeout: 5))
         XCTAssertTrue(lookUp.isEnabled)

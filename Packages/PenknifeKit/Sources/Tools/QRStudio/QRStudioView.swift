@@ -263,7 +263,7 @@ struct QRStudioScreen: View {
                         ) {
                             Label(LocalizedStringResource("Share", bundle: .module), systemImage: "square.and.arrow.up")
                         }
-                        .buttonStyle(.borderless)
+                        .buttonStyle(.glass)
                         .accessibilityLabel(LocalizedStringResource("Share QR code image", bundle: .module))
                     }
                 case .failure(let error):
@@ -319,11 +319,12 @@ struct QRStudioScreen: View {
             ContentUnavailableView {
                 Label(LocalizedStringResource("Camera Access Needed", bundle: .module), systemImage: "camera")
             } actions: {
-                Button(LocalizedStringResource("Open Settings", bundle: .module)) {
+                Button(LocalizedStringResource("Open Settings", bundle: .module), systemImage: "gear") {
                     if let url = URL(string: UIApplication.openSettingsURLString) {
                         openURL(url)
                     }
                 }
+                .buttonStyle(.glass)
             }
         } else {
             Button {
@@ -368,6 +369,7 @@ struct QRStudioScreen: View {
             } label: {
                 Label(LocalizedStringResource("Open Link", bundle: .module), systemImage: "safari")
             }
+            .buttonStyle(.glass)
             .accessibilityLabel(LocalizedStringResource("Open link", bundle: .module))
         case .text(let text):
             CopyableRow(CopyButton(text: text, accessibilityLabel: LocalizedStringResource("Copy text", bundle: .module))) {
