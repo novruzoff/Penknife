@@ -517,8 +517,7 @@ final class PenknifeUITests: XCTestCase {
         let app = launch()
         XCUIDevice.shared.orientation = .landscapeLeft
         defer { XCUIDevice.shared.orientation = .portrait }
-        let placeholder = app.staticTexts["Choose a Tool"]
-        guard placeholder.waitForExistence(timeout: 5) else {
+        guard isSplitLayout(app) else {
             throw XCTSkip("Compact width in landscape on this display; the split layout needs regular width.")
         }
         let row = app.staticTexts["Link Cleaner"].firstMatch
@@ -536,7 +535,7 @@ final class PenknifeUITests: XCTestCase {
         let app = launch()
         XCUIDevice.shared.orientation = .landscapeLeft
         defer { XCUIDevice.shared.orientation = .portrait }
-        guard app.staticTexts["Choose a Tool"].waitForExistence(timeout: 5) else {
+        guard isSplitLayout(app) else {
             throw XCTSkip("Compact width in landscape on this display; the split layout needs regular width.")
         }
         let row = app.staticTexts["Text Tools"].firstMatch
@@ -572,6 +571,15 @@ final class PenknifeUITests: XCTestCase {
             app.staticTexts[screen].firstMatch.tap()
             XCTAssertTrue(app.navigationBars[screen].waitForExistence(timeout: 5))
         }
+    }
+
+    /// Whether the Tools tab is a split view: its sidebar has the system's
+    /// Hide Sidebar or Show Sidebar button, which a stack never has. The
+    /// detail may show a tool already (the last one used), so the "Choose
+    /// a Tool" placeholder can't tell.
+    @MainActor
+    private func isSplitLayout(_ app: XCUIApplication) -> Bool {
+        app.buttons.matching(NSPredicate(format: "label == 'Hide Sidebar' OR label == 'Show Sidebar'")).firstMatch.waitForExistence(timeout: 5)
     }
 
     /// Rotates to landscape and back, checking `isKept` each time. Skips

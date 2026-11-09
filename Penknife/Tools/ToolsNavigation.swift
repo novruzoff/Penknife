@@ -53,6 +53,39 @@ final class ToolsNavigation {
         guard selection == nil, let rawValue, registry.descriptor(for: ToolID(rawValue: rawValue)) != nil else { return }
         selection = ToolID(rawValue: rawValue)
     }
+
+    /// For the split view at launch, after ``restore(_:in:)``: when nothing
+    /// is selected, selects the last tool used (``ToolsSettings/lastUsedKey``),
+    /// or the first tool in sidebar order when there is none or it no
+    /// longer exists. It is a real selection, as if the row were tapped.
+    func openLastUsed(from settings: ObservableSettings, in registry: ToolRegistry) {
+        guard selection == nil else { return }
+        if let rawValue = settings[ToolsSettings.lastUsedKey], registry.descriptor(for: ToolID(rawValue: rawValue)) != nil {
+            selection = ToolID(rawValue: rawValue)
+        } else {
+            selection = Self.sidebarOrder(registry.all).first?.id
+        }
+    }
+
+    /// Keeps the open tool as the last one used. Going back to the list
+    /// (no selection) keeps the previous one.
+    func rememberSelection(in settings: ObservableSettings) {
+        guard let selection else { return }
+        settings[ToolsSettings.lastUsedKey] = selection.rawValue
+    }
+
+    /// Tools in the order the list shows them: by category, in
+    /// `ToolCategory.allCases` order, then in registry order.
+    static func sidebarOrder(_ tools: [ToolDescriptor]) -> [ToolDescriptor] {
+        ToolCategory.allCases.flatMap { category in tools.filter { $0.category == category } }
+    }
+}
+
+/// The Tools tab's settings.
+enum ToolsSettings {
+    /// The ID of the last tool opened. Unlike the scene's saved selection,
+    /// it is kept when the app is closed from the app switcher.
+    static let lastUsedKey = SettingKey<String?>("penknife.tools.lastUsed", default: nil)
 }
 
 /// A tab that shows a list of tools: a stack on compact width, a split
@@ -72,6 +105,7 @@ struct AdaptiveToolsTab<Sidebar: View>: View {
 
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.toolRegistry) private var registry
+    @Environment(ObservableSettings.self) private var settings
     @SceneStorage private var savedSelection: String?
 
     init(navigation: ToolsNavigation, storageKey: String, @ViewBuilder list: @escaping (Binding<ToolID?>?) -> Sidebar) {
@@ -113,9 +147,17 @@ struct AdaptiveToolsTab<Sidebar: View>: View {
         }
         // Tool screens take their models from this tab's sessions.
         .environment(\.toolSessions, navigation.sessions)
-        .onAppear { navigation.restore(savedSelection, in: registry) }
+        .onAppear {
+            navigation.restore(savedSelection, in: registry)
+            // The split view opens a tool rather than an empty detail; the
+            // stack keeps showing the list.
+            if sizeClass == .regular {
+                navigation.openLastUsed(from: settings, in: registry)
+            }
+        }
         .onChange(of: navigation.selection) { _, newValue in
             savedSelection = newValue?.rawValue
+            navigation.rememberSelection(in: settings)
         }
         // The container is swapped; sessions keep their state but may stop
         // work shown on the old screens.

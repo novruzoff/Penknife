@@ -90,4 +90,77 @@ struct ToolsNavigationTests {
         navigation.path = []
         #expect(navigation.selection == nil)
     }
+
+    // MARK: - Last tool used (split view at launch)
+
+    /// Settings backed by a fresh, empty defaults suite.
+    private func emptySettings() throws -> ObservableSettings {
+        let suite = "penknife.tests.toolsNavigation.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defaults.removePersistentDomain(forName: suite)
+        return ObservableSettings(store: SettingsStore(defaults: defaults))
+    }
+
+    @Test func theLastToolUsedIsOpened() throws {
+        let registry = try ToolRegistry(ToolCatalog.engines)
+        let settings = try emptySettings()
+        settings[ToolsSettings.lastUsedKey] = "imageTools"
+        let navigation = ToolsNavigation()
+        navigation.openLastUsed(from: settings, in: registry)
+        #expect(navigation.selection == "imageTools")
+        #expect(navigation.path == ["imageTools"], "A real selection, as if tapped")
+    }
+
+    @Test func aFreshInstallOpensTheFirstToolInSidebarOrder() throws {
+        let registry = try ToolRegistry(ToolCatalog.engines)
+        let settings = try emptySettings()
+        let navigation = ToolsNavigation()
+        navigation.openLastUsed(from: settings, in: registry)
+        // Privacy is the first category, and Link Cleaner its first tool.
+        #expect(navigation.selection == "linkCleaner")
+        #expect(navigation.selection == ToolsNavigation.sidebarOrder(registry.all).first?.id)
+    }
+
+    @Test func aLastToolThatNoLongerExistsFallsBackToTheFirst() throws {
+        let registry = try ToolRegistry(ToolCatalog.engines)
+        let settings = try emptySettings()
+        settings[ToolsSettings.lastUsedKey] = "gone.tool"
+        let navigation = ToolsNavigation()
+        navigation.openLastUsed(from: settings, in: registry)
+        #expect(navigation.selection == "linkCleaner")
+    }
+
+    @Test func theScenesRestoredToolWinsOverTheLastUsed() throws {
+        let registry = try ToolRegistry(ToolCatalog.engines)
+        let settings = try emptySettings()
+        settings[ToolsSettings.lastUsedKey] = "imageTools"
+        let navigation = ToolsNavigation()
+        // The order the tab uses: the scene's restore first.
+        navigation.restore("pdfTools", in: registry)
+        navigation.openLastUsed(from: settings, in: registry)
+        #expect(navigation.selection == "pdfTools")
+    }
+
+    @Test func theOpenToolIsRememberedButGoingBackKeepsIt() throws {
+        let settings = try emptySettings()
+        let navigation = ToolsNavigation()
+        navigation.selection = "colorPicker"
+        navigation.rememberSelection(in: settings)
+        #expect(settings[ToolsSettings.lastUsedKey] == "colorPicker")
+        // Back to the list: the last tool used stays.
+        navigation.path = []
+        navigation.rememberSelection(in: settings)
+        #expect(settings[ToolsSettings.lastUsedKey] == "colorPicker")
+        navigation.selection = "pdfTools"
+        navigation.rememberSelection(in: settings)
+        #expect(settings[ToolsSettings.lastUsedKey] == "pdfTools")
+    }
+
+    @Test func theSidebarOrderFollowsTheCategories() throws {
+        let registry = try ToolRegistry(ToolCatalog.engines)
+        let order = ToolsNavigation.sidebarOrder(registry.all)
+        #expect(order.count == registry.all.count)
+        let categoryIndexes = order.map { ToolCategory.allCases.firstIndex(of: $0.category) ?? -1 }
+        #expect(categoryIndexes == categoryIndexes.sorted())
+    }
 }
