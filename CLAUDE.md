@@ -8,3 +8,4 @@
   prompt explicitly asks for profiling.
 - Never run builds in parallel; never boot more than one simulator.
 - Use -jobs 4 on xcodebuild to cap CPU use.
+- Always pass -parallel-testing-enabled NO to xcodebuild test.
