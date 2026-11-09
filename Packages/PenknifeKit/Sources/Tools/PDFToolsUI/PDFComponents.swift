@@ -67,9 +67,8 @@ struct PDFItemsSection<AddRows: View>: View {
         HStack(spacing: 12) {
             FileRow(name: item.name, detail: detail(item), systemImage: item.isPDF ? "doc.richtext" : "photo") {
                 if let problem = item.problem {
-                    StatusText(problem, systemImage: "exclamationmark.triangle")
+                    StatusText(problem, style: .error())
                         .font(.subheadline)
-                        .foregroundStyle(.red)
                 }
                 if item.needsPassword {
                     Button(LocalizedStringResource("Enter Password", bundle: .module), systemImage: "lock") {
@@ -187,10 +186,10 @@ struct PDFResultsSection: View {
         ) {
             if let result = output.result {
                 if result.flags.contains(.passwordRemoved) {
-                    note(LocalizedStringResource("The new file is not password-protected.", bundle: .module), systemImage: "lock.open")
+                    note(LocalizedStringResource("The new file is not password-protected.", bundle: .module), style: .note(systemImage: "lock.open"))
                 }
                 ForEach(result.skipped.keys.sorted(), id: \.self) { name in
-                    note(LocalizedStringResource("Left out \(name): \(result.skipped[name] ?? "")", bundle: .module), systemImage: "exclamationmark.triangle")
+                    note(LocalizedStringResource("Left out \(name): \(result.skipped[name] ?? "")", bundle: .module), style: .warning)
                 }
             }
         }
@@ -210,10 +209,12 @@ struct PDFResultsSection: View {
         return Text("^[\(result.pageCount) page](inflect: true) · \(original) → \(size)", bundle: .module)
     }
 
-    private func note(_ text: LocalizedStringResource, systemImage: String) -> some View {
-        StatusText(text, systemImage: systemImage)
+    /// A line under an output; a plain notice is secondary, a warning
+    /// keeps its yellow symbol and primary text.
+    private func note(_ text: LocalizedStringResource, style: StatusText.Style) -> some View {
+        StatusText(text, style: style)
             .font(.footnote)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(style == .warning ? .primary : .secondary)
     }
 }
 

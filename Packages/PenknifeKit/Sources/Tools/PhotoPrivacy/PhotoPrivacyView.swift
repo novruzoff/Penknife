@@ -52,7 +52,7 @@ struct PhotoPrivacyScreen: View {
             addSection
 
             if !model.items.isEmpty {
-                Section(LocalizedStringResource("Photos", bundle: .module)) {
+                Section {
                     ForEach(model.items) { item in
                         PhotoPrivacyItemRow(
                             item: item,
@@ -65,6 +65,10 @@ struct PhotoPrivacyScreen: View {
                             model.remove(item)
                         }
                     }
+                } header: {
+                    Text("Photos", bundle: .module)
+                } footer: {
+                    Text("Only copies are cleaned; originals keep their metadata.", bundle: .module)
                 }
 
                 actionsSection
@@ -103,6 +107,14 @@ struct PhotoPrivacyScreen: View {
         ) { result in
             Task { await importFromFiles(result) }
         }
+        #if DEBUG
+        // UI tests: start with a generated photo (Debug builds only).
+        .task {
+            if PhotoPrivacyFixture.isRequested, model.items.isEmpty, let file = try? PhotoPrivacyFixture.write() {
+                await model.importFiles([file])
+            }
+        }
+        #endif
         .onChange(of: pickerItems) {
             Task { await importPickedPhotos() }
         }
@@ -200,8 +212,6 @@ struct PhotoPrivacyScreen: View {
                     }
                 }
             }
-        } footer: {
-            Text("Only copies are cleaned; originals keep their metadata.", bundle: .module)
         }
     }
 }

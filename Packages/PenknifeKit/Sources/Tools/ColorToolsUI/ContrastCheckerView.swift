@@ -96,21 +96,9 @@ struct ContrastCheckerView: View {
         """, bundle: .module)
     }
 
-    /// Green and red that meet 4.5:1 on the row's background in light
-    /// (#1A7F37 on white 5.1:1, #C42B1C 5.7:1) and dark (#30D158 on
-    /// #1C1C1E 8.4:1, #FF6961 6.0:1) appearance. The system green and red
-    /// are under it on white (2.2:1 and 3.6:1).
-    static let passColor = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark
-        ? UIColor(red: 0x30 / 255, green: 0xD1 / 255, blue: 0x58 / 255, alpha: 1)
-        : UIColor(red: 0x1A / 255, green: 0x7F / 255, blue: 0x37 / 255, alpha: 1) })
-    static let failColor = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark
-        ? UIColor(red: 0xFF / 255, green: 0x69 / 255, blue: 0x61 / 255, alpha: 1)
-        : UIColor(red: 0xC4 / 255, green: 0x2B / 255, blue: 0x1C / 255, alpha: 1) })
-
     private func levelRow(_ title: LocalizedStringResource, passes: Bool, needs: String) -> some View {
         LabeledContent {
-            StatusText(passes ? LocalizedStringResource("Pass", bundle: .module) : LocalizedStringResource("Fail", bundle: .module), systemImage: passes ? "checkmark.circle.fill" : "xmark.circle")
-                .foregroundStyle(passes ? Self.passColor : Self.failColor)
+            StatusText(passes ? LocalizedStringResource("Pass", bundle: .module) : LocalizedStringResource("Fail", bundle: .module), style: passes ? .success : .error(systemImage: "xmark.circle"))
         } label: {
             VStack(alignment: .leading) {
                 Text(title)

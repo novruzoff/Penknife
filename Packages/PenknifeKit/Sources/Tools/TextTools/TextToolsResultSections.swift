@@ -145,11 +145,9 @@ private struct JWTSections: View {
             if let isExpired = token.isExpired(at: .now) {
                 LabeledContent(LocalizedStringResource("Status", bundle: .module)) {
                     if isExpired {
-                        StatusText(LocalizedStringResource("Expired", bundle: .module), systemImage: "xmark.circle")
-                            .foregroundStyle(.red)
+                        StatusText(LocalizedStringResource("Expired", bundle: .module), style: .error(systemImage: "xmark.circle"))
                     } else {
-                        StatusText(LocalizedStringResource("Not Expired", bundle: .module), systemImage: "checkmark.circle")
-                            .foregroundStyle(.green)
+                        StatusText(LocalizedStringResource("Not Expired", bundle: .module), style: .success)
                     }
                 }
             }

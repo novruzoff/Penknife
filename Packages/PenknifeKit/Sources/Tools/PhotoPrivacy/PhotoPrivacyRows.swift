@@ -7,7 +7,8 @@ import PhotoMetadata
 import UniformTypeIdentifiers
 
 /// One image in a Photo Privacy list: a thumbnail, what the original
-/// contains and, once cleaned, what was removed.
+/// contains, and once cleaned, only what was removed (success) and any
+/// depth, matte or HDR data the copy couldn't keep (warning).
 struct PhotoPrivacyItemRow: View {
     let item: PhotoPrivacyModel.Item
     let isCleaning: Bool
@@ -24,47 +25,41 @@ struct PhotoPrivacyItemRow: View {
                     .lineLimit(1)
                     .truncationMode(.middle)
 
-                // What the original contains.
-                if let summary = item.summary {
-                    Text(foundText(summary))
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-
-                // What the cleaned copy no longer contains.
                 if let result = item.result {
-                    StatusText(removedText(result), systemImage: "checkmark.circle")
+                    // What the cleaned copy no longer contains.
+                    StatusText(removedText(result), style: .success)
                         .font(.subheadline)
-
-                    // Depth, mattes and HDR gain maps the original had:
-                    // which ones the copy still has and which were lost.
-                    if !result.keptAuxiliary.isEmpty {
-                        Text("Kept: \(result.keptAuxiliary.listTitle)", bundle: .module)
-                            .font(.footnote)
+                    // Depth, mattes and HDR gain maps the copy lost.
+                    if !result.removedAuxiliary.isEmpty {
+                        StatusText(LocalizedStringResource("Not kept: \(result.removedAuxiliary.listTitle)", bundle: .module), style: .warning)
+                            .font(.subheadline)
+                    }
+                } else {
+                    // What the original contains, until it is cleaned.
+                    if let summary = item.summary {
+                        Text(foundText(summary))
+                            .font(.subheadline)
                             .foregroundStyle(.secondary)
                     }
-                    if !result.removedAuxiliary.isEmpty {
-                        StatusText(LocalizedStringResource("Not kept: \(result.removedAuxiliary.listTitle)", bundle: .module), systemImage: "exclamationmark.triangle")
-                            .font(.footnote)
-                    }
-                } else if isCleaning, item.errorMessage == nil {
+                    if isCleaning, item.errorMessage == nil {
                     ProgressView()
                         .controlSize(.small)
                         .accessibilityLabel(LocalizedStringResource("Cleaning", bundle: .module))
+                    }
                 }
 
                 if let message = item.errorMessage {
-                    StatusText(message, systemImage: "exclamationmark.triangle")
+                    StatusText(message, style: .error())
                         .font(.subheadline)
                 }
 
                 // The result of saving this photo's cleaned copy.
                 switch saveOutcome {
                 case .saved:
-                    StatusText(LocalizedStringResource("Saved to Photos", bundle: .module), systemImage: "photo.badge.checkmark")
+                    StatusText(LocalizedStringResource("Saved to Photos", bundle: .module), style: .success)
                         .font(.subheadline)
                 case .failed(let message):
-                    StatusText(LocalizedStringResource("Not saved to Photos: \(message)", bundle: .module), systemImage: "exclamationmark.triangle")
+                    StatusText(LocalizedStringResource("Not saved to Photos: \(message)", bundle: .module), style: .error())
                         .font(.subheadline)
                 case nil:
                     EmptyView()
