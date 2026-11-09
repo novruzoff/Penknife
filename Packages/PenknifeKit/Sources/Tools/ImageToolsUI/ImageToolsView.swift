@@ -181,9 +181,7 @@ struct ImageToolsScreen: View {
             .disabled(model.remainingCapacity == 0 || model.isImporting)
 
             if model.isImporting {
-                ProgressView()
-                    .frame(maxWidth: .infinity)
-                    .accessibilityLabel(LocalizedStringResource("Importing", bundle: .module))
+                LoadingRow(LocalizedStringResource("Importing", bundle: .module))
             }
             if let message = model.generalMessage {
                 Label(message, systemImage: "exclamationmark.triangle")
@@ -192,18 +190,35 @@ struct ImageToolsScreen: View {
     }
 
     /// Loads the picked photos as files, one at a time, never as images in
-    /// memory, then hands them to the model.
+    /// memory, then hands them to the model. Loading shows from the moment
+    /// they are picked, as in Video Compressor, and a photo that doesn't
+    /// arrive is reported rather than dropped.
     private func importPickedPhotos() async {
         let picked = pickerItems
         guard !picked.isEmpty else { return }
         pickerItems = []
+        let token = model.beginTransfer()
         var files: [URL] = []
+        var failed = 0
         for item in picked {
-            if let file = try? await item.loadTransferable(type: PickedImageFile.self) {
-                files.append(file.url)
+            do {
+                if let file = try await item.loadTransferable(type: PickedImageFile.self) {
+                    files.append(file.url)
+                } else {
+                    failed += 1
+                }
+            } catch {
+                failed += 1
             }
         }
-        await model.importFiles(files, removeSourceFolder: true)
+        guard model.isCurrentTransfer(token) else {
+            for file in files { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
+            return
+        }
+        if !files.isEmpty {
+            await model.importFiles(files, removeSourceFolder: true)
+        }
+        model.transferFinished(token: token, failed: failed, total: picked.count)
     }
 
     private func importFromFiles(_ result: Result<[URL], any Error>) async {

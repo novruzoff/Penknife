@@ -236,7 +236,7 @@ struct VideoCompressorScreen: View {
                     Label(LocalizedStringResource("Choose from Files", bundle: .module), systemImage: "folder")
                 }
                 if model.isLoading {
-                    ProgressView().frame(maxWidth: .infinity).accessibilityLabel(LocalizedStringResource("Reading video", bundle: .module))
+                    LoadingRow(LocalizedStringResource("Reading video", bundle: .module))
                 }
                 if let problem = model.problem {
                     Label(problem, systemImage: "exclamationmark.triangle")

@@ -44,6 +44,9 @@
         }
       }
     },
+    "^[%lld photo](inflect: true) couldn't be loaded. Try again, or choose from Files." : {
+
+    },
     "Can't Convert These Items" : {
 
     },
@@ -54,6 +57,9 @@
 
     },
     "Clear All" : {
+
+    },
+    "Compress By" : {
 
     },
     "Compression" : {
@@ -186,6 +192,9 @@
 
     },
     "The files could not be saved: %@" : {
+
+    },
+    "The photos couldn't be loaded. Try again, or choose them from Files." : {
 
     },
     "Total" : {
