@@ -10,11 +10,10 @@ import SwiftUI
 struct ContrastCheckerView: View {
     @Binding var text: ColorValue
     @Binding var background: ColorValue
-    /// The color on the main screen, offered as a quick choice.
-    let current: ColorValue
+    /// The color picked on the main screen, offered as a quick choice;
+    /// `nil` until one is picked there.
+    let current: ColorValue?
 
-    @State private var textEntry = ""
-    @State private var backgroundEntry = ""
     @State private var entryProblem: String?
 
     private var result: ContrastResult { ContrastResult(text: text, background: background) }
@@ -24,8 +23,14 @@ struct ContrastCheckerView: View {
     var body: some View {
         Form {
             Section(LocalizedStringResource("Colors", bundle: .module)) {
-                colorRows(LocalizedStringResource("Text", bundle: .module), color: $text, entry: $textEntry)
-                colorRows(LocalizedStringResource("Background", bundle: .module), color: $background, entry: $backgroundEntry)
+                ContrastColorRow(title: LocalizedStringResource("Text", bundle: .module), color: $text, onProblem: { entryProblem = $0 })
+                if let current {
+                    usePickedColor(current, for: $text)
+                }
+                ContrastColorRow(title: LocalizedStringResource("Background", bundle: .module), color: $background, onProblem: { entryProblem = $0 })
+                if let current {
+                    usePickedColor(current, for: $background)
+                }
                 Button(LocalizedStringResource("Swap Colors", bundle: .module), systemImage: "arrow.up.arrow.down") {
                     let previous = text
                     text = background
@@ -91,48 +96,90 @@ struct ContrastCheckerView: View {
         """, bundle: .module)
     }
 
+    /// Green and red that meet 4.5:1 on the row's background in light
+    /// (#1A7F37 on white 5.1:1, #C42B1C 5.7:1) and dark (#30D158 on
+    /// #1C1C1E 8.4:1, #FF6961 6.0:1) appearance. The system green and red
+    /// are under it on white (2.2:1 and 3.6:1).
+    static let passColor = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark
+        ? UIColor(red: 0x30 / 255, green: 0xD1 / 255, blue: 0x58 / 255, alpha: 1)
+        : UIColor(red: 0x1A / 255, green: 0x7F / 255, blue: 0x37 / 255, alpha: 1) })
+    static let failColor = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark
+        ? UIColor(red: 0xFF / 255, green: 0x69 / 255, blue: 0x61 / 255, alpha: 1)
+        : UIColor(red: 0xC4 / 255, green: 0x2B / 255, blue: 0x1C / 255, alpha: 1) })
+
     private func levelRow(_ title: LocalizedStringResource, passes: Bool, needs: String) -> some View {
         LabeledContent {
             StatusText(passes ? LocalizedStringResource("Pass", bundle: .module) : LocalizedStringResource("Fail", bundle: .module), systemImage: passes ? "checkmark.circle.fill" : "xmark.circle")
-                .foregroundStyle(passes ? .green : .red)
+                .foregroundStyle(passes ? Self.passColor : Self.failColor)
         } label: {
             VStack(alignment: .leading) {
                 Text(title)
+                // Primary, not secondary: secondary gray at this size is
+                // under 4.5:1.
                 Text("Needs \(needs)", bundle: .module)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
             }
         }
         .accessibilityElement(children: .combine)
     }
 
-    /// One color's rows: its picker with the value, a field for typing one,
-    /// and the main screen's color as a quick choice.
-    @ViewBuilder
-    private func colorRows(_ title: LocalizedStringResource, color: Binding<ColorValue>, entry: Binding<String>) -> some View {
-        ColorPicker(selection: Binding {
-                color.wrappedValue.cgColor
-            } set: { newValue in
-                if let value = ColorValue(cgColor: newValue) { color.wrappedValue = value }
-            }, supportsOpacity: true) {
-                LabeledContent(title) {
-                    Text(ColorDescription(color.wrappedValue).hex)
-                        .monospacedDigit()
-                }
-            }
-            TextField(LocalizedStringResource("HEX, RGB or HSL", bundle: .module), text: entry)
+    private func usePickedColor(_ picked: ColorValue, for color: Binding<ColorValue>) -> some View {
+        Button(LocalizedStringResource("Use Picked Color", bundle: .module), systemImage: "eyedropper") {
+            color.wrappedValue = picked
+        }
+    }
+}
+
+/// One color as one row: its name, its value editable in place (HEX, RGB
+/// or HSL, read when editing ends), and the color well.
+private struct ContrastColorRow: View {
+    let title: LocalizedStringResource
+    @Binding var color: ColorValue
+    /// Shows why typed text isn't a color.
+    let onProblem: (String) -> Void
+
+    @State private var text = ""
+    @FocusState private var isEditing: Bool
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Text(title)
+            TextField(title, text: $text)
+                .monospacedDigit()
+                .multilineTextAlignment(.trailing)
                 .autocorrectionDisabled()
                 .textInputAutocapitalization(.never)
-                .onSubmit {
-                    do {
-                        color.wrappedValue = try ColorParser.parse(entry.wrappedValue)
-                        entry.wrappedValue = ""
-                    } catch {
-                        entryProblem = error.localizedDescription
-                    }
-                }
-            Button(LocalizedStringResource("Use Picked Color", bundle: .module), systemImage: "eyedropper") {
-                color.wrappedValue = current
+                .submitLabel(.done)
+                .focused($isEditing)
+                .onSubmit(commit)
+                .accessibilityLabel(Text(title))
+            ColorPicker(selection: Binding {
+                color.cgColor
+            } set: { newValue in
+                if let value = ColorValue(cgColor: newValue) { color = value }
+            }, supportsOpacity: true) {
+                Text(title)
             }
+            .labelsHidden()
+        }
+        .onAppear { text = hex }
+        .onChange(of: color) { if !isEditing { text = hex } }
+        .onChange(of: isEditing) { _, editing in if !editing { commit() } }
+    }
+
+    private var hex: String { ColorDescription(color).hex }
+
+    /// Uses the typed color; anything else is explained and the value
+    /// goes back to the current color.
+    private func commit() {
+        let typed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard typed != hex else { return }
+        do {
+            color = try ColorParser.parse(typed)
+            text = hex
+        } catch {
+            text = hex
+            onProblem(error.localizedDescription)
+        }
     }
 }

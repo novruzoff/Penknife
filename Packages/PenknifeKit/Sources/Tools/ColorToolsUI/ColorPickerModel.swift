@@ -88,6 +88,10 @@ final class ColorPickerModel {
 
     private(set) var isLoading = false
 
+    /// Whether a color was picked here, from the photo, the color well,
+    /// the palette or typed; Contrast Checker offers it only then.
+    private(set) var hasPickedColor = false
+
     /// Why the photo could not be loaded.
     private(set) var message: String?
 
@@ -197,6 +201,7 @@ final class ColorPickerModel {
         guard let sampler else { return }
         let clamped = CGPoint(x: min(max(point.x, 0), 1), y: min(max(point.y, 0), 1))
         samplePoint = clamped
+        hasPickedColor = true
         color = sampler.color(atFraction: clamped, averaging: averages)
         if !isDragging { description = ColorDescription(color) }
     }
@@ -217,6 +222,7 @@ final class ColorPickerModel {
 
     /// Uses `color`, e.g. from the system color picker or the palette.
     func setColor(_ color: ColorValue) {
+        hasPickedColor = true
         self.color = color
         description = ColorDescription(color)
         samplePoint = nil

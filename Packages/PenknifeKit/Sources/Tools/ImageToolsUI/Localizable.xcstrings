@@ -68,6 +68,9 @@
     "Done" : {
 
     },
+    "Enter a size from 1 kB to %@." : {
+
+    },
     "Fit in Box" : {
 
     },
@@ -92,16 +95,10 @@
     "Importing" : {
 
     },
-    "In pixels" : {
-
-    },
     "JPEG" : {
 
     },
-    "KB" : {
-
-    },
-    "Kilobytes" : {
+    "kB" : {
 
     },
     "Long Edge" : {
@@ -129,6 +126,9 @@
 
     },
     "Original Size (App Only)" : {
+
+    },
+    "Penknife Image" : {
 
     },
     "PNG" : {
@@ -185,13 +185,13 @@
     "Target Size" : {
 
     },
-    "Target size in kilobytes" : {
-
-    },
     "The files could not be saved: %@" : {
 
     },
     "Total" : {
+
+    },
+    "Up to %@" : {
 
     },
     "Updating" : {

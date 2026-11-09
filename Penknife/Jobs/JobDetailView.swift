@@ -116,9 +116,9 @@ struct JobDetailView: View {
                 Task { await model.delete(job) }
             }
         }
-        .fileExporter(
+        .saveToFiles(
+            ExportedFile.files(outputs, fallbackStem: String(localized: "Penknife File")),
             isPresented: $isShowingExporter,
-            items: outputs.map(ExportedFile.init),
             onCompletion: { result in
                 switch result {
                 case .success(let urls):
@@ -194,8 +194,18 @@ struct JobDetailView: View {
 
     /// "40% smaller" or "12% larger".
     private func sizeChange(from original: Int, to result: Int) -> String {
+        Self.sizeChangeText(from: original, to: result)
+    }
+
+    /// "42% smaller", "8% larger", or "Same size" when the size changed by
+    /// less than 1%, which would otherwise read "0% smaller".
+    static func sizeChangeText(from original: Int, to result: Int) -> String {
+        guard original > 0 else { return String(localized: "Same size") }
         let ratio = Double(result) / Double(original)
-        if ratio <= 1 {
+        if abs(ratio - 1) < 0.01 {
+            return String(localized: "Same size")
+        }
+        if ratio < 1 {
             let percent = (1 - ratio).formatted(.percent.precision(.fractionLength(0)))
             return String(localized: "\(percent) smaller")
         }

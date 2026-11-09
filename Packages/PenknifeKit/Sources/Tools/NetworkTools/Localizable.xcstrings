@@ -62,16 +62,10 @@
     "Expensive" : {
 
     },
-    "For example example.com." : {
-
-    },
     "HTTP inspection of" : {
 
     },
     "Headers" : {
-
-    },
-    "Host" : {
 
     },
     "Inspect HTTPS sites, look up DNS and check connections." : {
@@ -84,12 +78,6 @@
 
     },
     "Issuer" : {
-
-    },
-    "Look Up DNS" : {
-
-    },
-    "Looks up DNS records for a host name. Only that name is queried; local network names are refused." : {
 
     },
     "Loopback" : {
@@ -135,9 +123,6 @@
 
     },
     "Plain http:// isn't allowed. iOS App Transport Security blocks unencrypted connections, so Penknife only inspects https:// addresses." : {
-
-    },
-    "Record Type" : {
 
     },
     "Router" : {

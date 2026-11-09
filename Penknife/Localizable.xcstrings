@@ -22,9 +22,6 @@
     "Apply ${transform} to ${text}" : {
       "extractionState" : "manual"
     },
-    "Build" : {
-
-    },
     "Cancel Job" : {
 
     },
@@ -48,6 +45,9 @@
     },
     "Compress Video" : {
       "extractionState" : "manual"
+    },
+    "Contact Support" : {
+
     },
     "Convert Color" : {
       "extractionState" : "manual"
@@ -136,9 +136,6 @@
     "Network" : {
 
     },
-    "Network Tools contacts only the host you enter." : {
-
-    },
     "No Jobs" : {
 
     },
@@ -166,10 +163,16 @@
     "Penknife collects no data." : {
 
     },
+    "Penknife File" : {
+
+    },
     "Pretty-print and validate JSON." : {
       "extractionState" : "manual"
     },
     "Privacy" : {
+
+    },
+    "Privacy Policy" : {
 
     },
     "Progress" : {
@@ -185,6 +188,9 @@
 
     },
     "Retry" : {
+
+    },
+    "Same size" : {
 
     },
     "Save to Files" : {
@@ -217,6 +223,9 @@
     "Strip Metadata" : {
       "extractionState" : "manual"
     },
+    "Support" : {
+
+    },
     "Text" : {
 
     },
@@ -235,9 +244,6 @@
     "Transform Text" : {
       "extractionState" : "manual"
     },
-    "Unknown" : {
-
-    },
     "Unreadable Job" : {
 
     },
@@ -251,6 +257,9 @@
 
     },
     "Waiting" : {
+
+    },
+    "Website" : {
 
     },
     "Word Count" : {

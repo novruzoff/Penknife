@@ -79,6 +79,7 @@ public struct ImageToolsShareView: View {
                 ImageToolsOptionsSections(
                     options: $model.options,
                     sizeLimit: model.sizeLimit,
+                    targetSizeLimit: model.largestInputBytes,
                     onQualityEditingChanged: model.qualityEditingChanged
                 )
 
@@ -151,9 +152,9 @@ public struct ImageToolsShareView: View {
                 }
             }
         }
-        .fileExporter(
+        .saveToFiles(
+            ExportedFile.files(model.outputFiles, fallbackStem: String(localized: "Penknife Image", bundle: .module)),
             isPresented: $isShowingExporter,
-            items: model.outputFiles.map(ExportedImageFile.init),
             onCompletion: { result in
                 switch result {
                 case .success(let urls):

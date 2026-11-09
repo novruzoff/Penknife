@@ -58,7 +58,7 @@ struct ColorPickerScreen: View {
                     ContrastCheckerView(
                         text: binding(ColorPickerSettings.contrastTextKey),
                         background: binding(ColorPickerSettings.contrastBackgroundKey),
-                        current: model.color
+                        current: model.hasPickedColor ? model.color : nil
                     )
                 } label: {
                     Label(LocalizedStringResource("Contrast Checker", bundle: .module), systemImage: "circle.lefthalf.filled")

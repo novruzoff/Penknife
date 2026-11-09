@@ -488,12 +488,29 @@ final class TCPLatencyDraft {
     /// Run is enabled as soon as a host is typed.
     var canRun: Bool { SubmitValidation<NetworkToolsError>.hasInput(host) }
 
-    /// Checks the host when Run is tapped; `false` shows the problem, and
-    /// only it.
+    /// The ports a check can use.
+    static let portRange = 1...65535
+
+    /// Checks the host and the port when Run is tapped; `false` shows the
+    /// problem, and only it. An empty port uses one in the host
+    /// ("example.com:8443"), if there is one.
     func submit() -> Bool {
-        let valid = validation.submit(HostInput.problem(with: host))
+        let valid = validation.submit(HostInput.problem(with: host) ?? portProblem)
         if !valid { run.clear() }
         return valid
+    }
+
+    /// The port to check: the one typed, or the host's own when the field
+    /// is empty. `nil` when there is none; only after ``submit()``.
+    var checkedPort: Int? {
+        if port.trimmingCharacters(in: .whitespaces).isEmpty {
+            return (try? HostInput(host))?.port
+        }
+        return try? NumberInput.parse(port, in: Self.portRange).get()
+    }
+
+    private var portProblem: NetworkToolsError? {
+        checkedPort == nil ? .invalidPort : nil
     }
 
     /// A new host or port: the problem and the last result no longer apply.
@@ -512,13 +529,14 @@ struct TCPLatencyScreen: View {
             Section {
                 HostField(title: LocalizedStringResource("example.com", bundle: .module), text: $draft.host)
                     .onSubmit { if draft.canRun, !run.isRunning { start() } }
-                HostProblemRow(problem: draft.validation.problem)
                 LabeledContent(LocalizedStringResource("Port", bundle: .module)) {
                     TextField(LocalizedStringResource("443", bundle: .module), text: $draft.port)
                         .keyboardType(.numberPad)
                         .multilineTextAlignment(.trailing)
                         .accessibilityLabel(LocalizedStringResource("Port", bundle: .module))
                 }
+                // The host's or the port's problem, after Run.
+                HostProblemRow(problem: draft.validation.problem)
             }
             RunControls(run: run)
             if let result = run.value {
@@ -550,13 +568,11 @@ struct TCPLatencyScreen: View {
     }
 
     private func start() {
-        guard draft.submit() else { return }
+        guard draft.submit(), let number = draft.checkedPort else { return }
         let text = draft.host
-        let portText = draft.port
         let latency = TCPLatency()
         run.start {
             let input = try HostInput(text)
-            guard let number = Int(portText.trimmingCharacters(in: .whitespaces)) ?? input.port else { throw NetworkToolsError.invalidPort }
             return try await latency.measure(input, port: number)
         }
     }
@@ -582,24 +598,10 @@ struct NetworkStatusScreen: View {
     var body: some View {
         Form {
             RunControls(run: run)
+            // The rows are there from the start, with a dash until the
+            // first check, so a value never reads "No" before it is known.
+            connectionSection(run.value)
             if let status = run.value {
-                Section(LocalizedStringResource("Connection", bundle: .module)) {
-                    LabeledContent(LocalizedStringResource("Status", bundle: .module), value: status.statusTitle)
-                    LabeledContent(LocalizedStringResource("Interface", bundle: .module), value: status.primaryInterface?.type.title ?? String(localized: "None", bundle: .module))
-                    LabeledContent(LocalizedStringResource("Available Interfaces", bundle: .module), value: status.interfaces.isEmpty ? String(localized: "None", bundle: .module) : status.interfaces.map(\.title).joined(separator: "\n"))
-                    LabeledContent(LocalizedStringResource("Router", bundle: .module), value: status.gateways.isEmpty ? String(localized: "None", bundle: .module) : status.gateways.joined(separator: "\n"))
-                        .textSelection(.enabled)
-                    LabeledContent(LocalizedStringResource("VPN", bundle: .module), value: onOff(status.isVPNActive))
-                    if !status.radioTechnologyTitles.isEmpty {
-                        LabeledContent(LocalizedStringResource("Cellular", bundle: .module), value: status.radioTechnologyTitles.joined(separator: ", "))
-                    }
-                    LabeledContent(LocalizedStringResource("DNS", bundle: .module), value: yesNo(status.supportsDNS))
-                    LabeledContent(LocalizedStringResource("IPv4", bundle: .module), value: yesNo(status.supportsIPv4))
-                    LabeledContent(LocalizedStringResource("IPv6", bundle: .module), value: yesNo(status.supportsIPv6))
-                    LabeledContent(LocalizedStringResource("Low Data Mode", bundle: .module), value: onOff(status.isConstrained))
-                    LabeledContent(LocalizedStringResource("Expensive", bundle: .module), value: yesNo(status.isExpensive))
-                    LabeledContent(LocalizedStringResource("Low Power Mode", bundle: .module), value: onOff(status.isLowPowerMode))
-                }
                 wifiSection(isOnWiFi: status.interfaces.contains { $0.type == .wifi })
                 if !status.addresses.isEmpty {
                     Section(LocalizedStringResource("Local Addresses", bundle: .module)) {
@@ -625,6 +627,34 @@ struct NetworkStatusScreen: View {
                 run.start { await NetworkStatusSnapshot.current() }
             }
         }
+    }
+
+    /// Status, interfaces, router, VPN, cellular and the path's
+    /// capabilities; each value is a dash until a check has run.
+    private func connectionSection(_ status: NetworkStatusSnapshot?) -> some View {
+        let none = String(localized: "None", bundle: .module)
+        return Section(LocalizedStringResource("Connection", bundle: .module)) {
+            row(LocalizedStringResource("Status", bundle: .module), status?.statusTitle)
+            row(LocalizedStringResource("Interface", bundle: .module), status.map { $0.primaryInterface?.type.title ?? none })
+            row(LocalizedStringResource("Available Interfaces", bundle: .module), status.map { $0.interfaces.isEmpty ? none : $0.interfaces.map(\.title).joined(separator: "\n") })
+            row(LocalizedStringResource("Router", bundle: .module), status.map { $0.gateways.isEmpty ? none : $0.gateways.joined(separator: "\n") })
+                .textSelection(.enabled)
+            row(LocalizedStringResource("VPN", bundle: .module), status.map { onOff($0.isVPNActive) })
+            if let status, !status.radioTechnologyTitles.isEmpty {
+                row(LocalizedStringResource("Cellular", bundle: .module), status.radioTechnologyTitles.joined(separator: ", "))
+            }
+            row(LocalizedStringResource("DNS", bundle: .module), status.map { yesNo($0.supportsDNS) })
+            row(LocalizedStringResource("IPv4", bundle: .module), status.map { yesNo($0.supportsIPv4) })
+            row(LocalizedStringResource("IPv6", bundle: .module), status.map { yesNo($0.supportsIPv6) })
+            row(LocalizedStringResource("Low Data Mode", bundle: .module), status.map { onOff($0.isConstrained) })
+            row(LocalizedStringResource("Expensive", bundle: .module), status.map { yesNo($0.isExpensive) })
+            row(LocalizedStringResource("Low Power Mode", bundle: .module), status.map { onOff($0.isLowPowerMode) })
+        }
+    }
+
+    /// A value row; "—" before the first check.
+    private func row(_ title: LocalizedStringResource, _ value: String?) -> some View {
+        LabeledContent(title, value: value ?? "—")
     }
 
     /// The Wi-Fi name, opt-in: location is asked for only when Show Wi-Fi

@@ -113,6 +113,20 @@ public struct PDFToImagesOptions: Sendable, Codable, Hashable {
         self.format = format
         self.dpi = Self.resolutions.contains(dpi) ? dpi : 150
     }
+
+    private enum CodingKeys: String, CodingKey {
+        case format, dpi
+    }
+
+    /// Stored options go through ``init(format:dpi:)``, so a saved
+    /// resolution that isn't one of ``resolutions`` becomes 150 dpi.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            format: try container.decodeIfPresent(Format.self, forKey: .format) ?? .png,
+            dpi: try container.decodeIfPresent(Int.self, forKey: .dpi) ?? 150
+        )
+    }
 }
 
 /// Merges, edits, converts and compresses PDFs with PDFKit and Core

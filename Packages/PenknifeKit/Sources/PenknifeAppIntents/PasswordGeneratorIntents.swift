@@ -1,3 +1,4 @@
+import PasswordGenerator
 import AppIntents
 import Foundation
 import PenknifeCore
@@ -36,10 +37,8 @@ public struct GeneratePasswordIntent: AppIntent {
             let options = PasswordGeneratorSettings.loaded(store?.value(for: PasswordGeneratorSettings.passwordOptionsKey) ?? PasswordOptions())
             return .result(value: try PasswordGenerator.password(options))
         case .passphrase:
-            let options = store?.value(for: PasswordGeneratorSettings.passphraseOptionsKey) ?? PassphraseOptions()
+            let options = PasswordGeneratorSettings.loaded(store?.value(for: PasswordGeneratorSettings.passphraseOptionsKey) ?? PassphraseOptions())
             return .result(value: try PasswordGenerator.passphrase(options))
         }
     }
 }
-
-public struct PasswordGeneratorIntentsPackage: AppIntentsPackage {}

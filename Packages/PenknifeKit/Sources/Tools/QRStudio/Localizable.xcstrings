@@ -46,9 +46,6 @@
     "Create" : {
 
     },
-    "Create QR Code" : {
-
-    },
     "Create and scan QR codes." : {
 
     },
@@ -77,9 +74,6 @@
 
     },
     "Low (7%)" : {
-
-    },
-    "Makes a PNG image of a QR code for text or a link." : {
 
     },
     "Medium (15%)" : {
@@ -164,9 +158,6 @@
 
     },
     "Text" : {
-
-    },
-    "Text or Link" : {
 
     },
     "Type" : {

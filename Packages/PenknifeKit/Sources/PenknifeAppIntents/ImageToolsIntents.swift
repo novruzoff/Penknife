@@ -1,3 +1,6 @@
+import ImageTools
+import PenknifeCore
+import PhotoMetadata
 import AppIntents
 import Foundation
 import PenknifeIntents
@@ -64,5 +67,3 @@ public struct ConvertImageIntent: AppIntent {
         return .result(value: files.map { IntentFiles.file($0.outputURL, type: $0.format) })
     }
 }
-
-public struct ImageToolsIntentsPackage: AppIntentsPackage {}

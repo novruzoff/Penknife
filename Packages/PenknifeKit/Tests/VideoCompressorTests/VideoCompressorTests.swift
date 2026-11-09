@@ -248,6 +248,7 @@ func outputSizesFitNeverUpscaleAndAreEven(source: CGSize, resolution: VideoOptio
 // MARK: - Screen model
 
 @testable import VideoCompressorUI
+@testable import PenknifeAppIntents
 
 @MainActor
 @Test func theScreenModelReadsTheVideoAndEstimates() async throws {

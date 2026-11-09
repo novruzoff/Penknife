@@ -22,9 +22,6 @@
     "Case" : {
 
     },
-    "Changes case, encodes or decodes Base64 and URLs, formats JSON or makes a hash, on this device." : {
-
-    },
     "Characters" : {
 
     },
@@ -76,9 +73,6 @@
     "Expires" : {
 
     },
-    "Format JSON" : {
-
-    },
     "Hash" : {
 
     },
@@ -113,9 +107,6 @@
 
     },
     "Minify" : {
-
-    },
-    "Minify JSON" : {
 
     },
     "Not Before" : {
@@ -163,16 +154,10 @@
     "SHA-256" : {
 
     },
-    "SHA-256 Hash" : {
-
-    },
     "SHA-384" : {
 
     },
     "SHA-512" : {
-
-    },
-    "SHA-512 Hash" : {
 
     },
     "Sentence case" : {
@@ -203,12 +188,6 @@
 
     },
     "Title Case" : {
-
-    },
-    "Transform Text" : {
-
-    },
-    "Transformation" : {
 
     },
     "UPPERCASE" : {

@@ -1,3 +1,6 @@
+import TextTools
+import PenknifeCore
+import PenknifeIntents
 import AppIntents
 import Foundation
 
@@ -69,5 +72,3 @@ public struct TransformTextIntent: AppIntent {
         .result(value: try transform.apply(to: text))
     }
 }
-
-public struct TextToolsIntentsPackage: AppIntentsPackage {}

@@ -386,6 +386,7 @@ private func certificateDER(withSAN: Bool = true) -> [UInt8] {
 // MARK: - Screens
 
 @testable import NetworkToolsUI
+@testable import PenknifeAppIntents
 
 @MainActor
 @Test func aCancelledCheckNeverShowsItsResult() async {

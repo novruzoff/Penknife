@@ -456,7 +456,7 @@ final class PenknifeUITests: XCTestCase {
         tab("Tools", in: app).tap()
 
         openTool("Password Generator", in: app)
-        let password = app.staticTexts["Generated password"].firstMatch
+        let password = app.staticTexts["passwordGenerator.value"].firstMatch
         let copyPassword = app.buttons["Copy password"].firstMatch
         XCTAssertTrue(password.waitForExistence(timeout: 5))
         XCTAssertTrue(copyPassword.exists)

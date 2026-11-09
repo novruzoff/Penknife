@@ -1,3 +1,4 @@
+@testable import PenknifeAppIntents
 import AppIntents
 import Foundation
 import Testing

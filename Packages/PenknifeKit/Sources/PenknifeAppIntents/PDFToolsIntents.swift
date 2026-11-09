@@ -1,3 +1,5 @@
+import PDFTools
+import PenknifeCore
 import AppIntents
 import Foundation
 import PenknifeIntents
@@ -98,5 +100,3 @@ extension MergePDFsIntent: CancellableIntent {}
 
 @available(iOS 26.4, *)
 extension ImagesToPDFIntent: CancellableIntent {}
-
-public struct PDFToolsIntentsPackage: AppIntentsPackage {}

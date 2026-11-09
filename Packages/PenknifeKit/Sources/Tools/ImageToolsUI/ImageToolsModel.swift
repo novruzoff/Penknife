@@ -85,6 +85,8 @@ final class ImageToolsModel {
         var previousResult: ImageToolsResult?
         /// Why the image could not be converted.
         var errorMessage: String?
+        /// The chosen file's size in bytes, read once when it is added.
+        var byteSize = 0
 
         var name: String { file.lastPathComponent }
 
@@ -192,7 +194,7 @@ final class ImageToolsModel {
                 )
             }
         }
-        self.items = files.prefix(ImageToolsEngine.maxImages).map { Item(file: $0) }
+        self.items = files.prefix(ImageToolsEngine.maxImages).map { Item(file: $0, byteSize: Self.fileSize($0)) }
     }
 
     // MARK: - Derived state
@@ -250,6 +252,17 @@ final class ImageToolsModel {
         return (sum.original, sum.output, !allProcessed)
     }
 
+    /// The largest chosen image's size in bytes: the most a Target Size can
+    /// be. `nil` before any image is chosen, when Target Size is disabled.
+    var largestInputBytes: Int? {
+        items.map(\.byteSize).max().map { max($0, 1) }
+    }
+
+    /// A file's size in bytes, or 0 when it can't be read.
+    nonisolated static func fileSize(_ url: URL) -> Int {
+        (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+    }
+
     /// Whether some row shows a previous copy's numbers while its new copy
     /// is made; the Images header then shows a spinner.
     var isUpdating: Bool {
@@ -276,7 +289,7 @@ final class ImageToolsModel {
         do {
             let inputs = try makeWorkDirectory().url.appending(path: "Inputs", directoryHint: .isDirectory)
             let copies = try await Self.copy(accepted, into: inputs, securityScoped: securityScoped, removeSourceFolder: removeSourceFolder)
-            items.append(contentsOf: copies.map { Item(file: $0, ownedFolder: $0.deletingLastPathComponent()) })
+            items.append(contentsOf: copies.map { Item(file: $0, ownedFolder: $0.deletingLastPathComponent(), byteSize: Self.fileSize($0)) })
             // The selection changed: the copies made so far are out of date.
             invalidateResults()
         } catch {

@@ -1,0 +1,180 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "A4" : {
+
+    },
+    "Across (0 to 1)" : {
+
+    },
+    "Balanced" : {
+
+    },
+    "Changes case, encodes or decodes Base64 and URLs, formats JSON or makes a hash, on this device." : {
+
+    },
+    "Color" : {
+
+    },
+    "Combines PDFs into one, in the order given. Password-protected PDFs need the PDF Tools screen." : {
+
+    },
+    "Compress Video" : {
+
+    },
+    "Convert Color" : {
+
+    },
+    "Convert or Resize Image" : {
+
+    },
+    "Converts images to JPEG, HEIC or PNG and can shrink them. Location is left out unless you turn it on. Images are never enlarged." : {
+
+    },
+    "Create QR Code" : {
+
+    },
+    "Down (0 to 1)" : {
+
+    },
+    "Fit Image" : {
+
+    },
+    "For example #FF8800 or rgb(255, 136, 0)." : {
+
+    },
+    "For example example.com." : {
+
+    },
+    "Format" : {
+
+    },
+    "Format JSON" : {
+
+    },
+    "Generate Password" : {
+
+    },
+    "HEIC" : {
+
+    },
+    "High" : {
+
+    },
+    "Host" : {
+
+    },
+    "Image" : {
+
+    },
+    "Images" : {
+
+    },
+    "Images to PDF" : {
+
+    },
+    "JPEG" : {
+
+    },
+    "Keep Format" : {
+
+    },
+    "Keep Location" : {
+
+    },
+    "Kind" : {
+
+    },
+    "Leave empty to keep the size." : {
+
+    },
+    "Longest Side (pixels)" : {
+
+    },
+    "Look Up DNS" : {
+
+    },
+    "Looks up DNS records for a host name. Only that name is queried; local network names are refused." : {
+
+    },
+    "Makes a PDF with one image per page, turned upright." : {
+
+    },
+    "Makes a PNG image of a QR code for text or a link." : {
+
+    },
+    "Makes a random password or passphrase on this device, using the options saved in Password Generator." : {
+
+    },
+    "Makes a video smaller without location data, using the options saved in Video Compressor." : {
+
+    },
+    "Makes copies of photos without their location, checked after saving. The originals are not changed." : {
+
+    },
+    "Merge PDFs" : {
+
+    },
+    "Minify JSON" : {
+
+    },
+    "Page Size" : {
+
+    },
+    "PDFs" : {
+
+    },
+    "Pick Color from Image" : {
+
+    },
+    "PNG" : {
+
+    },
+    "Quality" : {
+
+    },
+    "Reads a HEX, RGB or HSL color and gives it in every format." : {
+
+    },
+    "Reads the color at a point of an image and gives it as HEX, RGB, HSL, HSB and OKLCH." : {
+
+    },
+    "Record Type" : {
+
+    },
+    "Remove Photo Location" : {
+
+    },
+    "Removes tracking parameters, such as utm_source and fbclid, from a link." : {
+
+    },
+    "SHA-256 Hash" : {
+
+    },
+    "SHA-512 Hash" : {
+
+    },
+    "Small" : {
+
+    },
+    "Text or Link" : {
+
+    },
+    "The video was not compressed." : {
+
+    },
+    "Transform Text" : {
+
+    },
+    "Transformation" : {
+
+    },
+    "US Letter" : {
+
+    },
+    "Video" : {
+
+    }
+  },
+  "version" : "1.0"
+}

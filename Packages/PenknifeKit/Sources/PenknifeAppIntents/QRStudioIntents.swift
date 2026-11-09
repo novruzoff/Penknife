@@ -1,3 +1,5 @@
+import QRStudio
+import PenknifeCore
 import AppIntents
 import Foundation
 import PenknifeIntents
@@ -23,5 +25,3 @@ public struct CreateQRCodeIntent: AppIntent {
         return .result(value: IntentFile(data: data, filename: "QR Code.png", type: .png))
     }
 }
-
-public struct QRStudioIntentsPackage: AppIntentsPackage {}

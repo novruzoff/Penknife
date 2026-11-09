@@ -31,9 +31,6 @@
     "Kept: %@" : {
 
     },
-    "Makes copies of photos without their location, checked after saving. The originals are not changed." : {
-
-    },
     "Mode" : {
 
     },
@@ -77,9 +74,6 @@
 
     },
     "Remove Location Only" : {
-
-    },
-    "Remove Photo Location" : {
 
     },
     "Remove location and camera details from photos." : {

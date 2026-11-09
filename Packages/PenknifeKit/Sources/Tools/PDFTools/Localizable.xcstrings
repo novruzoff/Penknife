@@ -19,28 +19,7 @@
     "\"%@\" would have no pages." : {
 
     },
-    "A4" : {
-
-    },
-    "Combines PDFs into one, in the order given. Password-protected PDFs need the PDF Tools screen." : {
-
-    },
     "Document" : {
-
-    },
-    "Fit Image" : {
-
-    },
-    "Images" : {
-
-    },
-    "Images to PDF" : {
-
-    },
-    "Makes a PDF with one image per page, turned upright." : {
-
-    },
-    "Merge PDFs" : {
 
     },
     "Merge, edit, compress and convert PDFs." : {
@@ -55,19 +34,10 @@
     "PDF Tools received files it can't use for this." : {
 
     },
-    "PDFs" : {
-
-    },
-    "Page Size" : {
-
-    },
     "That password doesn't open \"%@\"." : {
 
     },
     "The owner of \"%@\" doesn't allow changing its pages." : {
-
-    },
-    "US Letter" : {
 
     }
   },

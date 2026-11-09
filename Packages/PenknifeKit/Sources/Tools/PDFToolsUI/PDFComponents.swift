@@ -168,7 +168,7 @@ struct PDFResultsSection: View {
                     Label(LocalizedStringResource("Save to Files", bundle: .module), systemImage: "folder.badge.plus")
                 }
             }
-            .fileExporter(isPresented: $isShowingExporter, items: outputs.map { ExportedFile(url: $0.url) }) { result in
+            .saveToFiles(ExportedFile.files(outputs.map(\.url), fallbackStem: String(localized: "Penknife PDF", bundle: .module)), isPresented: $isShowingExporter) { result in
                 switch result {
                 case .success(let urls):
                     exportMessage = urls.count == 1 ? String(localized: "Saved 1 file.", bundle: .module) : String(localized: "Saved \(urls.count) files.", bundle: .module)

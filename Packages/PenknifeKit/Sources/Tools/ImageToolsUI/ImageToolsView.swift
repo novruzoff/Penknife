@@ -49,7 +49,7 @@ struct ImageToolsScreen: View {
         Form {
             addSection
 
-            ImageToolsOptionsSections(options: $model.options, onQualityEditingChanged: model.qualityEditingChanged)
+            ImageToolsOptionsSections(options: $model.options, targetSizeLimit: model.largestInputBytes, onQualityEditingChanged: model.qualityEditingChanged)
 
             if !model.items.isEmpty {
                 Section {
@@ -113,9 +113,9 @@ struct ImageToolsScreen: View {
         .fileImporter(isPresented: $isShowingFileImporter, allowedContentTypes: [.image], allowsMultipleSelection: true) { result in
             Task { await importFromFiles(result) }
         }
-        .fileExporter(
+        .saveToFiles(
+            ExportedFile.files(model.outputFiles, fallbackStem: String(localized: "Penknife Image", bundle: .module)),
             isPresented: $isShowingExporter,
-            items: model.outputFiles.map(ExportedImageFile.init),
             onCompletion: { result in
                 switch result {
                 case .success(let urls):
@@ -135,6 +135,12 @@ struct ImageToolsScreen: View {
             guard !hasLoadedOptions else { return }
             hasLoadedOptions = true
             model.options = settings[ImageToolsSettings.optionsKey].sanitized
+            #if DEBUG
+            // UI tests: start with generated photos (Debug builds only).
+            if ImageToolsFixture.isRequested, model.items.isEmpty, let files = try? ImageToolsFixture.write() {
+                await model.importFiles(files)
+            }
+            #endif
         }
         .onChange(of: model.options) {
             settings[ImageToolsSettings.optionsKey] = model.options

@@ -1,12 +1,33 @@
+import VideoCompressor
 import AppIntents
 import Foundation
 import PenknifeCore
 import PenknifeIntents
 
-extension VideoOptions.Quality: AppEnum {
-    public static var typeDisplayRepresentation: TypeDisplayRepresentation { "Quality" }
-    public static var caseDisplayRepresentations: [VideoOptions.Quality: DisplayRepresentation] {
-        [.high: "High", .balanced: "Balanced", .small: "Small"]
+/// Video quality as a Shortcuts parameter. App Intents needs the enum
+/// declared in this module, so it mirrors ``VideoOptions/Quality``.
+public enum VideoQualityChoice: String, AppEnum {
+    case high, balanced, small
+
+    public static let typeDisplayRepresentation: TypeDisplayRepresentation = "Quality"
+    public static let caseDisplayRepresentations: [VideoQualityChoice: DisplayRepresentation] = [
+        .high: "High", .balanced: "Balanced", .small: "Small",
+    ]
+
+    var quality: VideoOptions.Quality {
+        switch self {
+        case .high: .high
+        case .balanced: .balanced
+        case .small: .small
+        }
+    }
+
+    init(_ quality: VideoOptions.Quality) {
+        switch quality {
+        case .high: self = .high
+        case .balanced: self = .balanced
+        case .small: self = .small
+        }
     }
 }
 
@@ -28,13 +49,13 @@ public struct CompressVideoIntent: ProgressReportingIntent {
     public var video: IntentFile
 
     @Parameter(title: "Quality", default: .balanced)
-    public var quality: VideoOptions.Quality
+    public var quality: VideoQualityChoice
 
     public init() {}
 
     public init(video: IntentFile, quality: VideoOptions.Quality) {
         self.video = video
-        self.quality = quality
+        self.quality = VideoQualityChoice(quality)
     }
 
     public func perform() async throws -> some IntentResult & ReturnsValue<IntentFile> {
@@ -51,7 +72,7 @@ public struct CompressVideoIntent: ProgressReportingIntent {
         let folder = try IntentFiles.makeFolder()
         let input = try IntentFiles.materialize([video], in: folder)[0]
         var options = IntentEnvironment.settings?.value(for: VideoCompressorSettings.optionsKey) ?? VideoOptions()
-        options.quality = quality
+        options.quality = quality.quality
         let progress = self.progress
         let chosen = options
         return {
@@ -80,5 +101,3 @@ public struct CompressVideoIntent: ProgressReportingIntent {
 
 @available(iOS 27.0, *)
 extension CompressVideoIntent: LongRunningIntent {}
-
-public struct VideoCompressorIntentsPackage: AppIntentsPackage {}

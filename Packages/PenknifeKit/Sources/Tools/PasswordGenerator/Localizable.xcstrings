@@ -26,9 +26,6 @@
     "Fair" : {
 
     },
-    "Generate Password" : {
-
-    },
     "Generate a new passphrase" : {
 
     },
@@ -38,28 +35,16 @@
     "Generate strong passwords and passphrases." : {
 
     },
-    "Generated passphrase" : {
-
-    },
-    "Generated password" : {
-
-    },
     "Hyphen (-)" : {
 
     },
     "Include a Number" : {
 
     },
-    "Kind" : {
-
-    },
     "Length" : {
 
     },
     "Lowercase (a-z)" : {
-
-    },
-    "Makes a random password or passphrase on this device, using the options saved in Password Generator." : {
 
     },
     "Mode" : {

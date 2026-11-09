@@ -28,6 +28,12 @@
     "Copy password" : {
       "extractionState" : "manual"
     },
+    "Done" : {
+
+    },
+    "Enter a whole number from %lld to %lld." : {
+
+    },
     "None of the %lld items could be saved." : {
 
     },

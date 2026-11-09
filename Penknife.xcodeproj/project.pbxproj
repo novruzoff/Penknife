@@ -10,6 +10,7 @@
 		CD30C6BD3074A70400439932 /* ShareExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = CD30C6B33074A70400439932 /* ShareExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		CD6FCE913075F9D400D76420 /* PenknifeCore in Frameworks */ = {isa = PBXBuildFile; productRef = CD6FCE903075F9D400D76420 /* PenknifeCore */; };
 		CD6FCE943075F9E500D76420 /* PenknifeCore in Frameworks */ = {isa = PBXBuildFile; productRef = CD6FCE933075F9E500D76420 /* PenknifeCore */; };
+		CDAA00023090000100A11E01 /* PenknifeAppIntents in Frameworks */ = {isa = PBXBuildFile; productRef = CDAA00013090000100A11E01 /* PenknifeAppIntents */; };
 		CDADFD893078B52D00413192 /* PenknifeTools in Frameworks */ = {isa = PBXBuildFile; productRef = CDADFD883078B52D00413192 /* PenknifeTools */; };
 		CDD7E34B30884442005EA14E /* PenknifeTools in Frameworks */ = {isa = PBXBuildFile; productRef = CDD7E34A30884442005EA14E /* PenknifeTools */; };
 /* End PBXBuildFile section */
@@ -109,6 +110,7 @@
 			files = (
 				CDADFD893078B52D00413192 /* PenknifeTools in Frameworks */,
 				CD6FCE913075F9D400D76420 /* PenknifeCore in Frameworks */,
+				CDAA00023090000100A11E01 /* PenknifeAppIntents in Frameworks */,
 			);
 		};
 		CD30C6913074A6A100439932 /* Frameworks */ = {
@@ -185,6 +187,7 @@
 			packageProductDependencies = (
 				CD6FCE903075F9D400D76420 /* PenknifeCore */,
 				CDADFD883078B52D00413192 /* PenknifeTools */,
+				CDAA00013090000100A11E01 /* PenknifeAppIntents */,
 			);
 			productName = Penknife;
 			productReference = CD30C6873074A6A000439932 /* Penknife.app */;
@@ -673,7 +676,9 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = ShareExtension/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Penknife;
+				INFOPLIST_KEY_NSCameraUsageDescription = "Penknife uses the camera to scan QR codes. Images never leave your device.";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Penknife uses your location only to show the Wi-Fi network name. It never leaves your iPhone.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Penknife adds the photos and videos you choose to save. It cannot see the rest of your photo library.";
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -708,7 +713,9 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = ShareExtension/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Penknife;
+				INFOPLIST_KEY_NSCameraUsageDescription = "Penknife uses the camera to scan QR codes. Images never leave your device.";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Penknife uses your location only to show the Wi-Fi network name. It never leaves your iPhone.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Penknife adds the photos and videos you choose to save. It cannot see the rest of your photo library.";
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -794,6 +801,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = CD6FCE8F3075F9D400D76420 /* XCLocalSwiftPackageReference "Packages/PenknifeKit" */;
 			productName = PenknifeCore;
+		};
+		CDAA00013090000100A11E01 /* PenknifeAppIntents */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = CD6FCE8F3075F9D400D76420 /* XCLocalSwiftPackageReference "Packages/PenknifeKit" */;
+			productName = PenknifeAppIntents;
 		};
 		CDADFD883078B52D00413192 /* PenknifeTools */ = {
 			isa = XCSwiftPackageProductDependency;

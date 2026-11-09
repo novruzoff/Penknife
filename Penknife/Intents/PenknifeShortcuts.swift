@@ -4,34 +4,14 @@
 //
 
 import AppIntents
-import ColorTools
-import ImageTools
-import LinkCleaner
-import NetworkTools
-import PasswordGenerator
-import PDFTools
-import PhotoPrivacy
-import QRStudio
-import TextTools
-import VideoCompressor
+import PenknifeAppIntents
 
-/// Gathers the intents declared in Penknife's Swift packages, so their
-/// metadata is extracted into the app and they appear in Shortcuts. Each
-/// tool target declares its own `AppIntentsPackage`.
+/// Gathers the intents declared in Penknife's Swift package, so their
+/// metadata is extracted into the app and they appear in Shortcuts. They
+/// live in the PenknifeAppIntents module, which only the app links.
 struct PenknifeIntentsPackage: AppIntentsPackage {
     static var includedPackages: [any AppIntentsPackage.Type] {
-        [
-            LinkCleanerIntentsPackage.self,
-            TextToolsIntentsPackage.self,
-            PasswordGeneratorIntentsPackage.self,
-            QRStudioIntentsPackage.self,
-            PhotoPrivacyIntentsPackage.self,
-            ImageToolsIntentsPackage.self,
-            ColorToolsIntentsPackage.self,
-            PDFToolsIntentsPackage.self,
-            NetworkToolsIntentsPackage.self,
-            VideoCompressorIntentsPackage.self,
-        ]
+        [PenknifeAppIntentsPackage.self]
     }
 }
 

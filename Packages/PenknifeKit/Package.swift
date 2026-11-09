@@ -16,6 +16,10 @@ let package = Package(
     platforms: [.iOS(.v26)],
     products: [
         .library(name: "PenknifeCore", targets: ["PenknifeCore"]),
+        // The tools' App Intents, linked by the app only, so the share
+        // extension's bundle exports no intents metadata and each action
+        // appears once in Shortcuts.
+        .library(name: "PenknifeAppIntents", targets: ["PenknifeAppIntents"]),
         .library(name: "PenknifeTools", targets: ["PenknifeTools", "PenknifeUI", "PenknifeIntents", "PhotoMetadata", "LinkCleaner", "TextTools", "PasswordGenerator", "QRStudio", "PhotoPrivacy", "ImageTools", "ImageToolsUI", "ColorTools", "ColorToolsUI", "PDFTools", "PDFToolsUI", "NetworkTools", "NetworkToolsUI", "VideoCompressor", "VideoCompressorUI"]),
     ],
     targets: [
@@ -170,6 +174,13 @@ let package = Package(
             swiftSettings: swiftSettings
         ),
         .target(
+            name: "PenknifeAppIntents",
+            dependencies: ["PenknifeCore", "PenknifeIntents", "PhotoMetadata", "LinkCleaner", "TextTools", "PasswordGenerator", "QRStudio", "PhotoPrivacy", "ImageTools", "ColorTools", "PDFTools", "NetworkTools", "VideoCompressor"],
+            path: "Sources/PenknifeAppIntents",
+            resources: [.process("Localizable.xcstrings")],
+            swiftSettings: swiftSettings
+        ),
+        .target(
             name: "PenknifeTools",
             dependencies: ["PenknifeCore", "LinkCleaner", "TextTools", "PasswordGenerator", "QRStudio", "PhotoPrivacy", "ImageTools", "ColorTools", "PDFTools", "NetworkTools", "VideoCompressor"],
             path: "Sources/PenknifeTools",
@@ -183,20 +194,20 @@ let package = Package(
         ),
         .testTarget(
             name: "LinkCleanerTests",
-            dependencies: ["LinkCleaner", "PenknifeTools", "PenknifeCore", "PenknifeIntents"],
+            dependencies: ["PenknifeAppIntents", "LinkCleaner", "PenknifeTools", "PenknifeCore", "PenknifeIntents"],
             path: "Tests/LinkCleanerTests",
             swiftSettings: swiftSettings
         ),
         .testTarget(
             name: "TextToolsTests",
-            dependencies: ["TextTools", "PenknifeTools", "PenknifeCore", "PenknifeIntents"],
+            dependencies: ["PenknifeAppIntents", "TextTools", "PenknifeTools", "PenknifeCore", "PenknifeIntents"],
             path: "Tests/TextToolsTests",
             swiftSettings: swiftSettings
         ),
         .testTarget(
             name: "PasswordGeneratorTests",
             // PenknifeUI for the sensitive copy expiry the footer is built from.
-            dependencies: ["PasswordGenerator", "PenknifeTools", "PenknifeCore", "PenknifeUI", "PenknifeIntents"],
+            dependencies: ["PenknifeAppIntents", "PasswordGenerator", "PenknifeTools", "PenknifeCore", "PenknifeUI", "PenknifeIntents"],
             path: "Tests/PasswordGeneratorTests",
             swiftSettings: swiftSettings
         ),
@@ -208,37 +219,37 @@ let package = Package(
         ),
         .testTarget(
             name: "QRStudioTests",
-            dependencies: ["QRStudio", "PenknifeTools", "PenknifeCore", "PenknifeIntents", "PenknifeUI"],
+            dependencies: ["PenknifeAppIntents", "QRStudio", "PenknifeTools", "PenknifeCore", "PenknifeIntents", "PenknifeUI"],
             path: "Tests/QRStudioTests",
             swiftSettings: swiftSettings
         ),
         .testTarget(
             name: "ImageToolsTests",
-            dependencies: ["ImageTools", "ImageToolsUI", "PhotoMetadata", "PenknifeTools", "PenknifeCore", "PenknifeIntents", "PenknifeUI"],
+            dependencies: ["PenknifeAppIntents", "ImageTools", "ImageToolsUI", "PhotoMetadata", "PenknifeTools", "PenknifeCore", "PenknifeIntents", "PenknifeUI"],
             path: "Tests/ImageToolsTests",
             swiftSettings: swiftSettings
         ),
         .testTarget(
             name: "ColorToolsTests",
-            dependencies: ["ColorTools", "ColorToolsUI", "PenknifeTools", "PenknifeCore", "PenknifeIntents"],
+            dependencies: ["PenknifeAppIntents", "ColorTools", "ColorToolsUI", "PenknifeTools", "PenknifeCore", "PenknifeIntents"],
             path: "Tests/ColorToolsTests",
             swiftSettings: swiftSettings
         ),
         .testTarget(
             name: "PDFToolsTests",
-            dependencies: ["PDFTools", "PDFToolsUI", "PenknifeTools", "PenknifeCore", "PenknifeIntents", "PenknifeUI"],
+            dependencies: ["PenknifeAppIntents", "PDFTools", "PDFToolsUI", "PenknifeTools", "PenknifeCore", "PenknifeIntents", "PenknifeUI"],
             path: "Tests/PDFToolsTests",
             swiftSettings: swiftSettings
         ),
         .testTarget(
             name: "NetworkToolsTests",
-            dependencies: ["NetworkTools", "NetworkToolsUI", "PenknifeTools", "PenknifeCore", "PenknifeIntents", "PenknifeUI"],
+            dependencies: ["PenknifeAppIntents", "NetworkTools", "NetworkToolsUI", "PenknifeTools", "PenknifeCore", "PenknifeIntents", "PenknifeUI"],
             path: "Tests/NetworkToolsTests",
             swiftSettings: swiftSettings
         ),
         .testTarget(
             name: "VideoCompressorTests",
-            dependencies: ["VideoCompressor", "VideoCompressorUI", "PenknifeTools", "PenknifeCore", "PenknifeIntents"],
+            dependencies: ["PenknifeAppIntents", "VideoCompressor", "VideoCompressorUI", "PenknifeTools", "PenknifeCore", "PenknifeIntents"],
             path: "Tests/VideoCompressorTests",
             swiftSettings: swiftSettings
         ),
@@ -246,7 +257,7 @@ let package = Package(
             name: "PhotoPrivacyTests",
             // PhotoMetadata and PenknifeUI hold code these tests cover that
             // moved out of PhotoPrivacy unchanged.
-            dependencies: ["PhotoPrivacy", "PhotoMetadata", "PenknifeUI", "PenknifeTools", "PenknifeCore", "PenknifeIntents"],
+            dependencies: ["PenknifeAppIntents", "PhotoPrivacy", "PhotoMetadata", "PenknifeUI", "PenknifeTools", "PenknifeCore", "PenknifeIntents"],
             path: "Tests/PhotoPrivacyTests",
             swiftSettings: swiftSettings
         ),

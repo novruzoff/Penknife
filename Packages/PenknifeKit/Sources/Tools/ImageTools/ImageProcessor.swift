@@ -200,6 +200,15 @@ public enum ImageProcessor {
                 throw ImageToolsError.couldNotWrite(name: name)
             }
             encoded = (url, lossy ? quality : nil)
+        case .targetSize(let bytes) where bytes >= fileSize(file):
+            // A target at or above the image's own size asks for no
+            // compression: full quality, and the target counts as met.
+            let url = staging.appending(path: "encoded")
+            try Task.checkCancellation()
+            guard encode(image, to: url, type: outputType, properties: imageProperties, quality: lossy ? 1 : nil) else {
+                throw ImageToolsError.couldNotWrite(name: name)
+            }
+            encoded = (url, lossy ? 1 : nil)
         case .targetSize(let bytes):
             if lossy {
                 guard let found = try searchQuality(image, type: outputType, properties: imageProperties, targetBytes: bytes, in: staging) else {

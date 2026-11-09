@@ -1,3 +1,5 @@
+import ColorTools
+import PenknifeCore
 import AppIntents
 import CoreGraphics
 import Foundation
@@ -55,5 +57,3 @@ public struct ConvertColorIntent: AppIntent {
         .result(value: ColorDescription(try ColorParser.parse(color)).summary)
     }
 }
-
-public struct ColorToolsIntentsPackage: AppIntentsPackage {}

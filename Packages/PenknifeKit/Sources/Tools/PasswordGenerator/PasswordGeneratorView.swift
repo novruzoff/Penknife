@@ -74,8 +74,8 @@ public struct PasswordGeneratorView: View {
                 // Not selectable, so long-press Copy and text selection
                 // cannot put the value on the clipboard: the only way to
                 // copy it is the sensitive, local-only, expiring copy icon
-                // at the end of its row. VoiceOver still reads it through
-                // the label and value.
+                // at the end of its row. VoiceOver reads the text itself,
+                // and the copy icon says what it is ("Copy password").
                 CopyableRow(CopyButton(
                     sensitiveText: value,
                     accessibilityLabel: mode == .password ? "Copy password" : "Copy passphrase"
@@ -83,8 +83,7 @@ public struct PasswordGeneratorView: View {
                     Text(verbatim: value)
                         .font(.title2.monospaced())
                         .textSelection(.disabled)
-                        .accessibilityLabel(mode == .password ? "Generated password" : "Generated passphrase")
-                        .accessibilityValue(Text(verbatim: value))
+                        .accessibilityIdentifier("passwordGenerator.value")
                 }
 
                 LabeledContent(LocalizedStringResource("Strength", bundle: .module)) {
@@ -145,9 +144,7 @@ public struct PasswordGeneratorView: View {
     private var passwordOptionsSection: some View {
         let options = passwordOptions
         return Section(LocalizedStringResource("Options", bundle: .module)) {
-            Stepper(value: options.length, in: PasswordOptions.lengthRange) {
-                LabeledContent(LocalizedStringResource("Length", bundle: .module), value: options.wrappedValue.length, format: .number)
-            }
+            LabeledContent(LocalizedStringResource("Length", bundle: .module), value: options.wrappedValue.length, format: .number)
             Slider(
                 value: Binding(
                     get: { Double(options.wrappedValue.length) },
@@ -207,7 +204,7 @@ public struct PasswordGeneratorView: View {
 
     private var passphraseOptions: Binding<PassphraseOptions> {
         Binding(
-            get: { settings[Self.passphraseOptionsKey] },
+            get: { PasswordGeneratorSettings.loaded(settings[Self.passphraseOptionsKey]) },
             set: { settings[Self.passphraseOptionsKey] = $0 }
         )
     }

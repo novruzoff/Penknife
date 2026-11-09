@@ -1,3 +1,5 @@
+import PhotoPrivacy
+import PenknifeCore
 import AppIntents
 import Foundation
 import PenknifeIntents
@@ -27,5 +29,3 @@ public struct RemovePhotoLocationIntent: AppIntent {
         return .result(value: outputs.map { IntentFiles.file($0) })
     }
 }
-
-public struct PhotoPrivacyIntentsPackage: AppIntentsPackage {}

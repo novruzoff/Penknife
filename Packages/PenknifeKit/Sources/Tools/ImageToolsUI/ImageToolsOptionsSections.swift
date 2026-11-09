@@ -1,4 +1,5 @@
 import ImageTools
+import PenknifeUI
 import SwiftUI
 
 /// The Format, Size, Compression and Location sections, shared by the app
@@ -9,6 +10,9 @@ struct ImageToolsOptionsSections: View {
     /// The share sheet's limit for the images; `nil` in the app, where
     /// every size is available.
     var sizeLimit: ShareSheetSizeLimit? = nil
+    /// The largest chosen image's size in bytes, the most a Target Size can
+    /// be; `nil` before any image is chosen, when Target Size is disabled.
+    var targetSizeLimit: Int? = nil
     /// Called when a drag of the quality slider starts (`true`) and ends
     /// (`false`), so a conversion can wait for the drag to finish.
     var onQualityEditingChanged: (Bool) -> Void = { _ in }
@@ -172,7 +176,9 @@ struct ImageToolsOptionsSections: View {
         } set: { kind in
             switch kind {
             case .quality: options.compression = .quality(ImageToolsOptions.defaultQuality)
-            case .targetSize: options.compression = .targetSize(bytes: 500_000)
+            // Starts at the largest image's size: no compression until a
+            // smaller size is typed.
+            case .targetSize: options.compression = .targetSize(bytes: targetSizeLimit ?? 500_000)
             }
         }
     }
@@ -182,6 +188,7 @@ struct ImageToolsOptionsSections: View {
             Picker(LocalizedStringResource("Compression", bundle: .module), selection: compressionKind) {
                 ForEach(CompressionKind.allCases, id: \.self) { kind in
                     Text(kind.title).tag(kind)
+                        .selectionDisabled(kind == .targetSize && targetSizeLimit == nil)
                 }
             }
 
@@ -202,25 +209,41 @@ struct ImageToolsOptionsSections: View {
                 .accessibilityLabel(LocalizedStringResource("Quality", bundle: .module))
                 .accessibilityValue(Text(quality, format: .percent.precision(.fractionLength(0))))
             case .targetSize(let bytes):
-                LabeledContent(LocalizedStringResource("Target Size", bundle: .module)) {
-                    HStack(spacing: 4) {
-                        TextField(LocalizedStringResource("Kilobytes", bundle: .module), value: Binding {
-                            max(1, bytes / 1000)
-                        } set: {
-                            options.compression = .targetSize(bytes: max(1, $0) * 1000)
-                        }, format: .number)
-                        .keyboardType(.numberPad)
-                        .multilineTextAlignment(.trailing)
-                        .accessibilityLabel(LocalizedStringResource("Target size in kilobytes", bundle: .module))
-                        Text("KB", bundle: .module)
-                            .accessibilityHidden(true)
-                    }
-                }
+                targetSizeField(bytes: bytes)
             }
         } header: {
             Text("Compression", bundle: .module)
         }
         .disabled(options.format == .png)
+    }
+
+    /// The target in kilobytes, from 1 to the largest image's size, checked
+    /// when editing ends. Empty, showing "Up to 6.1 MB", means the largest
+    /// image's size: no compression.
+    @ViewBuilder
+    private func targetSizeField(bytes: Int) -> some View {
+        let limit = TargetSize.limitKilobytes(forBytes: targetSizeLimit ?? bytes)
+        let limitText = Int64(targetSizeLimit ?? bytes).formatted(.byteCount(style: .file))
+        NumberField(
+            LocalizedStringResource("Target Size", bundle: .module),
+            value: Binding {
+                // A target at or above the largest image is the limit, shown
+                // as the empty field, however it rounds.
+                bytes >= (targetSizeLimit ?? .max) ? limit : TargetSize.kilobytes(forBytes: bytes)
+            } set: {
+                options.compression = .targetSize(bytes: TargetSize.bytes(forKilobytes: $0))
+            },
+            in: 1...limit,
+            // "kB", as the system writes sizes ("17 kB").
+            unit: LocalizedStringResource("kB", bundle: .module),
+            placeholder: LocalizedStringResource("Up to \(limitText)", bundle: .module),
+            showsEmpty: { $0 >= limit },
+            emptyValue: limit,
+            problemMessage: { _ in String(localized: "Enter a size from 1 kB to \(limitText).", bundle: .module) }
+        )
+        .disabled(targetSizeLimit == nil)
+        // A new set of images gives a new limit and a fresh field.
+        .id(targetSizeLimit)
     }
 
     // MARK: - Location
@@ -232,23 +255,35 @@ struct ImageToolsOptionsSections: View {
     }
 }
 
-/// A labelled number field for a pixel count.
+/// A labelled number field for a pixel count, from 1 to
+/// ``ImageToolsOptions/maxPixels``, checked when editing ends.
 private struct PixelField: View {
     let title: LocalizedStringResource
     @Binding var value: Int
 
     var body: some View {
-        LabeledContent(title) {
-            HStack(spacing: 4) {
-                TextField(title, value: $value, format: .number)
-                    .keyboardType(.numberPad)
-                    .multilineTextAlignment(.trailing)
-                    .accessibilityLabel(Text(title))
-                    .accessibilityHint(LocalizedStringResource("In pixels", bundle: .module))
-                Text("px", bundle: .module)
-                    .accessibilityHidden(true)
-            }
-        }
+        NumberField(title, value: $value, in: 1...ImageToolsOptions.maxPixels, unit: LocalizedStringResource("px", bundle: .module))
+    }
+}
+
+/// Target Size's conversions between the kilobytes typed and the bytes
+/// stored, without overflow.
+enum TargetSize {
+    /// Kilobytes (1,000 bytes) for `bytes`, rounded up so that the limit
+    /// covers the whole image; at least 1.
+    static func limitKilobytes(forBytes bytes: Int) -> Int {
+        max(1, bytes / 1000 + (bytes % 1000 == 0 ? 0 : 1))
+    }
+
+    /// The kilobytes shown for a stored target.
+    static func kilobytes(forBytes bytes: Int) -> Int {
+        max(1, bytes / 1000)
+    }
+
+    /// The bytes for `kilobytes`, saturating instead of overflowing.
+    static func bytes(forKilobytes kilobytes: Int) -> Int {
+        let (product, overflow) = max(1, kilobytes).multipliedReportingOverflow(by: 1000)
+        return overflow ? Int.max : product
     }
 }
 

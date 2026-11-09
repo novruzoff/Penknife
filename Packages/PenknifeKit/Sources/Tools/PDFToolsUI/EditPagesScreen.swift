@@ -202,11 +202,6 @@ struct EditPagesScreen: View {
             }
             Button(LocalizedStringResource("Cancel", bundle: .module), role: .cancel) {}
         }
-        .confirmationDialog(LocalizedStringResource("Undo all changes?", bundle: .module), isPresented: $isConfirmingUndo, titleVisibility: .visible) {
-            Button(LocalizedStringResource("Undo All Changes", bundle: .module), role: .destructive) {
-                editor.reset()
-            }
-        }
         #if DEBUG
         // UI tests: start with a generated PDF (Debug builds only).
         .task {
@@ -267,6 +262,12 @@ struct EditPagesScreen: View {
             } label: {
                 Label(LocalizedStringResource("More", bundle: .module), systemImage: "ellipsis")
             }
+            // Anchored to the More button it came from.
+            .confirmationDialog(LocalizedStringResource("Undo all changes?", bundle: .module), isPresented: $isConfirmingUndo, titleVisibility: .visible) {
+                Button(LocalizedStringResource("Undo All Changes", bundle: .module), role: .destructive) {
+                    editor.reset()
+                }
+            }
         }
     }
 
@@ -308,6 +309,9 @@ struct EditPagesScreen: View {
                     if editor.selection.count == editor.pages.count { editor.selection = [] } else { editor.selectAll() }
                 }
                 .font(.subheadline)
+                // At least 44 × 44 points to tap, as small as it looks.
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(.rect)
             }
         }
     }

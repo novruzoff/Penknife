@@ -1,3 +1,6 @@
+import LinkCleaner
+import PenknifeCore
+import PenknifeIntents
 import AppIntents
 import Foundation
 
@@ -20,6 +23,3 @@ public struct CleanLinkIntent: AppIntent {
         .result(value: LinkCleaner.clean(link).cleaned)
     }
 }
-
-/// Link Cleaner's intents, listed by the app's package.
-public struct LinkCleanerIntentsPackage: AppIntentsPackage {}

@@ -189,15 +189,3 @@ struct ImageToolsImagesHeader: View {
         }
     }
 }
-
-/// A converted copy handed to Save to Files. The file is sent as it is,
-/// with its own name and type.
-struct ExportedImageFile: Transferable {
-    let url: URL
-
-    static var transferRepresentation: some TransferRepresentation {
-        FileRepresentation(exportedContentType: .image) { file in
-            SentTransferredFile(file.url)
-        }
-    }
-}

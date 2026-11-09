@@ -20,19 +20,7 @@
         }
       }
     },
-    "Convert or Resize Image" : {
-
-    },
     "Convert, resize and compress photos." : {
-
-    },
-    "Converts images to JPEG, HEIC or PNG and can shrink them. Location is left out unless you turn it on. Images are never enlarged." : {
-
-    },
-    "Format" : {
-
-    },
-    "HEIC" : {
 
     },
     "Image Tools" : {
@@ -51,28 +39,7 @@
     "Image Tools only accepts images, but received %@." : {
 
     },
-    "Images" : {
-
-    },
-    "JPEG" : {
-
-    },
-    "Keep Format" : {
-
-    },
-    "Keep Location" : {
-
-    },
     "Large images reduced here; full size in app." : {
-
-    },
-    "Leave empty to keep the size." : {
-
-    },
-    "Longest Side (pixels)" : {
-
-    },
-    "PNG" : {
 
     },
     "Penknife could not remove the location from \"%@\", so no copy was made." : {
