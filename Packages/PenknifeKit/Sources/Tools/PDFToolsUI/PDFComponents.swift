@@ -18,6 +18,9 @@ struct PDFItemsSection<AddRows: View>: View {
     let addRows: AddRows
 
     @State private var unlocking: PDFWorkModel.Item?
+    /// The file named in the password alert's title; kept while the alert
+    /// closes, after `unlocking` is cleared.
+    @State private var unlockingName = ""
     @State private var password = ""
     @State private var wrongPassword = false
 
@@ -41,7 +44,7 @@ struct PDFItemsSection<AddRows: View>: View {
         } header: {
             Text(title)
         }
-        .alert(LocalizedStringResource("Enter Password", bundle: .module), isPresented: Binding { unlocking != nil } set: { if !$0 { unlocking = nil } }) {
+        .alert(Text("Enter Password for \"\(unlockingName)\"", bundle: .module), isPresented: Binding { unlocking != nil } set: { if !$0 { unlocking = nil } }) {
             SecureField(LocalizedStringResource("Password", bundle: .module), text: $password)
             Button(LocalizedStringResource("Cancel", bundle: .module), role: .cancel) { password = "" }
             Button(LocalizedStringResource("Open", bundle: .module)) {
@@ -70,6 +73,7 @@ struct PDFItemsSection<AddRows: View>: View {
                 }
                 if item.needsPassword {
                     Button(LocalizedStringResource("Enter Password", bundle: .module), systemImage: "lock") {
+                        unlockingName = item.name
                         unlocking = item
                     }
                     .buttonStyle(.borderless)

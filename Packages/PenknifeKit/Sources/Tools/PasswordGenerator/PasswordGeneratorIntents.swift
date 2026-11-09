@@ -33,7 +33,7 @@ public struct GeneratePasswordIntent: AppIntent {
         let store = IntentEnvironment.settings
         switch kind {
         case .password:
-            let options = store?.value(for: PasswordGeneratorSettings.passwordOptionsKey) ?? PasswordOptions()
+            let options = PasswordGeneratorSettings.loaded(store?.value(for: PasswordGeneratorSettings.passwordOptionsKey) ?? PasswordOptions())
             return .result(value: try PasswordGenerator.password(options))
         case .passphrase:
             let options = store?.value(for: PasswordGeneratorSettings.passphraseOptionsKey) ?? PassphraseOptions()

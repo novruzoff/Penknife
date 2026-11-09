@@ -138,7 +138,9 @@ struct VideoOptionsSections: View {
             }
             Picker(LocalizedStringResource("Format", bundle: .module), selection: $options.codec) {
                 Text("HEVC", bundle: .module).tag(VideoOptions.Codec.hevc)
-                Text("H.264 (Compatible)", bundle: .module).tag(VideoOptions.Codec.h264)
+                // H.264 has no HDR: an HDR video is converted to standard range.
+                Text(info?.isHDR == true ? LocalizedStringResource("H.264 (No HDR)", bundle: .module) : LocalizedStringResource("H.264 (Compatible)", bundle: .module))
+                    .tag(VideoOptions.Codec.h264)
             }
             Toggle(LocalizedStringResource("Keep Sound", bundle: .module), isOn: $options.keepAudio)
         } header: {

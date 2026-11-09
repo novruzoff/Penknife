@@ -103,11 +103,10 @@ struct CompressPDFScreen: View {
                     Text("Text can't be selected or searched.", bundle: .module)
                 }
             }
-            let jobStatus = jobOutcome.flatMap(jobMessage)
-            if jobStatus != nil || model.compression.jobError != nil {
+            if jobOutcome != nil || model.compression.jobError != nil {
                 Section(LocalizedStringResource("Result", bundle: .module)) {
-                    if let jobStatus {
-                        Label(jobStatus, systemImage: "checkmark.circle")
+                    if let jobOutcome {
+                        jobStatus(jobOutcome)
                     }
                     if let jobError = model.compression.jobError {
                         Label(jobError, systemImage: "exclamationmark.triangle")
@@ -182,14 +181,17 @@ struct CompressPDFScreen: View {
         }
     }
 
-    /// The status after compressing in Jobs from the app; `nil` after a
-    /// hand-off from the share sheet.
-    private func jobMessage(_ outcome: PDFJobs.Outcome) -> String? {
+    /// The status after Compress in Jobs: queued in the app, or handed off
+    /// from the share sheet, worded as on the other share screens.
+    @ViewBuilder
+    private func jobStatus(_ outcome: PDFJobs.Outcome) -> some View {
         switch outcome {
         case .queued:
-            String(localized: "Compressing in the Jobs tab.", bundle: .module)
-        case .handedOff:
-            nil
+            Label(LocalizedStringResource("Compressing in the Jobs tab.", bundle: .module), systemImage: "checkmark.circle")
+        case .handedOff(.notificationPosted):
+            Label(LocalizedStringResource("Ready to finish in Penknife", bundle: .module), systemImage: "checkmark.circle")
+        case .handedOff(.openAppToFinish):
+            Label(LocalizedStringResource("Open Penknife to finish", bundle: .module), systemImage: "arrow.up.forward.app")
         }
     }
 }

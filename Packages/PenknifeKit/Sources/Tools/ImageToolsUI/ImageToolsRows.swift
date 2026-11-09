@@ -101,10 +101,14 @@ struct ImageToolsItemRow: View {
         return String(localized: "\(result.pixelWidth) × \(result.pixelHeight) pixels, \(format)", bundle: .module)
     }
 
-    /// E.g. "2.4 MB to 380 KB".
+    /// E.g. "2.4 MB to 380 KB", or "2.4 MB to 610 KB (over target)" when
+    /// the target size couldn't be reached.
     private func bytesLine(_ result: ImageToolsResult) -> String {
         let before = Int64(result.originalByteSize).formatted(.byteCount(style: .file))
         let after = Int64(result.byteSize).formatted(.byteCount(style: .file))
+        if result.flags.contains(.targetSizeNotReached) {
+            return String(localized: "\(before) to \(after) (over target)", bundle: .module)
+        }
         return String(localized: "\(before) to \(after)", bundle: .module)
     }
 

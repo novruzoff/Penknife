@@ -56,6 +56,12 @@ public struct PasswordGeneratorView: View {
         .onChange(of: GenerationRequest(mode: mode, password: passwordOptions.wrappedValue, passphrase: passphraseOptions.wrappedValue), initial: true) {
             regenerate()
         }
+        // Saves the restored character sets, if loading had to restore them.
+        .onAppear {
+            let stored = settings[Self.passwordOptionsKey]
+            let loaded = PasswordGeneratorSettings.loaded(stored)
+            if loaded != stored { settings[Self.passwordOptionsKey] = loaded }
+        }
     }
 
     // MARK: - Result
@@ -194,7 +200,7 @@ public struct PasswordGeneratorView: View {
 
     private var passwordOptions: Binding<PasswordOptions> {
         Binding(
-            get: { settings[Self.passwordOptionsKey] },
+            get: { PasswordGeneratorSettings.loaded(settings[Self.passwordOptionsKey]) },
             set: { settings[Self.passwordOptionsKey] = $0 }
         )
     }

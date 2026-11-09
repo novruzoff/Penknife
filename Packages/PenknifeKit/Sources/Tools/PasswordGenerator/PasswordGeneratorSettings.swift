@@ -11,4 +11,18 @@ public enum PasswordGeneratorSettings {
         "penknife.passwordGenerator.passphraseOptions",
         default: PassphraseOptions()
     )
+
+    /// Saved password options, made usable: options with every character
+    /// set off, saved before the last set could no longer be turned off,
+    /// get the default character sets back. Everything else is kept.
+    public static func loaded(_ options: PasswordOptions) -> PasswordOptions {
+        guard options.selectedSets.isEmpty else { return options }
+        let defaults = PasswordOptions()
+        var restored = options
+        restored.includeUppercase = defaults.includeUppercase
+        restored.includeLowercase = defaults.includeLowercase
+        restored.includeDigits = defaults.includeDigits
+        restored.includeSymbols = defaults.includeSymbols
+        return restored
+    }
 }

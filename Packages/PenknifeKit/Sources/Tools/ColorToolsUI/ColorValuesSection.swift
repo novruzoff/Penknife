@@ -20,12 +20,15 @@ struct ColorValuesSection: View {
     let description: ColorDescription
     /// The color under the finger during a drag; `nil` shows `description`.
     var live: ColorDescription?
+    /// Whether the color is already in the palette; the button then shows
+    /// it as added and is disabled.
+    var isInPalette = false
     /// Adds the color to the palette; `nil` hides the button.
     var onAddToPalette: (() -> Void)?
 
     var body: some View {
         Section {
-            ColorHeaderRow(description: live ?? description, onAddToPalette: onAddToPalette)
+            ColorHeaderRow(description: live ?? description, isInPalette: isInPalette, onAddToPalette: onAddToPalette)
             ColorValueRows(description: description)
                 .equatable()
         } header: {
@@ -45,7 +48,10 @@ struct ColorValuesSection: View {
 /// and Add to Palette.
 private struct ColorHeaderRow: View {
     let description: ColorDescription
+    let isInPalette: Bool
     let onAddToPalette: (() -> Void)?
+    /// Counts adds, to play a light haptic on each.
+    @State private var adds = 0
 
     var body: some View {
         HStack(spacing: 12) {
@@ -70,11 +76,20 @@ private struct ColorHeaderRow: View {
 
             CopyButton(text: description.hex, accessibilityLabel: LocalizedStringResource("Copy HEX", bundle: .module))
             if let onAddToPalette {
-                Button(action: onAddToPalette) {
-                    Label(LocalizedStringResource("Add to Palette", bundle: .module), systemImage: "plus.circle")
+                Button {
+                    onAddToPalette()
+                    adds += 1
+                } label: {
+                    if isInPalette {
+                        Label(LocalizedStringResource("Added to Palette", bundle: .module), systemImage: "checkmark.circle.fill")
+                    } else {
+                        Label(LocalizedStringResource("Add to Palette", bundle: .module), systemImage: "plus.circle")
+                    }
                 }
                 .labelStyle(.iconOnly)
                 .buttonStyle(.borderless)
+                .disabled(isInPalette)
+                .sensoryFeedback(.impact(weight: .light), trigger: adds)
             }
         }
     }

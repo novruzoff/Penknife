@@ -209,6 +209,12 @@ final class ColorPickerModel {
 
     // MARK: - Manual entry
 
+    /// Whether the current color is already in `palette`, so Add to
+    /// Palette shows it as added.
+    func isInPalette(_ palette: [SavedColor]) -> Bool {
+        Palette.contains(color, in: palette)
+    }
+
     /// Uses `color`, e.g. from the system color picker or the palette.
     func setColor(_ color: ColorValue) {
         self.color = color

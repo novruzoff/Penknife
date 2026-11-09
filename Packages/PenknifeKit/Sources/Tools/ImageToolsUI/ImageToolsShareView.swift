@@ -69,7 +69,7 @@ public struct ImageToolsShareView: View {
             if hasOnlyImages {
                 if waitsForConvert {
                     Section {
-                        Button(LocalizedStringResource("Convert", bundle: .module), systemImage: "arrow.triangle.2.circlepath") {
+                        Button(LocalizedStringResource("Convert Again", bundle: .module), systemImage: "arrow.triangle.2.circlepath") {
                             store.map(ImageToolsShareRunRecord.init)?.clearInterruptedRun()
                             waitsForConvert = false
                         }

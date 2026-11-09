@@ -17,6 +17,12 @@ public enum Palette {
         return Array(result.prefix(ColorPickerSettings.maxPaletteColors))
     }
 
+    /// Whether `palette` already holds `color`, by the same rule as
+    /// ``adding(_:to:)``.
+    public static func contains(_ color: ColorValue, in palette: [SavedColor]) -> Bool {
+        palette.contains { isSame($0.color, color) }
+    }
+
     /// `palette` without the colors at `offsets`.
     public static func removing(at offsets: IndexSet, from palette: [SavedColor]) -> [SavedColor] {
         palette.enumerated().filter { !offsets.contains($0.offset) }.map(\.element)

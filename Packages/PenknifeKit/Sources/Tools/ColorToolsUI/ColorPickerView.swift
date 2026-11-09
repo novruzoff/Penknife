@@ -45,7 +45,11 @@ struct ColorPickerScreen: View {
         Form {
             photoSection
             entrySection
-            ColorValuesSection(description: model.description, live: model.isDragging ? model.liveDescription : nil) {
+            ColorValuesSection(
+                description: model.description,
+                live: model.isDragging ? model.liveDescription : nil,
+                isInPalette: model.isInPalette(settings[ColorPickerSettings.paletteKey])
+            ) {
                 settings[ColorPickerSettings.paletteKey] = Palette.adding(model.color, to: settings[ColorPickerSettings.paletteKey])
             }
 

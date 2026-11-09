@@ -84,6 +84,9 @@
     "Enter Password" : {
 
     },
+    "Enter Password for \"%@\"" : {
+
+    },
     "Extract Selected as New PDF" : {
 
     },
@@ -148,6 +151,9 @@
     "Open" : {
 
     },
+    "Open Penknife to finish" : {
+
+    },
     "Options" : {
 
     },
@@ -179,6 +185,9 @@
 
     },
     "PNG" : {
+
+    },
+    "Ready to finish in Penknife" : {
 
     },
     "Reorder Pages" : {
