@@ -57,6 +57,7 @@ struct ImageToolsScreen: View {
                         ImageToolsItemRow(
                             item: item,
                             isProcessing: model.isProcessing,
+                            compression: model.options.compression,
                             saveOutcome: item.result.flatMap { saver.outcomes[$0.outputURL] }
                         )
                     }
@@ -65,11 +66,11 @@ struct ImageToolsScreen: View {
                             model.remove(item)
                         }
                     }
-                    if let totals = model.shownTotals {
+                    if ImageToolsRowLines.showsTotal(itemCount: model.items.count), let totals = model.shownTotals {
                         ImageToolsTotalsRow(original: totals.original, output: totals.output, isUpdating: totals.isUpdating)
                     }
                 } header: {
-                    Text("Images", bundle: .module)
+                    ImageToolsImagesHeader(isUpdating: model.isUpdating)
                 }
 
                 actionsSection
@@ -184,24 +185,26 @@ struct ImageToolsScreen: View {
 
     private var actionsSection: some View {
         Section {
-            ShareLink(items: model.outputFiles) {
-                Label(LocalizedStringResource("Share", bundle: .module), systemImage: "square.and.arrow.up")
-            }
-            .disabled(!model.allProcessed)
+            FormActionRow {
+                ShareLink(items: model.outputFiles) {
+                    Label(LocalizedStringResource("Share", bundle: .module), systemImage: "square.and.arrow.up")
+                }
+                .disabled(!model.allProcessed)
 
-            Button {
-                Task { await saver.save(model.outputFiles) }
-            } label: {
-                Label(LocalizedStringResource("Save to Photos", bundle: .module), systemImage: "square.and.arrow.down")
-            }
-            .disabled(!model.allProcessed || saver.isSaving)
+                Button {
+                    Task { await saver.save(model.outputFiles) }
+                } label: {
+                    Label(LocalizedStringResource("Save to Photos", bundle: .module), systemImage: "square.and.arrow.down")
+                }
+                .disabled(!model.allProcessed || saver.isSaving)
 
-            Button {
-                isShowingExporter = true
-            } label: {
-                Label(LocalizedStringResource("Save to Files", bundle: .module), systemImage: "folder.badge.plus")
+                Button {
+                    isShowingExporter = true
+                } label: {
+                    Label(LocalizedStringResource("Save to Files", bundle: .module), systemImage: "folder.badge.plus")
+                }
+                .disabled(!model.allProcessed)
             }
-            .disabled(!model.allProcessed)
 
             if saver.isSaving {
                 ProgressView()
@@ -213,11 +216,12 @@ struct ImageToolsScreen: View {
             }
             if let problem = saver.accessProblem {
                 Label(problem.message, systemImage: "lock")
-                Button(LocalizedStringResource("Open Settings", bundle: .module)) {
+                Button(LocalizedStringResource("Open Settings", bundle: .module), systemImage: "gear") {
                     if let url = URL(string: UIApplication.openSettingsURLString) {
                         openURL(url)
                     }
                 }
+                .buttonStyle(.glass)
             }
             if let exportMessage {
                 Label(exportMessage, systemImage: "folder")

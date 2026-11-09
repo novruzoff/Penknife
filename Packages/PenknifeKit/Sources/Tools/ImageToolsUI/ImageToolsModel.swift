@@ -17,7 +17,7 @@ import UIKit
 ///   deletes them at once, and a run that started before the change never
 ///   publishes: each run records ``generation`` and discards its results
 ///   when it has moved on. Until the new copies arrive, each row and the
-///   Total row keep showing the previous numbers, marked as updating
+///   Total row keep showing the previous numbers, dimmed
 ///   (``Item/previousResult``, ``shownTotals``), so the form keeps its
 ///   height instead of collapsing and growing again.
 /// - Images are processed off the main actor, one at a time.
@@ -240,7 +240,7 @@ final class ImageToolsModel {
     }
 
     /// The totals the Total row shows: ``totals``, or while new copies are
-    /// made, the totals of the copies they replace, marked as updating.
+    /// made, the totals of the copies they replace, dimmed.
     /// `nil` when some image has neither.
     var shownTotals: (original: Int, output: Int, isUpdating: Bool)? {
         guard !items.isEmpty else { return nil }
@@ -248,6 +248,12 @@ final class ImageToolsModel {
         guard shown.count == items.count else { return nil }
         let sum = Self.sum(shown)
         return (sum.original, sum.output, !allProcessed)
+    }
+
+    /// Whether some row shows a previous copy's numbers while its new copy
+    /// is made; the Images header then shows a spinner.
+    var isUpdating: Bool {
+        items.contains(where: \.isUpdating)
     }
 
     private static func sum(_ results: [ImageToolsResult]) -> (original: Int, output: Int) {

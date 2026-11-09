@@ -73,6 +73,7 @@ public struct ImageToolsShareView: View {
                             store.map(ImageToolsShareRunRecord.init)?.clearInterruptedRun()
                             waitsForConvert = false
                         }
+                        .buttonStyle(.glass)
                     }
                 }
 
@@ -87,10 +88,11 @@ public struct ImageToolsShareView: View {
                         ImageToolsItemRow(
                             item: item,
                             isProcessing: model.isProcessing,
+                            compression: model.options.compression,
                             saveOutcome: item.result.flatMap { saver.outcomes[$0.outputURL] }
                         )
                     }
-                    if let totals = model.shownTotals {
+                    if ImageToolsRowLines.showsTotal(itemCount: model.items.count), let totals = model.shownTotals {
                         ImageToolsTotalsRow(original: totals.original, output: totals.output, isUpdating: totals.isUpdating)
                     }
                     PhotoSaveStatusRows(saver: saver)
@@ -98,7 +100,7 @@ public struct ImageToolsShareView: View {
                         Label(exportMessage, systemImage: "folder")
                     }
                 } header: {
-                    Text("Images", bundle: .module)
+                    ImageToolsImagesHeader(isUpdating: model.isUpdating)
                 }
             } else {
                 ContentUnavailableView(

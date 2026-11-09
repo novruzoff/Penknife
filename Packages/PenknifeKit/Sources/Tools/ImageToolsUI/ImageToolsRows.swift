@@ -5,52 +5,54 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// One image in an Image Tools list: a thumbnail, the new pixel size and
-/// format, bytes before and after, and every flag that applies.
+/// format, bytes before and after, the quality a Target Size search found,
+/// and every flag that applies.
 ///
 /// After an option change the row keeps the previous copy's numbers,
-/// dimmed and marked "Updating", until the new copy replaces them, so the
-/// row keeps its height.
+/// dimmed, until the new copy replaces them, so the row keeps its height
+/// and position. The Images section header shows that it is updating
+/// (``ImageToolsImagesHeader``).
 ///
 /// Numbers are never truncated: lines wrap at large Dynamic Type sizes.
 /// The row is one VoiceOver element that reads all of it.
 struct ImageToolsItemRow: View {
     let item: ImageToolsModel.Item
     let isProcessing: Bool
+    /// The chosen compression; the quality line shows only for Target Size.
+    let compression: ImageToolsOptions.Compression
     /// What happened when this image's copy was saved to Photos; `nil`
     /// when it was not saved, as always in the share extension.
     var saveOutcome: PhotoLibrarySaver.Outcome? = nil
+
+    /// How far numbers that are about to be replaced are dimmed.
+    static let dimmedOpacity = 0.45
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
             thumbnail
 
             VStack(alignment: .leading, spacing: 4) {
-                // The marker shares the name's line, so it adds no height.
-                HStack(alignment: .firstTextBaseline) {
-                    Text(verbatim: item.name)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                    if item.isUpdating {
-                        Spacer(minLength: 8)
-                        UpdatingMarker()
-                    }
-                }
+                Text(verbatim: item.name)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
 
                 if let result = item.shownResult {
+                    let lines = ImageToolsRowLines(result: result, compression: compression)
                     Group {
-                        Text(sizeLine(result))
+                        Text(lines.size)
                             .font(.subheadline)
-                        Text(bytesLine(result))
+                        Text(lines.bytes)
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
-                        if let quality = qualityLine(result) {
+                        if let quality = lines.quality {
                             Text(quality)
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
                         }
                     }
-                    .opacity(item.isUpdating ? UpdatingMarker.dimmedOpacity : 1)
+                    .opacity(item.isUpdating ? Self.dimmedOpacity : 1)
                 } else if isProcessing, item.errorMessage == nil {
+                    // The first copy: there are no numbers to dim yet.
                     ProgressView()
                         .controlSize(.small)
                         .accessibilityLabel(LocalizedStringResource("Converting", bundle: .module))
@@ -75,6 +77,9 @@ struct ImageToolsItemRow: View {
             // Wrap rather than truncate the numbers at large text sizes.
             .fixedSize(horizontal: false, vertical: true)
         }
+        // The separator runs the full width of the row, under the
+        // thumbnail too, whatever the row shows.
+        .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
         .accessibilityElement(children: .combine)
     }
 
@@ -95,34 +100,46 @@ struct ImageToolsItemRow: View {
         .accessibilityHidden(true)
     }
 
-    /// E.g. "1024 × 768 pixels, JPEG".
-    private func sizeLine(_ result: ImageToolsResult) -> String {
-        let format = result.format.localizedDescription ?? result.format.preferredFilenameExtension?.uppercased() ?? ""
-        return String(localized: "\(result.pixelWidth) × \(result.pixelHeight) pixels, \(format)", bundle: .module)
-    }
+}
 
+/// The text lines under an image's name.
+struct ImageToolsRowLines: Equatable {
+    /// E.g. "1024 × 768 pixels, JPEG".
+    let size: String
     /// E.g. "2.4 MB to 380 KB", or "2.4 MB to 610 KB (over target)" when
     /// the target size couldn't be reached.
-    private func bytesLine(_ result: ImageToolsResult) -> String {
+    let bytes: String
+    /// The quality a Target Size search found, e.g. "Quality 80%"; `nil`
+    /// with a fixed quality, where it is the slider's value for every image,
+    /// and for lossless formats.
+    let quality: String?
+
+    init(result: ImageToolsResult, compression: ImageToolsOptions.Compression) {
+        let format = result.format.localizedDescription ?? result.format.preferredFilenameExtension?.uppercased() ?? ""
+        size = String(localized: "\(result.pixelWidth) × \(result.pixelHeight) pixels, \(format)", bundle: .module)
+
         let before = Int64(result.originalByteSize).formatted(.byteCount(style: .file))
         let after = Int64(result.byteSize).formatted(.byteCount(style: .file))
-        if result.flags.contains(.targetSizeNotReached) {
-            return String(localized: "\(before) to \(after) (over target)", bundle: .module)
+        bytes = result.flags.contains(.targetSizeNotReached)
+            ? String(localized: "\(before) to \(after) (over target)", bundle: .module)
+            : String(localized: "\(before) to \(after)", bundle: .module)
+
+        if case .targetSize = compression, let found = result.quality {
+            quality = String(localized: "Quality \(found.formatted(.percent.precision(.fractionLength(0))))", bundle: .module)
+        } else {
+            quality = nil
         }
-        return String(localized: "\(before) to \(after)", bundle: .module)
     }
 
-    /// The quality used, chosen or found by a target-size search, e.g.
-    /// "Quality 80%"; `nil` for lossless formats.
-    private func qualityLine(_ result: ImageToolsResult) -> String? {
-        result.quality.map {
-            String(localized: "Quality \($0.formatted(.percent.precision(.fractionLength(0))))", bundle: .module)
-        }
+    /// Whether the Images section has a Total row: with one image the row
+    /// already shows its sizes.
+    static func showsTotal(itemCount: Int) -> Bool {
+        itemCount >= 2
     }
 }
 
 /// The total bytes before and after for the whole batch; while new copies
-/// are made, the previous totals, dimmed and marked "Updating".
+/// are made, the previous totals, dimmed.
 struct ImageToolsTotalsRow: View {
     let original: Int
     let output: Int
@@ -133,15 +150,11 @@ struct ImageToolsTotalsRow: View {
             Text(summary)
                 .multilineTextAlignment(.trailing)
                 .fixedSize(horizontal: false, vertical: true)
-                .opacity(isUpdating ? UpdatingMarker.dimmedOpacity : 1)
+                .opacity(isUpdating ? ImageToolsItemRow.dimmedOpacity : 1)
         } label: {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Total", bundle: .module)
-                if isUpdating {
-                    UpdatingMarker()
-                }
-            }
+            Text("Total", bundle: .module)
         }
+        .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
         .accessibilityElement(children: .combine)
     }
 
@@ -158,21 +171,22 @@ struct ImageToolsTotalsRow: View {
     }
 }
 
-/// Marks numbers that belong to the previous options and are about to be
-/// replaced.
-struct UpdatingMarker: View {
-    /// How far the replaced numbers are dimmed.
-    static let dimmedOpacity = 0.45
+/// The Images section header: its title, and a small spinner while the
+/// rows show numbers that are being replaced. The spinner's space is kept
+/// when it is hidden, so the header never changes height.
+struct ImageToolsImagesHeader: View {
+    let isUpdating: Bool
 
     var body: some View {
-        Label {
-            Text("Updating", bundle: .module)
-        } icon: {
+        HStack {
+            Text("Images", bundle: .module)
+            Spacer()
             ProgressView()
                 .controlSize(.mini)
+                .opacity(isUpdating ? 1 : 0)
+                .accessibilityLabel(LocalizedStringResource("Updating", bundle: .module))
+                .accessibilityHidden(!isUpdating)
         }
-        .font(.footnote)
-        .foregroundStyle(.secondary)
     }
 }
 
