@@ -199,7 +199,18 @@ public enum ImageProcessor {
             guard encode(image, to: url, type: outputType, properties: imageProperties, quality: lossy ? quality : nil) else {
                 throw ImageToolsError.couldNotWrite(name: name)
             }
-            encoded = (url, lossy ? quality : nil)
+            // Same format and size as the source: the copy is never larger.
+            // A high quality can encode far above how the photo was saved
+            // (an iPhone HEIC at 1.0 grows about 3.5×), so then the Target
+            // Size search finds the best quality that fits the original's
+            // size. A format change (e.g. HEIC to PNG) may grow.
+            let originalBytes = fileSize(file)
+            if lossy, outputType == sourceType, !flags.contains(.resized), fileSize(url) > originalBytes,
+               let found = try searchQuality(image, type: outputType, properties: imageProperties, targetBytes: originalBytes, in: staging) {
+                encoded = (found.url, found.quality)
+            } else {
+                encoded = (url, lossy ? quality : nil)
+            }
         case .targetSize(let bytes):
             if lossy {
                 guard let found = try searchQuality(image, type: outputType, properties: imageProperties, targetBytes: bytes, in: staging) else {

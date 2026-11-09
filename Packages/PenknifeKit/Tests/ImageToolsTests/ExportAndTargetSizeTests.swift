@@ -1,4 +1,5 @@
 import Foundation
+import ImageIO
 import Testing
 import UniformTypeIdentifiers
 @testable import ImageTools
@@ -67,12 +68,14 @@ func aFileWithoutANameGetsAFallback(path: String, name: String) {
         let source = try ImageFixture.write(.jpeg, named: "Photo", width: 800, height: 600, in: directory)
         let size = try #require(try source.resourceValues(forKeys: [.fileSizeKey]).fileSize)
         var names = Set<String>()
-        // The case that went wrong: a full-quality copy is larger than the
-        // source, as the 17 kB → 36 kB copy was.
-        let fullDirectory = directory.appending(path: "Full", directoryHint: .isDirectory)
-        try FileManager.default.createDirectory(at: fullDirectory, withIntermediateDirectories: true)
-        let full = try ImageProcessor.process(source, options: ImageToolsOptions(format: .jpeg, compression: .quality(1)), outputDirectory: fullDirectory, usedNames: &names)
-        try #require(full.byteSize > size, "The fixture doesn't grow at full quality, so this test proves nothing")
+        // The case that went wrong: a full-quality encode is larger than
+        // the source, as the 17 kB → 36 kB copy was. Encoded directly:
+        // Image Tools' own Quality mode now caps it.
+        let image = try #require(CGImageSourceCreateWithURL(source as CFURL, nil).flatMap { CGImageSourceCreateImageAtIndex($0, 0, nil) })
+        let full = directory.appending(path: "full.jpg")
+        try #require(ImageProcessor.encode(image, to: full, type: .jpeg, properties: [:], quality: 1))
+        let fullSize = try #require(try full.resourceValues(forKeys: [.fileSizeKey]).fileSize)
+        try #require(fullSize > size, "The fixture doesn't grow at full quality, so this test proves nothing")
 
         let result = try ImageProcessor.process(source, options: ImageToolsOptions(format: .jpeg, compression: .targetSize(bytes: size)), outputDirectory: directory, usedNames: &names)
         #expect(result.byteSize <= size, "\(result.byteSize) bytes for a \(size)-byte target")
