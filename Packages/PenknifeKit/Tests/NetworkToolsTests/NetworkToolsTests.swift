@@ -145,6 +145,53 @@ func localHostsAreRefused(text: String) {
     #expect(IPAddress("2001:db8::1")?.description == "2001:db8::1")
 }
 
+// IPv6 addresses that carry an IPv4 address follow the IPv4 rules: NAT64
+// (as on App Review's IPv6-only network), 6to4 and IPv4-compatible.
+@Test(arguments: [
+    "64:ff9b::5db8:d70e",        // 93.184.215.14, well-known prefix
+    "64:ff9b:1::5db8:d70e",      // local-use prefix, last 4 bytes
+    "64:ff9b:1:5db8:d7:e00::",   // local-use prefix, RFC 6052 /48 layout
+    "2002:5db8:d70e::",          // 6to4
+])
+func ipv6WithAPublicIPv4IsAllowed(text: String) throws {
+    #expect(AddressPolicy.isInternet(try #require(IPAddress(text))), "\(text)")
+    #expect(throws: Never.self) { try HostInput(text) }
+}
+
+@Test(arguments: [
+    "64:ff9b::c0a8:101",         // 192.168.1.1
+    "64:ff9b::a00:1",            // 10.0.0.1
+    "64:ff9b:1::c0a8:101",       // local-use prefix, last 4 bytes
+    "64:ff9b:1:c0a8:1:100::",    // local-use prefix, RFC 6052 /48 layout
+    "2002:c0a8:0101::",          // 6to4
+    "::c0a8:101",                // IPv4-compatible
+])
+func ipv6WithAPrivateIPv4IsRefused(text: String) throws {
+    #expect(!AddressPolicy.isInternet(try #require(IPAddress(text))), "\(text)")
+    do {
+        _ = try HostInput(text)
+        Issue.record("\(text) was accepted")
+    } catch {
+        guard case .localHost = error else {
+            Issue.record("Expected localHost for \(text), got \(error)")
+            return
+        }
+    }
+}
+
+@Test func theEmbeddedIPv4IsReadFromEachLayout() throws {
+    func embedded(_ text: String) throws -> [UInt8]? {
+        guard case .v6(let bytes) = try #require(IPAddress(text)) else { return nil }
+        return AddressPolicy.embeddedIPv4(bytes)
+    }
+    #expect(try embedded("64:ff9b::c0a8:101") == [192, 168, 1, 1])
+    #expect(try embedded("64:ff9b:1::c0a8:101") == [192, 168, 1, 1])
+    #expect(try embedded("64:ff9b:1:c0a8:1:100::") == [192, 168, 1, 1])
+    #expect(try embedded("2002:c0a8:0101::") == [192, 168, 1, 1])
+    #expect(try embedded("::c0a8:101") == [192, 168, 1, 1])
+    #expect(try embedded("2606:4700:4700::1111") == nil)
+}
+
 // MARK: - DNS
 
 private func name(_ labels: String...) -> [UInt8] {

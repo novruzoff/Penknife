@@ -221,7 +221,41 @@ public enum AddressPolicy {
             if b[0..<10].allSatisfy({ $0 == 0 }) && b[10] == 0xFF && b[11] == 0xFF {
                 return isInternet(.v4(Array(b[12..<16])))
             }
+            // Addresses that carry an IPv4 address follow the IPv4 rules
+            // too, so a NAT64 gateway or 6to4 relay never leads to a host
+            // on the local network.
+            if let embedded = embeddedIPv4(b) {
+                return isInternet(.v4(embedded))
+            }
             return true
         }
+    }
+
+    /// The IPv4 address inside an IPv6 address `b` (16 bytes), or `nil`:
+    /// - NAT64 well-known prefix 64:ff9b::/96 (RFC 6052): the last 4 bytes.
+    /// - NAT64 local-use prefix 64:ff9b:1::/48 (RFC 8215): the last 4 bytes
+    ///   when the bytes before them are zero (a /96 inside it), otherwise
+    ///   the RFC 6052 /48 layout, bytes 6–7 and 9–10 around the zero byte 8.
+    /// - 6to4, 2002::/16 (RFC 3056): bytes 2–5.
+    /// - IPv4-compatible ::a.b.c.d (deprecated, RFC 4291): the last 4 bytes.
+    ///   `::` and `::1` are checked before this and never reach it.
+    static func embeddedIPv4(_ b: [UInt8]) -> [UInt8]? {
+        if b[0..<4] == [0x00, 0x64, 0xFF, 0x9B] {
+            if b[4..<12].allSatisfy({ $0 == 0 }) {
+                return Array(b[12..<16])
+            }
+            if b[4] == 0x00 && b[5] == 0x01 {
+                return b[6..<12].allSatisfy({ $0 == 0 })
+                    ? Array(b[12..<16])
+                    : [b[6], b[7], b[9], b[10]]
+            }
+        }
+        if b[0] == 0x20 && b[1] == 0x02 {
+            return Array(b[2..<6])
+        }
+        if b[0..<12].allSatisfy({ $0 == 0 }) {
+            return Array(b[12..<16])
+        }
+        return nil
     }
 }
