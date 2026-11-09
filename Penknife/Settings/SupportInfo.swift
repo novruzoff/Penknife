@@ -107,28 +107,38 @@ struct SupportMail: UIViewControllerRepresentable {
     }
 }
 
-/// Penknife's icon, rounded like an app icon, with "Penknife" under it.
+/// Penknife's icon, rounded like an app icon with continuous corners.
 ///
 /// It shows the "PenknifeIcon" image from the asset catalog. Until that
-/// image is added, a plain rounded square holds its place.
+/// image is added, a plain rounded square holds its place. VoiceOver skips
+/// it.
+struct PenknifeAppIcon: View {
+    let size: CGFloat
+
+    var body: some View {
+        Group {
+            if let icon = UIImage(named: "PenknifeIcon") {
+                Image(uiImage: icon)
+                    .resizable()
+                    .scaledToFill()
+            } else {
+                Rectangle()
+                    .fill(.quaternary)
+            }
+        }
+        .frame(width: size, height: size)
+        .clipShape(.rect(cornerRadius: size * 0.225, style: .continuous))
+        .accessibilityHidden(true)
+    }
+}
+
+/// Penknife's icon with "Penknife" under it.
 struct PenknifeIconBadge: View {
     let size: CGFloat
 
     var body: some View {
         VStack(spacing: 8) {
-            Group {
-                if let icon = UIImage(named: "PenknifeIcon") {
-                    Image(uiImage: icon)
-                        .resizable()
-                        .scaledToFill()
-                } else {
-                    Rectangle()
-                        .fill(.quaternary)
-                }
-            }
-            .frame(width: size, height: size)
-            .clipShape(.rect(cornerRadius: size * 0.225, style: .continuous))
-            .accessibilityHidden(true)
+            PenknifeAppIcon(size: size)
             Text("Penknife")
                 .font(.headline)
                 .foregroundStyle(.primary)

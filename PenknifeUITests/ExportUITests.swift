@@ -110,9 +110,9 @@ final class ExportUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments += arguments
         app.launch()
-        let guide = app.navigationBars["How Penknife Works"]
+        let guide = app.buttons["guide.continue"]
         if guide.waitForExistence(timeout: 3) {
-            guide.buttons["Done"].tap()
+            guide.tap()
         }
         XCTAssertTrue(app.tabBars.buttons["Tools"].waitForExistence(timeout: 5))
         app.tabBars.buttons["Tools"].tap()

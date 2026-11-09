@@ -211,9 +211,9 @@ final class ButtonSystemUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments += arguments
         app.launch()
-        let guide = app.navigationBars["How Penknife Works"]
+        let guide = app.buttons["guide.continue"]
         if guide.waitForExistence(timeout: 3) {
-            guide.buttons["Done"].tap()
+            guide.tap()
         }
         XCTAssertTrue(tab("Tools", in: app).waitForExistence(timeout: 5))
         return app

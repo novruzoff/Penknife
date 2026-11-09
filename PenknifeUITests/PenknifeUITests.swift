@@ -41,9 +41,9 @@ final class PenknifeUITests: XCTestCase {
         app.launchArguments += arguments
         before(app)
         app.launch()
-        let guide = app.navigationBars["How Penknife Works"]
+        let guide = app.buttons["guide.continue"]
         if guide.waitForExistence(timeout: 3) {
-            guide.buttons["Done"].tap()
+            guide.tap()
         }
         return app
     }
@@ -193,7 +193,7 @@ final class PenknifeUITests: XCTestCase {
         XCTAssertTrue(picker.label.contains("Remove All Metadata"), "Mode was reset: \(picker.label)")
     }
 
-    /// Settings opens the "How Penknife Works" guide, which closes with Done.
+    /// Settings opens the "How Penknife Works" guide, which closes with Continue.
     @MainActor
     func testSettingsShowsTheGuide() throws {
         let app = launch()
@@ -202,9 +202,13 @@ final class PenknifeUITests: XCTestCase {
         let row = app.buttons["How Penknife Works"].firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         row.tap()
-        let guide = app.navigationBars["How Penknife Works"]
-        XCTAssertTrue(guide.waitForExistence(timeout: 5))
-        guide.buttons["Done"].tap()
+        // The Settings row has the same title, so the sheet is found by
+        // its Continue button.
+        let proceed = app.buttons["guide.continue"]
+        XCTAssertTrue(proceed.waitForExistence(timeout: 5))
+        XCTAssertEqual(proceed.label, "Continue")
+        proceed.tap()
+        XCTAssertTrue(proceed.waitForNonExistence(timeout: 5))
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
     }
 

@@ -18,7 +18,9 @@ final class PreReleaseUITests: XCTestCase {
         tab("Settings", in: app).tap()
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["How Penknife Works"].exists)
-        XCTAssertTrue(app.staticTexts["Penknife collects no data."].exists)
+        XCTAssertFalse(app.staticTexts["Penknife collects no data."].exists, "The privacy statement row is back")
+        XCTAssertTrue(app.staticTexts["PRIVACY & SUPPORT"].exists || app.staticTexts["Privacy & Support"].exists, "No Privacy & Support section")
+        XCTAssertFalse(app.staticTexts["SUPPORT"].exists || app.staticTexts["Support"].exists, "A separate Support section is back")
         XCTAssertTrue(app.links["Privacy Policy"].exists)
         XCTAssertTrue(app.buttons["Contact Support"].exists)
         XCTAssertTrue(app.links["Website"].exists)
@@ -208,9 +210,9 @@ final class PreReleaseUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments += arguments
         app.launch()
-        let guide = app.navigationBars["How Penknife Works"]
+        let guide = app.buttons["guide.continue"]
         if guide.waitForExistence(timeout: 3) {
-            guide.buttons["Done"].tap()
+            guide.tap()
         }
         XCTAssertTrue(tab("Tools", in: app).waitForExistence(timeout: 5))
         tab("Tools", in: app).tap()

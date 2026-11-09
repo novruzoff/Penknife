@@ -19,8 +19,8 @@ final class StatusStyleUITests: XCTestCase {
             let app = XCUIApplication()
             app.launchArguments += ["-photo-privacy-fixture"]
             app.launch()
-            let guide = app.navigationBars["How Penknife Works"]
-            if guide.waitForExistence(timeout: 3) { guide.buttons["Done"].tap() }
+            let guide = app.buttons["guide.continue"]
+            if guide.waitForExistence(timeout: 3) { guide.tap() }
             app.tabBars.buttons["Tools"].tap()
             let row = app.staticTexts["Photo Privacy"].firstMatch
             XCTAssertTrue(row.waitForExistence(timeout: 5))

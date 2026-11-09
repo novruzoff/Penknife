@@ -49,6 +49,9 @@
     "Contact Support" : {
 
     },
+    "Continue" : {
+
+    },
     "Convert Color" : {
       "extractionState" : "manual"
     },
@@ -88,6 +91,9 @@
     "EFF Large Wordlist" : {
 
     },
+    "Everything runs on your iPhone. Penknife collects no data." : {
+
+    },
     "Failed" : {
 
     },
@@ -104,6 +110,12 @@
       "extractionState" : "manual"
     },
     "How Penknife Works" : {
+
+    },
+    "In Safari, Photos, Files and other apps, tap Share, then Penknife. It offers the tools that fit what you shared." : {
+
+    },
+    "In the share sheet, tap More at the end of the app row, then Edit, and add Penknife to Favorites." : {
 
     },
     "Job" : {
@@ -160,10 +172,10 @@
     "Penknife" : {
 
     },
-    "Penknife collects no data." : {
+    "Penknife File" : {
 
     },
-    "Penknife File" : {
+    "Penknife's tools are actions in Shortcuts. Run them with Siri, Spotlight or the Action button." : {
 
     },
     "Pretty-print and validate JSON." : {
@@ -172,7 +184,13 @@
     "Privacy" : {
 
     },
+    "Privacy & Support" : {
+
+    },
     "Privacy Policy" : {
+
+    },
+    "Private by Design" : {
 
     },
     "Progress" : {
@@ -223,9 +241,6 @@
     "Strip Metadata" : {
       "extractionState" : "manual"
     },
-    "Support" : {
-
-    },
     "Text" : {
 
     },
@@ -254,6 +269,9 @@
 
     },
     "Version" : {
+
+    },
+    "Large videos and PDFs continue in the Jobs tab instead of the share sheet. A notification tells you when they're done." : {
 
     },
     "Waiting" : {

@@ -5,7 +5,7 @@
 
 import SwiftUI
 
-/// App settings: the guide, privacy, support and about.
+/// App settings: the guide, privacy and support, and about.
 ///
 /// Every link opens in Safari through `openURL`, never in an in-app web
 /// view. Contact Support opens a mail draft, or a `mailto:` link when Mail
@@ -25,14 +25,10 @@ struct SettingsView: View {
                 }
             }
 
-            Section("Privacy") {
-                Text("Penknife collects no data.")
+            Section("Privacy & Support") {
                 Link(destination: SupportInfo.privacyPolicyURL) {
                     Label("Privacy Policy", systemImage: "hand.raised")
                 }
-            }
-
-            Section("Support") {
                 Button {
                     if SupportMail.canCompose {
                         isComposingMail = true

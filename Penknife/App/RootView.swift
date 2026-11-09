@@ -53,6 +53,9 @@ struct RootView: View {
         }
         // The guide is shown once, at first launch.
         .onAppear {
+            #if DEBUG
+            if IntroSettings.isResetRequested { settings[IntroSettings.hasSeenKey] = false }
+            #endif
             if !settings[IntroSettings.hasSeenKey] { isShowingGuide = true }
         }
         .sheet(isPresented: $isShowingGuide, onDismiss: {
