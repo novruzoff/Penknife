@@ -169,12 +169,19 @@ struct EditPagesScreen: View {
         !model.outputs(for: .editPages).isEmpty && lastRunPages == editor.pages
     }
 
+    /// Whether the add buttons are shown: in the app, until a PDF is
+    /// chosen. They show the model's message; when they are hidden the
+    /// Result section shows it instead, so it has exactly one owner.
+    private var showsAddButtons: Bool {
+        !isShareSheet && model.items.isEmpty
+    }
+
     /// Sections: the PDF (with Add while there is none), its pages, then
     /// the result.
     var body: some View {
         Form {
             PDFItemsSection(model: model, title: LocalizedStringResource("PDF", bundle: .module), allowsReorder: false) {
-                if !isShareSheet, model.items.isEmpty {
+                if showsAddButtons {
                     PDFAddButtons(model: model, contentTypes: [.pdf], allowsMultiple: false)
                 }
             }
@@ -182,8 +189,9 @@ struct EditPagesScreen: View {
                 pagesSection
             }
             // In the share sheet the bottom bar is full: Share and Save to
-            // Files go top trailing.
-            PDFResultsSection(model: model, operation: .editPages)
+            // Files go top trailing. A failed Save or Extract shows here
+            // whenever the add buttons, which show it otherwise, are hidden.
+            PDFResultsSection(model: model, operation: .editPages, ownsMessage: !showsAddButtons)
         }
         .navigationTitle(LocalizedStringResource("Edit Pages", bundle: .module))
         // Top trailing even in the share sheet, where the page actions fill

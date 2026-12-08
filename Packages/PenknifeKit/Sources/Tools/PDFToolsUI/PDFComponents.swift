@@ -124,9 +124,25 @@ extension PDFItemsSection where AddRows == EmptyView {
 struct PDFResultsSection: View {
     let model: PDFWorkModel
     let operation: PDFOperation
+    /// Whether this section shows ``PDFWorkModel/message``, such as a run
+    /// that failed. True exactly where the screen hides ``PDFAddButtons``,
+    /// which shows it otherwise, so the message has one owner and never
+    /// appears twice: the share sheet, and Edit Pages once its PDF is in.
+    let ownsMessage: Bool
 
     var body: some View {
         let outputs = model.outputs(for: operation)
+        // A run that failed leaves a message and no outputs. Only set once
+        // the user has run something (imports, the other source, are only
+        // possible where PDFAddButtons owns the message), so nothing shows
+        // before a submit.
+        if ownsMessage, outputs.isEmpty, let message = model.message {
+            Section {
+                StatusText(message, style: .error())
+            } header: {
+                Text("Result", bundle: .module)
+            }
+        }
         if model.isWorking {
             Section {
                 ProgressView(value: model.progress) {

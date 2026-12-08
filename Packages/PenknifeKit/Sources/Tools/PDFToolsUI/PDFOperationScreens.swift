@@ -35,7 +35,9 @@ struct MergePDFsScreen: View {
                     PDFAddButtons(model: model, contentTypes: [.pdf])
                 }
             }
-            PDFResultsSection(model: model, operation: .merge)
+            // Run errors: under the add buttons in the app, here in the
+            // share sheet, which has no add buttons.
+            PDFResultsSection(model: model, operation: .merge, ownsMessage: isShareSheet)
         }
         .navigationTitle(LocalizedStringResource("Merge PDFs", bundle: .module))
         .pdfResultActions(model: model, operation: .merge, isShareSheet: isShareSheet)
@@ -132,7 +134,9 @@ struct CompressPDFScreen: View {
                     }
                 }
             }
-            PDFResultsSection(model: model, operation: .compress)
+            // Run errors: under the add buttons in the app, here in the
+            // share sheet, which has no add buttons.
+            PDFResultsSection(model: model, operation: .compress, ownsMessage: isShareSheet)
         }
         .navigationTitle(LocalizedStringResource("Compress PDF", bundle: .module))
         .pdfResultActions(model: model, operation: .compress, isShareSheet: isShareSheet)
@@ -274,7 +278,9 @@ struct PDFToImagesScreen: View {
                     }
                 }
             }
-            PDFResultsSection(model: model, operation: .toImages)
+            // Run errors: under the add buttons in the app, here in the
+            // share sheet, which has no add buttons.
+            PDFResultsSection(model: model, operation: .toImages, ownsMessage: isShareSheet)
         }
         .navigationTitle(LocalizedStringResource("PDF to Images", bundle: .module))
         .pdfResultActions(model: model, operation: .toImages, isShareSheet: isShareSheet)
@@ -359,7 +365,9 @@ struct ImagesToPDFScreen: View {
                     Text("Large", bundle: .module).tag(ImagesToPDFOptions.Margin.large)
                 }
             }
-            PDFResultsSection(model: model, operation: .imagesToPDF)
+            // Run errors: under the add buttons in the app, here in the
+            // share sheet, which has no add buttons.
+            PDFResultsSection(model: model, operation: .imagesToPDF, ownsMessage: isShareSheet)
         }
         .navigationTitle(LocalizedStringResource("Images to PDF", bundle: .module))
         .pdfResultActions(model: model, operation: .imagesToPDF, isShareSheet: isShareSheet)
