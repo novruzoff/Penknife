@@ -250,9 +250,10 @@ struct VideoCompressorScreen: View {
                 VideoOptionsSections(info: model.info, options: $model.options)
                 if queuedJob != nil || jobError != nil {
                     Section {
-                        if let queuedJob {
+                        // The status only: Show Job is the primary action
+                        // once a job is queued, so it is not repeated here.
+                        if queuedJob != nil {
                             Label(LocalizedStringResource("Compressing in the Jobs tab.", bundle: .module), systemImage: "checkmark.circle")
-                            Button(LocalizedStringResource("Show Job", bundle: .module), systemImage: "tray") { openURL(JobLink.url(for: queuedJob)) }
                         }
                         if let jobError {
                             Label(jobError, systemImage: "exclamationmark.triangle")
@@ -265,12 +266,24 @@ struct VideoCompressorScreen: View {
         // The one primary action, pinned above the tab bar.
         .primaryActionBar(isShareSheet: false) {
             if model.info != nil {
-                Button {
-                    Task { await queue() }
-                } label: {
-                    Label(LocalizedStringResource("Compress in Jobs", bundle: .module), systemImage: "tray.and.arrow.down")
+                if let queuedJob {
+                    // Queued: the next step is the job itself, opened in
+                    // the Jobs tab with the same link the row used.
+                    Button {
+                        openURL(JobLink.url(for: queuedJob))
+                    } label: {
+                        Label(LocalizedStringResource("Show Job", bundle: .module), systemImage: "tray")
+                    }
+                } else {
+                    // Not queued yet, or options changed since: the
+                    // existing Compress in Jobs button.
+                    Button {
+                        Task { await queue() }
+                    } label: {
+                        Label(LocalizedStringResource("Compress in Jobs", bundle: .module), systemImage: "tray.and.arrow.down")
+                    }
+                    .disabled(isQueueing || queuedJob != nil)
                 }
-                .disabled(isQueueing || queuedJob != nil)
             }
         }
         .fileImporter(isPresented: $isShowingImporter, allowedContentTypes: [.movie]) { result in
