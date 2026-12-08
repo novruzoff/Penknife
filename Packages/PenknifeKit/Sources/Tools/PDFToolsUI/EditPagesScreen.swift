@@ -149,8 +149,24 @@ struct EditPagesScreen: View {
         editor.hasChanges && model.outputs(for: .editPages).isEmpty
     }
 
+    /// Save is offered only while the current edits are not yet in a
+    /// saved PDF: after a successful save it is disabled until the next
+    /// edit, which clears the saved PDF's outputs.
     private var canSave: Bool {
-        hasPages && editor.hasChanges && !editor.pages.isEmpty && !model.isWorking
+        hasPages && editor.hasChanges && !editor.pages.isEmpty && !model.isWorking && !holdsCurrentEdits
+    }
+
+    /// The pages the last run wrote, set when Save or Extract starts.
+    /// Extract writes only the selected pages, so its PDF does not hold
+    /// the whole edit and must not turn Save off; comparing the pages
+    /// tells the two apart without a separate flag.
+    @State private var lastRunPages: [PageEditorModel.Page]?
+
+    /// Whether a finished PDF holds exactly the current pages, turns and
+    /// order. Outputs exist only after a run succeeds, and any edit clears
+    /// them, so a failed save leaves Save enabled.
+    private var holdsCurrentEdits: Bool {
+        !model.outputs(for: .editPages).isEmpty && lastRunPages == editor.pages
     }
 
     /// Sections: the PDF (with Add while there is none), its pages, then
@@ -319,6 +335,9 @@ struct EditPagesScreen: View {
     private func save(_ item: PDFWorkModel.Item, pages: [PageEditorModel.Page], suffix: String) {
         let source = item.source
         let edits = PageEditorModel.edits(pages)
+        // Remembered for `holdsCurrentEdits`: a full save covers every
+        // page; an extract of a selection does not.
+        lastRunPages = pages
         model.run(.editPages) { folder, _ in
             let result = try PDFProcessor.edit(source, pages: edits, suffix: suffix, into: folder)
             return ([PDFWorkModel.Output(result)], [:])
