@@ -316,7 +316,11 @@ struct EditPagesScreen: View {
             HStack {
                 Text("^[\(editor.pages.count) page](inflect: true), \(editor.selection.count) selected", bundle: .module)
                 Spacer()
-                Button(editor.selection.count == editor.pages.count ? "Select None" : "Select All") {
+                // From this package's string catalog, like the file's other
+                // labels: Select None when every page is selected.
+                Button(editor.selection.count == editor.pages.count
+                    ? LocalizedStringResource("Select None", bundle: .module)
+                    : LocalizedStringResource("Select All", bundle: .module)) {
                     if editor.selection.count == editor.pages.count { editor.selection = [] } else { editor.selectAll() }
                 }
                 .font(.subheadline)
