@@ -18,6 +18,8 @@ import Testing
         let b = try PDFFixture.write(named: "B.pdf", pages: [("B", PDFFixture.letter)], in: folder)
         let model = PDFWorkModel(workParent: folder.appending(path: "Work"), capacity: 1)
         await model.importFiles([a, b])
-        #expect(model.message == (try ModuleCatalog.format(catalog, "Only %lld files can be used at a time, so some were left out.", 1)))
+        // One of the two files was added, so the limit is a warning, not an error.
+        let limit = try ModuleCatalog.format(catalog, "Only %lld files can be used at a time, so some were left out.", 1)
+        #expect(model.message == .importWarning(limit))
     }
 }

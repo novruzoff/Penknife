@@ -70,8 +70,9 @@ final class PDFWorkModel {
     var isPresentingExporter = false
     private(set) var isWorking = false
     private(set) var progress: Double = 0
-    /// A problem that is not about one file.
-    var message: String?
+    /// A problem that is not about one file, with its severity and where
+    /// it came from (``PDFMessage``).
+    var message: PDFMessage?
 
     // Screen state kept with the files, so a screen created again after a
     // width change shows it as it was.
@@ -123,9 +124,15 @@ final class PDFWorkModel {
     /// capacity.
     func importFiles(_ files: [URL], securityScoped: Bool = false, removeSourceFolder: Bool = false) async {
         let accepted = Array(files.prefix(remainingCapacity))
-        message = accepted.count < files.count
-            ? String(localized: "Only \(capacity) files can be used at a time, so some were left out.", bundle: .module)
-            : nil
+        if accepted.count < files.count {
+            let text = String(localized: "Only \(capacity) files can be used at a time, so some were left out.", bundle: .module)
+            // Some files were added: a limit applied, so a warning. None
+            // were (the screen is already full): nothing happened, an error.
+            message = accepted.isEmpty ? .importError(text) : .importWarning(text)
+        } else {
+            // Everything fits: the last message no longer applies.
+            message = nil
+        }
         guard !accepted.isEmpty else { return }
         do {
             let folder = try makeWorkDirectory().url.appending(path: "Inputs", directoryHint: .isDirectory)
@@ -138,7 +145,9 @@ final class PDFWorkModel {
             invalidateOutputs()
             await loadInfo()
         } catch {
-            message = error.localizedDescription
+            // The copy stops at the first failure and adds no file, so
+            // nothing usable happened: an error.
+            message = .importError(error.localizedDescription)
         }
     }
 
@@ -200,6 +209,13 @@ final class PDFWorkModel {
         outputOperation = nil
         failures = [:]
         exportMessage = nil
+        // A failed run's error described the files and options it ran
+        // with; any change to them makes it stale, so it goes with the
+        // outputs. Import messages are about adding files and keep their
+        // own lifetime: replaced by the next import, cleared by a run.
+        if case .runError = message {
+            message = nil
+        }
     }
 
     /// Stops a run in progress; whatever it wrote is deleted.
@@ -224,7 +240,8 @@ final class PDFWorkModel {
             folder = try makeWorkDirectory().url.appending(path: "Output-\(UUID().uuidString)", directoryHint: .isDirectory)
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         } catch {
-            message = error.localizedDescription
+            // No folder to write into, so the run never started: an error.
+            message = .runError(error.localizedDescription)
             return
         }
         isWorking = true
@@ -251,7 +268,9 @@ final class PDFWorkModel {
                 failures = value.failures
             case .failure(let error):
                 try? FileManager.default.removeItem(at: folder)
-                message = error.localizedDescription
+                // The run failed and its files were deleted: nothing usable
+                // was made, an error.
+                message = .runError(error.localizedDescription)
             }
         }
     }
@@ -309,6 +328,35 @@ final class PDFWorkModel {
             copies.append(destination)
         }
         return copies
+    }
+}
+
+/// A message on a PDF screen that is not about one file. Each case says
+/// how serious it is and where it came from, using the app's rule: if
+/// nothing usable happened it is an error; if something worked but with a
+/// caveat (files left out, a limit applied) it is a warning. The origin
+/// decides how long it lasts (see ``PDFWorkModel/invalidateOutputs()``).
+enum PDFMessage: Equatable, Sendable {
+    /// Adding files worked, with a caveat, e.g. some left out at the limit.
+    case importWarning(String)
+    /// Adding files failed: none were added.
+    case importError(String)
+    /// A run (merge, compress, convert, save) failed: nothing was made.
+    case runError(String)
+
+    /// The text shown, unchanged from what the code set.
+    var text: String {
+        switch self {
+        case .importWarning(let text), .importError(let text), .runError(let text): text
+        }
+    }
+
+    /// Whether this is an error rather than a warning.
+    var isError: Bool {
+        switch self {
+        case .importWarning: false
+        case .importError, .runError: true
+        }
     }
 }
 

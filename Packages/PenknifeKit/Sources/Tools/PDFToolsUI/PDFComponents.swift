@@ -138,7 +138,9 @@ struct PDFResultsSection: View {
         // before a submit.
         if ownsMessage, outputs.isEmpty, let message = model.message {
             Section {
-                StatusText(message, style: .error())
+                // In the style its severity calls for, as under the add
+                // buttons, so the app and the share sheet look the same.
+                StatusText(message.text, style: message.statusStyle)
             } header: {
                 Text("Result", bundle: .module)
             }
@@ -358,9 +360,22 @@ struct PDFAddButtons: View {
             guard case .success(let urls) = result else { return }
             Task { await model.importFiles(urls, securityScoped: true) }
         }
+        // An import or run message, styled by its severity: a red error
+        // when nothing was added or made, a yellow warning for a caveat.
         if let message = model.message {
-            Label(message, systemImage: "exclamationmark.triangle")
+            StatusText(message.text, style: message.statusStyle)
         }
+    }
+}
+
+extension PDFMessage {
+    /// The status line style for this message: errors red, warnings with
+    /// the yellow multicolor triangle and primary text.
+    var statusStyle: StatusText.Style {
+        // Nothing usable happened.
+        if isError { return .error() }
+        // Something worked, with a caveat.
+        return .warning
     }
 }
 
