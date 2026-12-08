@@ -41,24 +41,27 @@ struct MergePDFsScreen: View {
         .pdfResultActions(model: model, operation: .merge, isShareSheet: isShareSheet)
         .onChange(of: model.items.map(\.id)) { model.invalidateOutputs() }
         .primaryActionBar(isShareSheet: isShareSheet) {
-            Button {
-                let sources = model.pdfItems.map(\.source)
-                model.run(.merge) { folder, progress in
-                    let result = try PDFProcessor.merge(sources, into: folder, progress: progress)
-                    return ([PDFWorkModel.Output(result)], [:])
-                }
-            } label: {
-                Label {
-                    if model.pdfItems.count >= 2 {
-                        Text("Merge ^[\(model.totals.pages) Page](inflect: true)", bundle: .module)
-                    } else {
-                        Text("Merge PDFs", bundle: .module)
+            // The run button until a result exists, then Save (PDFPrimaryAction).
+            PDFPrimaryAction(model: model, operation: .merge) {
+                Button {
+                    let sources = model.pdfItems.map(\.source)
+                    model.run(.merge) { folder, progress in
+                        let result = try PDFProcessor.merge(sources, into: folder, progress: progress)
+                        return ([PDFWorkModel.Output(result)], [:])
                     }
-                } icon: {
-                    Image(systemName: "doc.on.doc")
+                } label: {
+                    Label {
+                        if model.pdfItems.count >= 2 {
+                            Text("Merge ^[\(model.totals.pages) Page](inflect: true)", bundle: .module)
+                        } else {
+                            Text("Merge PDFs", bundle: .module)
+                        }
+                    } icon: {
+                        Image(systemName: "doc.on.doc")
+                    }
                 }
+                .disabled(model.pdfItems.count < 2 || !model.allReady || model.isWorking)
             }
-            .disabled(model.pdfItems.count < 2 || !model.allReady || model.isWorking)
         }
     }
 }
@@ -131,18 +134,21 @@ struct CompressPDFScreen: View {
                 }
                 .disabled(!model.allReady || jobOutcome != nil)
             } else {
-                Button(action: compress) {
-                    Label {
-                        if model.pdfItems.isEmpty {
-                            Text("Compress", bundle: .module)
-                        } else {
-                            Text("Compress ^[\(model.pdfItems.count) PDF](inflect: true)", bundle: .module)
+                // The run button until a result exists, then Save (PDFPrimaryAction).
+                PDFPrimaryAction(model: model, operation: .compress) {
+                    Button(action: compress) {
+                        Label {
+                            if model.pdfItems.isEmpty {
+                                Text("Compress", bundle: .module)
+                            } else {
+                                Text("Compress ^[\(model.pdfItems.count) PDF](inflect: true)", bundle: .module)
+                            }
+                        } icon: {
+                            Image(systemName: "arrow.down.right.and.arrow.up.left")
                         }
-                    } icon: {
-                        Image(systemName: "arrow.down.right.and.arrow.up.left")
                     }
+                    .disabled(!model.allReady || model.isWorking)
                 }
-                .disabled(!model.allReady || model.isWorking)
             }
         }
         .onChange(of: rasterize) { model.invalidateOutputs() }
@@ -232,18 +238,21 @@ struct PDFToImagesScreen: View {
         .navigationTitle(LocalizedStringResource("PDF to Images", bundle: .module))
         .pdfResultActions(model: model, operation: .toImages, isShareSheet: isShareSheet)
         .primaryActionBar(isShareSheet: isShareSheet) {
-            Button(action: convert) {
-                Label {
-                    if model.totals.pages > 0 {
-                        Text("Convert ^[\(model.totals.pages) Page](inflect: true)", bundle: .module)
-                    } else {
-                        Text("Convert to Images", bundle: .module)
+            // The run button until a result exists, then Save (PDFPrimaryAction).
+            PDFPrimaryAction(model: model, operation: .toImages) {
+                Button(action: convert) {
+                    Label {
+                        if model.totals.pages > 0 {
+                            Text("Convert ^[\(model.totals.pages) Page](inflect: true)", bundle: .module)
+                        } else {
+                            Text("Convert to Images", bundle: .module)
+                        }
+                    } icon: {
+                        Image(systemName: "photo.on.rectangle")
                     }
-                } icon: {
-                    Image(systemName: "photo.on.rectangle")
                 }
+                .disabled(!model.allReady || model.isWorking)
             }
-            .disabled(!model.allReady || model.isWorking)
         }
         .onChange(of: options) {
             PDFToolsStore.set(options, PDFToolsSettings.toImagesKey)
@@ -314,25 +323,28 @@ struct ImagesToPDFScreen: View {
         .navigationTitle(LocalizedStringResource("Images to PDF", bundle: .module))
         .pdfResultActions(model: model, operation: .imagesToPDF, isShareSheet: isShareSheet)
         .primaryActionBar(isShareSheet: isShareSheet) {
-            Button {
-                let images = model.imageItems.map(\.file)
-                let settings = options
-                model.run(.imagesToPDF) { folder, progress in
-                    let result = try PDFProcessor.imagesToPDF(images, options: settings, into: folder, progress: progress)
-                    return ([PDFWorkModel.Output(result)], [:])
-                }
-            } label: {
-                Label {
-                    if model.imageItems.isEmpty {
-                        Text("Create PDF", bundle: .module)
-                    } else {
-                        Text("Create PDF (^[\(model.imageItems.count) Page](inflect: true))", bundle: .module)
+            // The run button until a result exists, then Save (PDFPrimaryAction).
+            PDFPrimaryAction(model: model, operation: .imagesToPDF) {
+                Button {
+                    let images = model.imageItems.map(\.file)
+                    let settings = options
+                    model.run(.imagesToPDF) { folder, progress in
+                        let result = try PDFProcessor.imagesToPDF(images, options: settings, into: folder, progress: progress)
+                        return ([PDFWorkModel.Output(result)], [:])
                     }
-                } icon: {
-                    Image(systemName: "doc.badge.plus")
+                } label: {
+                    Label {
+                        if model.imageItems.isEmpty {
+                            Text("Create PDF", bundle: .module)
+                        } else {
+                            Text("Create PDF (^[\(model.imageItems.count) Page](inflect: true))", bundle: .module)
+                        }
+                    } icon: {
+                        Image(systemName: "doc.badge.plus")
+                    }
                 }
+                .disabled(model.imageItems.isEmpty || model.isWorking)
             }
-            .disabled(model.imageItems.isEmpty || model.isWorking)
         }
         .onChange(of: options) {
             PDFToolsStore.set(options, PDFToolsSettings.imagesToPDFKey)

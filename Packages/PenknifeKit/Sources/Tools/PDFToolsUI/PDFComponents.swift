@@ -207,27 +207,39 @@ extension View {
 }
 
 private struct PDFResultActions: ViewModifier {
-    let model: PDFWorkModel
+    /// Bindable so the sheet's presentation is the model's
+    /// ``PDFWorkModel/isPresentingExporter``, shared with ``PDFPrimaryAction``.
+    @Bindable var model: PDFWorkModel
     let operation: PDFOperation
     let isShareSheet: Bool
-    @State private var isShowingExporter = false
 
     func body(content: Content) -> some View {
         let urls = model.outputs(for: operation).map(\.url)
+        // In the share sheet the result toolbar shares the bottom bar with
+        // the primary action. While that action is the Save button, Save
+        // to Files is left out so the two don't sit side by side; Share
+        // stays. Every screen that passes `isShareSheet: true` uses
+        // ``PDFPrimaryAction``; Edit Pages always passes false. In the app
+        // the top toolbar keeps both icons.
+        let omitsSaveToFiles = isShareSheet && model.showsSaveAction(for: operation)
         content
             .resultToolbar(isShareSheet: isShareSheet) {
                 ShareLink(items: urls) {
                     Label(LocalizedStringResource("Share", bundle: .module), systemImage: "square.and.arrow.up")
                 }
                 .disabled(urls.isEmpty)
-                Button {
-                    isShowingExporter = true
-                } label: {
-                    Label(LocalizedStringResource("Save to Files", bundle: .module), systemImage: "folder.badge.plus")
+                if !omitsSaveToFiles {
+                    Button {
+                        model.isPresentingExporter = true
+                    } label: {
+                        Label(LocalizedStringResource("Save to Files", bundle: .module), systemImage: "folder.badge.plus")
+                    }
+                    .disabled(urls.isEmpty)
                 }
-                .disabled(urls.isEmpty)
             }
-            .saveToFiles(ExportedFile.files(urls, fallbackStem: String(localized: "Penknife PDF", bundle: .module)), isPresented: $isShowingExporter) { result in
+            // The screen's only Save to Files sheet; the bottom Save button
+            // opens it through the same model flag.
+            .saveToFiles(ExportedFile.files(urls, fallbackStem: String(localized: "Penknife PDF", bundle: .module)), isPresented: $model.isPresentingExporter) { result in
                 switch result {
                 case .success(let saved):
                     model.exportMessage = saved.count == 1 ? String(localized: "Saved 1 file.", bundle: .module) : String(localized: "Saved \(saved.count) files.", bundle: .module)
@@ -235,6 +247,68 @@ private struct PDFResultActions: ViewModifier {
                     model.exportMessage = String(localized: "The files could not be saved: \(error.localizedDescription)", bundle: .module)
                 }
             }
+    }
+}
+
+extension PDFWorkModel {
+    /// Whether the screen for `operation` offers Save as its primary
+    /// action: a finished result exists and nothing is running. Outputs
+    /// are cleared whenever the files or options change, so a result here
+    /// always matches what the screen shows.
+    func showsSaveAction(for operation: PDFOperation) -> Bool {
+        !outputs(for: operation).isEmpty && !isWorking
+    }
+}
+
+/// A PDF screen's primary action: its run button until a result exists,
+/// then Save, which opens the same Save to Files sheet as the toolbar
+/// (``PDFWorkModel/isPresentingExporter``). Changing a file or an option
+/// clears the result, which brings the run button back.
+struct PDFPrimaryAction<RunButton: View>: View {
+    let model: PDFWorkModel
+    let operation: PDFOperation
+    /// The screen's run button, shown as it is, with its own label,
+    /// action and disabled state.
+    let runButton: RunButton
+
+    init(model: PDFWorkModel, operation: PDFOperation, @ViewBuilder runButton: () -> RunButton) {
+        self.model = model
+        self.operation = operation
+        self.runButton = runButton()
+    }
+
+    var body: some View {
+        if model.showsSaveAction(for: operation) {
+            // A result exists: saving it is the next step, not running
+            // the same job again.
+            Button {
+                model.isPresentingExporter = true
+            } label: {
+                Label {
+                    saveTitle(count: model.outputs(for: operation).count)
+                } icon: {
+                    Image(systemName: "square.and.arrow.down")
+                }
+            }
+        } else {
+            // No result yet, or a run in progress: the run button unchanged.
+            runButton
+        }
+    }
+
+    /// "Save PDF", "Save 3 PDFs" or "Save 12 Images"; never "Save to
+    /// Files", which the toolbar button and UI tests use.
+    private func saveTitle(count: Int) -> Text {
+        if operation == .toImages {
+            // PDF to Images makes one image per page.
+            return Text("Save ^[\(count) Image](inflect: true)", bundle: .module)
+        }
+        if count == 1 {
+            // One PDF: no number, as in "Compress" before files are added.
+            return Text("Save PDF", bundle: .module)
+        }
+        // Several PDFs, e.g. Compress with more than one file.
+        return Text("Save ^[\(count) PDF](inflect: true)", bundle: .module)
     }
 }
 

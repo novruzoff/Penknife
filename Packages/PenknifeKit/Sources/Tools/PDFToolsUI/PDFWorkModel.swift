@@ -64,6 +64,10 @@ final class PDFWorkModel {
     /// What the last Save to Files did, for the Result section; cleared
     /// with the outputs.
     var exportMessage: String?
+    /// Whether Save to Files is shown. The single source of truth for the
+    /// sheet, so the toolbar's Save to Files and the bottom bar's Save
+    /// button share one presentation (``PDFResultActions``).
+    var isPresentingExporter = false
     private(set) var isWorking = false
     private(set) var progress: Double = 0
     /// A problem that is not about one file.
