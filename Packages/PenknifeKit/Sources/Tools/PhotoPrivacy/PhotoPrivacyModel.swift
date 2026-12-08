@@ -84,8 +84,13 @@ final class PhotoPrivacyModel {
     /// Whether a cleaning run is in progress.
     private(set) var isCleaning = false
 
-    /// Whether images are being imported.
+    /// Whether images are being imported, from the moment they are chosen:
+    /// ``beginTransfer()`` sets it before the photo picker's transfer ends.
     private(set) var isImporting = false
+
+    /// Counts transfers, so a late one never ends a newer one's loading.
+    /// As in Image Tools.
+    @ObservationIgnored private var transferToken = 0
 
     /// A problem that is not about one image, such as an import failure.
     private(set) var generalMessage: String?
@@ -170,6 +175,37 @@ final class PhotoPrivacyModel {
     }
 
     // MARK: - Adding images
+
+    /// Shows the loading state at once, while the photo picker is still
+    /// transferring the photos, which can take a while for photos in
+    /// iCloud, before ``importFiles(_:securityScoped:removeSourceFolder:)``.
+    /// Returns a token for ``transferFinished(token:failed:total:)`` and
+    /// ``isCurrentTransfer(_:)``. Matches Image Tools.
+    func beginTransfer() -> Int {
+        transferToken += 1
+        isImporting = true
+        generalMessage = nil
+        return transferToken
+    }
+
+    /// Whether `token` is still the newest transfer.
+    func isCurrentTransfer(_ token: Int) -> Bool { token == transferToken }
+
+    /// Ends a transfer that brought no photos, or says how many of them
+    /// didn't arrive, unless a newer transfer has started. The wording is
+    /// Image Tools'.
+    func transferFinished(token: Int, failed: Int, total: Int) {
+        guard token == transferToken else { return }
+        isImporting = false
+        // Every photo arrived: nothing to report.
+        guard failed > 0 else { return }
+        generalMessage = failed == total
+            // None arrived.
+            ? String(localized: "The photos couldn't be loaded. Try again, or choose them from Files.", bundle: .module)
+            // Some arrived. Inflection ("1 photo", "2 photos") needs an
+            // attributed string.
+            : String(AttributedString(localized: "^[\(failed) photo](inflect: true) couldn't be loaded. Try again, or choose from Files.", bundle: .module).characters)
+    }
 
     /// Copies files into the work directory and adds them, up to the
     /// limit of ``PhotoPrivacyEngine/maxImages`` images in total.

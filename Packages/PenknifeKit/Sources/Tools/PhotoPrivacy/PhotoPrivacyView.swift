@@ -152,9 +152,10 @@ struct PhotoPrivacyScreen: View {
             }
             .disabled(model.remainingCapacity == 0 || model.isImporting)
 
+            // While photos arrive and are copied: the shared loading row,
+            // named for VoiceOver, as in Image Tools.
             if model.isImporting {
-                ProgressView()
-                    .frame(maxWidth: .infinity)
+                LoadingRow(LocalizedStringResource("Importing", bundle: .module))
             }
             if let message = model.generalMessage {
                 Label(message, systemImage: "exclamationmark.triangle")
@@ -163,19 +164,40 @@ struct PhotoPrivacyScreen: View {
     }
 
     /// Loads the picked photos one at a time as files, never as images in
-    /// memory, then hands them to the model.
+    /// memory, then hands them to the model. Loading shows from the moment
+    /// they are picked, and a photo that doesn't arrive is reported rather
+    /// than dropped, as in Image Tools.
     private func importPickedPhotos() async {
         let picked = pickerItems
         guard !picked.isEmpty else { return }
         pickerItems = []
-
+        let token = model.beginTransfer()
         var files: [URL] = []
+        var failed = 0
         for item in picked {
-            if let file = try? await item.loadTransferable(type: PickedImageFile.self) {
-                files.append(file.url)
+            do {
+                if let file = try await item.loadTransferable(type: PickedImageFile.self) {
+                    files.append(file.url)
+                } else {
+                    // The picker had no file for this photo.
+                    failed += 1
+                }
+            } catch {
+                // The transfer failed, e.g. a photo in iCloud that didn't
+                // download.
+                failed += 1
             }
         }
-        await model.importFiles(files, removeSourceFolder: true)
+        // A newer pick replaced this one: delete what arrived and stop.
+        guard model.isCurrentTransfer(token) else {
+            for file in files { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
+            return
+        }
+        // Only call the import when something arrived, as Image Tools does.
+        if !files.isEmpty {
+            await model.importFiles(files, removeSourceFolder: true)
+        }
+        model.transferFinished(token: token, failed: failed, total: picked.count)
     }
 
     private func importFromFiles(_ result: Result<[URL], any Error>) async {
