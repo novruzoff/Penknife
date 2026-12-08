@@ -183,8 +183,10 @@ struct ImageToolsScreen: View {
             if model.isImporting {
                 LoadingRow(LocalizedStringResource("Importing", bundle: .module))
             }
+            // An import problem, such as photos that didn't arrive, as a
+            // warning: yellow multicolor triangle, primary text.
             if let message = model.generalMessage {
-                Label(message, systemImage: "exclamationmark.triangle")
+                StatusText(message, style: .warning)
             }
         }
     }
