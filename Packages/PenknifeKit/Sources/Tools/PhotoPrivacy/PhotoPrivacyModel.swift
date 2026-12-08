@@ -92,8 +92,9 @@ final class PhotoPrivacyModel {
     /// As in Image Tools.
     @ObservationIgnored private var transferToken = 0
 
-    /// A problem that is not about one image, such as an import failure.
-    private(set) var generalMessage: String?
+    /// A problem that is not about one image, such as an import failure,
+    /// with its severity (``GeneralMessage``).
+    private(set) var generalMessage: GeneralMessage?
 
     /// The parent folder for the model's work directory.
     private let workParent: URL
@@ -200,11 +201,11 @@ final class PhotoPrivacyModel {
         // Every photo arrived: nothing to report.
         guard failed > 0 else { return }
         generalMessage = failed == total
-            // None arrived.
-            ? String(localized: "The photos couldn't be loaded. Try again, or choose them from Files.", bundle: .module)
-            // Some arrived. Inflection ("1 photo", "2 photos") needs an
-            // attributed string.
-            : String(AttributedString(localized: "^[\(failed) photo](inflect: true) couldn't be loaded. Try again, or choose from Files.", bundle: .module).characters)
+            // None arrived: nothing usable happened, an error.
+            ? .error(String(localized: "The photos couldn't be loaded. Try again, or choose them from Files.", bundle: .module))
+            // Some arrived: a caveat, a warning. Inflection ("1 photo",
+            // "2 photos") needs an attributed string.
+            : .warning(String(AttributedString(localized: "^[\(failed) photo](inflect: true) couldn't be loaded. Try again, or choose from Files.", bundle: .module).characters))
     }
 
     /// Copies files into the work directory and adds them, up to the
@@ -219,8 +220,12 @@ final class PhotoPrivacyModel {
     func importFiles(_ files: [URL], securityScoped: Bool = false, removeSourceFolder: Bool = false) async {
         let accepted = Array(files.prefix(remainingCapacity))
         if accepted.count < files.count {
-            generalMessage = String(localized: "Only \(PhotoPrivacyEngine.maxImages) images can be cleaned at a time, so some were left out.", bundle: .module)
+            let text = String(localized: "Only \(PhotoPrivacyEngine.maxImages) images can be cleaned at a time, so some were left out.", bundle: .module)
+            // Some images were added: the limit applied, a warning. None
+            // were (already full): nothing happened, an error.
+            generalMessage = accepted.isEmpty ? .error(text) : .warning(text)
         } else {
+            // Everything fits: the last message no longer applies.
             generalMessage = nil
         }
         guard !accepted.isEmpty else { return }
@@ -234,7 +239,9 @@ final class PhotoPrivacyModel {
             // The selection changed: the copies made so far are out of date.
             invalidateResults()
         } catch {
-            generalMessage = error.localizedDescription
+            // The copy stops at the first failure and adds no image:
+            // nothing usable happened, an error.
+            generalMessage = .error(error.localizedDescription)
         }
     }
 
@@ -337,7 +344,9 @@ final class PhotoPrivacyModel {
             folder = try makeWorkDirectory().url.appending(path: "Cleaned-\(UUID().uuidString)", directoryHint: .isDirectory)
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         } catch {
-            generalMessage = error.localizedDescription
+            // No folder for the cleaned copies, so nothing usable was
+            // made: an error.
+            generalMessage = .error(error.localizedDescription)
             return
         }
 
@@ -459,5 +468,31 @@ final class PhotoPrivacyModel {
             copies.append(destination)
         }
         return copies
+    }
+}
+
+extension PhotoPrivacyModel {
+    /// A problem that is not about one image, with its severity, using the
+    /// app's rule: if nothing usable happened it is an error; if something
+    /// worked but with a caveat (images left out at the limit, some photos
+    /// that didn't arrive) it is a warning. This module's own type, kept
+    /// separate from the other tools'.
+    struct GeneralMessage: Equatable, Sendable {
+        /// How serious the message is; decides its status line style.
+        enum Severity: Equatable, Sendable {
+            /// Something worked, with a caveat.
+            case warning
+            /// Nothing usable happened.
+            case error
+        }
+
+        /// The text shown, unchanged from what the code set.
+        let text: String
+        let severity: Severity
+
+        /// A caveat: something worked.
+        static func warning(_ text: String) -> Self { Self(text: text, severity: .warning) }
+        /// A failure: nothing usable happened.
+        static func error(_ text: String) -> Self { Self(text: text, severity: .error) }
     }
 }

@@ -27,12 +27,14 @@ import Testing
         let model = ImageToolsModel(workParent: directory.appending(path: "Work"))
         let all = model.beginTransfer()
         model.transferFinished(token: all, failed: 3, total: 3)
-        #expect(model.generalMessage == "The photos couldn't be loaded. Try again, or choose them from Files.")
+        // None arrived: nothing usable happened, so an error.
+        #expect(model.generalMessage == .error("The photos couldn't be loaded. Try again, or choose them from Files."))
 
         let some = model.beginTransfer()
         #expect(model.generalMessage == nil, "A new pick clears the last problem")
         model.transferFinished(token: some, failed: 1, total: 3)
-        #expect(model.generalMessage == "1 photo couldn't be loaded. Try again, or choose from Files.")
+        // Two of three arrived: a partial success, so a warning.
+        #expect(model.generalMessage == .warning("1 photo couldn't be loaded. Try again, or choose from Files."))
         model.tearDown()
     }
 }

@@ -18,7 +18,10 @@ import Testing
         let files = try (0...ImageToolsEngine.maxImages).map { try ImageFixture.write(.png, named: "P\($0)", width: 8, height: 8, in: directory) }
         let model = ImageToolsModel(workParent: directory.appending(path: "Work"))
         await model.importFiles(files)
-        #expect(model.generalMessage == (try ModuleCatalog.format(catalog, "Only %lld images can be converted at a time, so some were left out.", ImageToolsEngine.maxImages)))
+        // The first images up to the limit were added, so the limit is a
+        // warning, not an error.
+        let limit = try ModuleCatalog.format(catalog, "Only %lld images can be converted at a time, so some were left out.", ImageToolsEngine.maxImages)
+        #expect(model.generalMessage == .warning(limit))
         model.tearDown()
     }
 }
