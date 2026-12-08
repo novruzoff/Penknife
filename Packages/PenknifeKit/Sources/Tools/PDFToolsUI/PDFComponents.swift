@@ -164,6 +164,16 @@ struct PDFResultsSection: View {
                 if result.flags.contains(.passwordRemoved) {
                     note(LocalizedStringResource("The new file is not password-protected.", bundle: .module), style: .note(systemImage: "lock.open"))
                 }
+                // Compress with Flatten on: every page became an image, so
+                // the copy has no text to select or search.
+                if result.flags.contains(.rasterized) {
+                    note(LocalizedStringResource("Pages were flattened into images. Text can't be selected or searched.", bundle: .module), style: .warning)
+                }
+                // Compress made a copy the same size or larger. The result
+                // is still that copy; the original is not swapped in.
+                if result.flags.contains(.notSmaller) {
+                    note(LocalizedStringResource("Couldn't make this PDF any smaller.", bundle: .module), style: .warning)
+                }
                 ForEach(result.skipped.keys.sorted(), id: \.self) { name in
                     note(LocalizedStringResource("Left out \(name): \(result.skipped[name] ?? "")", bundle: .module), style: .warning)
                 }
