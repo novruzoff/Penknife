@@ -73,11 +73,21 @@ struct MergePDFsScreen: View {
 struct CompressPDFScreen: View {
     @State var model: PDFWorkModel
     let isShareSheet: Bool
+    /// Opens a queued job in the Jobs tab, as Video Compressor's Show Job
+    /// does. Only used in the app: the share sheet never gets a queued job.
+    @Environment(\.openURL) private var openURL
 
     // The choice and job state live in the model (see
     // ``PDFWorkModel/compression``), so a rebuilt screen keeps them.
     private var rasterize: Bool { model.compression.flattensPages }
     private var jobOutcome: PDFJobs.Outcome? { model.compression.jobOutcome }
+
+    /// Whether this share-sheet screen has handed its compression to the
+    /// app; it then shows no primary action at all.
+    private var isHandedOffInShareSheet: Bool {
+        guard isShareSheet, case .handedOff? = jobOutcome else { return false }
+        return true
+    }
 
     /// Whether these files are large enough to compress as a job. Locked
     /// PDFs never are: their password is never saved, so only this screen
@@ -100,6 +110,11 @@ struct CompressPDFScreen: View {
             }
             Section {
                 Toggle(LocalizedStringResource("Flatten Pages to Images", bundle: .module), isOn: $model.compression.flattensPages)
+                    // A share-sheet hand-off is final: the user finishes in
+                    // Penknife, so the setting is locked and can't reset the
+                    // hand-off and send the same file twice. In the app it
+                    // stays enabled and still resets a queued job.
+                    .disabled(isHandedOffInShareSheet)
             } footer: {
                 // What the option does to the PDF, not help: flattening
                 // makes text unselectable.
@@ -121,18 +136,38 @@ struct CompressPDFScreen: View {
         }
         .navigationTitle(LocalizedStringResource("Compress PDF", bundle: .module))
         .pdfResultActions(model: model, operation: .compress, isShareSheet: isShareSheet)
-        .primaryActionBar(isShareSheet: isShareSheet) {
+        // After a hand-off from the share sheet there is nothing left to
+        // do here, so the bar is not attached at all, as in
+        // VideoCompressorShareView: no empty button in the shared bottom
+        // bar. The Result section says how to finish in the app.
+        .primaryActionBar(if: !isHandedOffInShareSheet, isShareSheet: isShareSheet) {
             if runsAsJob {
-                Button {
-                    Task { await sendToJobs() }
-                } label: {
-                    Label {
-                        Text("Compress in Jobs (^[\(model.pdfItems.count) PDF](inflect: true))", bundle: .module)
-                    } icon: {
-                        Image(systemName: "tray.and.arrow.down")
+                switch jobOutcome {
+                case .queued(let jobID)?:
+                    // Queued in the app: the next step is the job itself,
+                    // opened as Video Compressor's Show Job does.
+                    Button {
+                        openURL(JobLink.url(for: jobID))
+                    } label: {
+                        Label(LocalizedStringResource("Show Job", bundle: .module), systemImage: "tray")
                     }
+                case nil, .handedOff?:
+                    // Not sent yet: the existing Compress in Jobs button.
+                    // A hand-off only happens in the share sheet, where the
+                    // bar is then not attached, so `.handedOff` never shows
+                    // here; it falls back to the button, disabled by its
+                    // own condition, rather than to an empty view.
+                    Button {
+                        Task { await sendToJobs() }
+                    } label: {
+                        Label {
+                            Text("Compress in Jobs (^[\(model.pdfItems.count) PDF](inflect: true))", bundle: .module)
+                        } icon: {
+                            Image(systemName: "tray.and.arrow.down")
+                        }
+                    }
+                    .disabled(!model.allReady || jobOutcome != nil)
                 }
-                .disabled(!model.allReady || jobOutcome != nil)
             } else {
                 // The run button until a result exists, then Save (PDFPrimaryAction).
                 PDFPrimaryAction(model: model, operation: .compress) {
@@ -151,7 +186,13 @@ struct CompressPDFScreen: View {
                 }
             }
         }
-        .onChange(of: rasterize) { model.invalidateOutputs() }
+        .onChange(of: rasterize) {
+            model.invalidateOutputs()
+            // A job queued or handed off with the old setting no longer
+            // matches the screen: back to Compress in Jobs. The job itself
+            // keeps running in the Jobs tab; only this screen's state resets.
+            model.compression.jobOutcome = nil
+        }
         .onChange(of: model.items.map(\.id)) {
             model.invalidateOutputs()
             model.compression.jobOutcome = nil
@@ -362,6 +403,26 @@ struct ImagesToPDFScreen: View {
                 }
                 await model.importFiles(files, removeSourceFolder: true)
             }
+        }
+    }
+}
+
+// MARK: - Conditional primary action
+
+private extension View {
+    /// ``primaryActionBar(isShareSheet:action:)`` only while `isAttached`;
+    /// otherwise the view is returned without a bar, so no empty item is
+    /// left in the bottom bar. Switching it changes the screen's structure,
+    /// which happens once, after a share-sheet hand-off or when a setting
+    /// change brings the action back.
+    @ViewBuilder
+    func primaryActionBar<Action: View>(if isAttached: Bool, isShareSheet: Bool, @ViewBuilder action: () -> Action) -> some View {
+        if isAttached {
+            // The usual bar, unchanged.
+            primaryActionBar(isShareSheet: isShareSheet, action: action)
+        } else {
+            // No bar at all.
+            self
         }
     }
 }

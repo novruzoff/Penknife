@@ -342,8 +342,9 @@ struct PDFAddButtons: View {
 enum PDFJobs {
     /// What happened to a compression sent to Jobs.
     enum Outcome: Equatable {
-        /// Queued in the app; it starts right away.
-        case queued
+        /// Queued in the app; it starts right away. `jobID` is the job the
+        /// store created, so the screen can offer Show Job for it.
+        case queued(jobID: UUID)
         /// Handed off from the share sheet.
         case handedOff(JobHandoff.Outcome)
     }
@@ -365,8 +366,9 @@ enum PDFJobs {
             )
             return .handedOff(outcome)
         }
-        _ = try await store.create(toolID: PDFToolsEngine.descriptor.id, options: options, inputs: inputs)
+        // Kept, not discarded: its ID is what Show Job opens.
+        let job = try await store.create(toolID: PDFToolsEngine.descriptor.id, options: options, inputs: inputs)
         JobQueueSignal.post()
-        return .queued
+        return .queued(jobID: job.id)
     }
 }
