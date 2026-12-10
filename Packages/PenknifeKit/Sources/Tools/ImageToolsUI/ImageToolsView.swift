@@ -34,10 +34,7 @@ struct ImageToolsScreen: View {
     @Bindable var model: ImageToolsModel
     @State private var pickerItems: [PhotosPickerItem] = []
     @State private var isShowingFileImporter = false
-    /// Saves copies to Photos with add-only access and keeps each outcome.
-    @State private var saver = PhotoLibrarySaver()
     @State private var isShowingExporter = false
-    @State private var exportMessage: String?
     /// Whether the saved options were loaded into the model yet.
     @State private var hasLoadedOptions = false
 
@@ -58,7 +55,7 @@ struct ImageToolsScreen: View {
                             item: item,
                             isProcessing: model.isProcessing,
                             compression: model.options.compression,
-                            saveOutcome: item.result.flatMap { saver.outcomes[$0.outputURL] }
+                            saveOutcome: item.result.flatMap { model.saver.outcomes[$0.outputURL] }
                         )
                     }
                     .onDelete { offsets in
@@ -81,14 +78,16 @@ struct ImageToolsScreen: View {
         .primaryActionBar(isShareSheet: false) {
             if !model.items.isEmpty {
                 Button {
-                    Task { await saver.save(model.outputFiles) }
+                    // The model saves and records whether every copy made it.
+                    Task { await model.saveToPhotos() }
                 } label: {
                     Label(LocalizedStringResource("Save to Photos", bundle: .module), systemImage: "square.and.arrow.down")
                 }
-                .disabled(!model.allProcessed || saver.isSaving)
+                .disabled(!model.allProcessed || model.saver.isSaving)
             }
         }
-        // Share, Save to Files, and Clear All in the More menu.
+        // Share and Save to Files. Clearing the screen is Start Over, the
+        // last row of the actions section, so there is no More menu.
         .resultToolbar(isShareSheet: false) {
             if !model.items.isEmpty {
                 ShareLink(items: model.outputFiles) {
@@ -101,13 +100,6 @@ struct ImageToolsScreen: View {
                     Label(LocalizedStringResource("Save to Files", bundle: .module), systemImage: "folder.badge.plus")
                 }
                 .disabled(!model.allProcessed)
-                Menu {
-                    Button(LocalizedStringResource("Clear All", bundle: .module), systemImage: "trash", role: .destructive) {
-                        model.tearDown()
-                    }
-                } label: {
-                    Label(LocalizedStringResource("More", bundle: .module), systemImage: "ellipsis")
-                }
             }
         }
         .fileImporter(isPresented: $isShowingFileImporter, allowedContentTypes: [.image], allowsMultipleSelection: true) { result in
@@ -117,14 +109,9 @@ struct ImageToolsScreen: View {
             ExportedFile.files(model.outputFiles, fallbackStem: String(localized: "Penknife Image", bundle: .module)),
             isPresented: $isShowingExporter,
             onCompletion: { result in
-                switch result {
-                case .success(let urls):
-                    exportMessage = urls.count == 1
-                        ? String(localized: "Saved 1 file.", bundle: .module)
-                        : String(localized: "Saved \(urls.count) files.", bundle: .module)
-                case .failure(let error):
-                    exportMessage = String(localized: "The files could not be saved: \(error.localizedDescription)", bundle: .module)
-                }
+                // The model keeps the message and whether the copies were
+                // saved, so both survive a width change.
+                model.recordFilesExport(result)
             }
         )
         .onChange(of: pickerItems) {
@@ -150,11 +137,8 @@ struct ImageToolsScreen: View {
         .task(id: model.runKey) {
             await model.process()
         }
-        // New inputs replace the copies, so earlier outcomes no longer apply.
-        .onChange(of: model.runKey) {
-            saver.reset()
-            exportMessage = nil
-        }
+        // New inputs replace the copies; the model forgets the earlier
+        // save outcomes itself when it discards them (invalidateResults).
         // No cleanup in onDisappear: it also runs on tab switches. The model
         // deletes its scratch folder when it is released.
     }
@@ -233,15 +217,15 @@ struct ImageToolsScreen: View {
 
     private var actionsSection: some View {
         Section {
-            if saver.isSaving {
+            if model.saver.isSaving {
                 ProgressView()
                     .frame(maxWidth: .infinity)
                     .accessibilityLabel(LocalizedStringResource("Saving to Photos", bundle: .module))
             }
-            if let summary = saver.summary {
+            if let summary = model.saver.summary {
                 Label(summary.message, systemImage: summary.failed == 0 ? "checkmark.circle" : "exclamationmark.triangle")
             }
-            if let problem = saver.accessProblem {
+            if let problem = model.saver.accessProblem {
                 Label(problem.message, systemImage: "lock")
                 Button(LocalizedStringResource("Open Settings", bundle: .module), systemImage: "gear") {
                     if let url = URL(string: UIApplication.openSettingsURLString) {
@@ -249,8 +233,17 @@ struct ImageToolsScreen: View {
                     }
                 }
             }
-            if let exportMessage {
+            if let exportMessage = model.exportMessage {
                 Label(exportMessage, systemImage: "folder")
+            }
+            // The section's last row, once there are copies and nothing is
+            // being imported, converted or saved. It asks first when the
+            // copies were not saved to Photos or Files. App only: the share
+            // screen is a separate view and has no Start Over.
+            if !model.outputFiles.isEmpty, !model.isImporting, !model.isProcessing, !model.saver.isSaving {
+                StartOverRow(needsConfirmation: model.startOverNeedsConfirmation) {
+                    model.startOver()
+                }
             }
         }
     }

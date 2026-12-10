@@ -3,6 +3,7 @@ import ImageIO
 import ImageTools
 import Observation
 import PenknifeCore
+import PenknifeUI
 import UIKit
 
 /// The state behind the Image Tools screens: the chosen images, the
@@ -127,6 +128,24 @@ final class ImageToolsModel {
     /// with its severity (``GeneralMessage``).
     private(set) var generalMessage: GeneralMessage?
 
+    // MARK: Saving state
+    // Kept in the model, not the screen, so a screen created again after a
+    // width change still shows what the last save did and Start Over still
+    // knows whether the copies were saved.
+
+    /// Saves the copies to Photos with add-only access and keeps each
+    /// file's outcome, the summary and any access problem.
+    let saver: PhotoLibrarySaver
+    /// What the last Save to Files did, for the actions section: "Saved 1
+    /// file." or why it failed. Cleared when the copies change.
+    private(set) var exportMessage: String?
+    /// Whether the current copies were saved: every one of them to Photos,
+    /// or all of them with Save to Files. Typed, unlike ``exportMessage``.
+    /// Sharing does not set it: a `ShareLink` reports nothing back. Cleared
+    /// whenever the copies change (``invalidateResults()``) and by
+    /// ``startOver()``.
+    private(set) var resultsWereSaved = false
+
     /// Counts changes to the images or options; a run publishes only if
     /// this is unchanged when it finishes.
     @ObservationIgnored private(set) var generation = 0
@@ -170,14 +189,19 @@ final class ImageToolsModel {
     ///   - pixelBudget: The largest output in pixels, or `nil`.
     ///   - processor: Processes one image; tests pass one they control.
     ///   - clock: Times the quality debounce; tests pass one they control.
+    ///   - saver: Saves to Photos; nil for the device's photo library.
+    ///     Tests pass one with a fake library. Built in the body, not as a
+    ///     default argument, so it is made on the main actor.
     init(
         files: [URL] = [],
         options: ImageToolsOptions = ImageToolsOptions(),
         workParent: URL = WorkDirectory.temporaryParent(),
         pixelBudget: Int? = nil,
         processor: Processor? = nil,
-        clock: any Clock<Duration> = ContinuousClock()
+        clock: any Clock<Duration> = ContinuousClock(),
+        saver: PhotoLibrarySaver? = nil
     ) {
+        self.saver = saver ?? PhotoLibrarySaver()
         self.options = options.sanitized
         self.workParent = workParent
         self.pixelBudget = pixelBudget
@@ -362,6 +386,64 @@ final class ImageToolsModel {
     /// The work directory, once created; tests use it.
     var workDirectoryURL: URL? { scratch?.directory.url }
 
+    // MARK: - Saving and Start Over
+
+    /// Save to Photos for the current copies. Marks them saved only if
+    /// every one of them was saved and they are still the current copies
+    /// when the save ends; a partial save, a failure or no access leaves
+    /// them unsaved.
+    func saveToPhotos() async {
+        let files = outputFiles
+        let run = generation
+        await saver.save(files)
+        // The images or options changed during the save: these are no
+        // longer the current copies.
+        guard run == generation, files == outputFiles, !files.isEmpty else { return }
+        if files.allSatisfy({ saver.outcomes[$0] == .saved }) {
+            // Every copy is in Photos.
+            resultsWereSaved = true
+        }
+    }
+
+    /// Records how Save to Files ended: the message to show, and, when files
+    /// were saved, that the copies were saved. A cancelled sheet never calls
+    /// this.
+    func recordFilesExport(_ result: Result<[URL], any Error>) {
+        switch result {
+        case .success(let urls):
+            exportMessage = urls.count == 1
+                ? String(localized: "Saved 1 file.", bundle: .module)
+                : String(localized: "Saved \(urls.count) files.", bundle: .module)
+            // An empty list saved nothing; don't count it.
+            if !urls.isEmpty { resultsWereSaved = true }
+        case .failure(let error):
+            // Nothing saved: show why; the flag stays as it was.
+            exportMessage = String(localized: "The files could not be saved: \(error.localizedDescription)", bundle: .module)
+        }
+    }
+
+    /// Whether Start Over should ask first: there are copies that were not
+    /// saved to Photos or Files. Sharing alone does not count as saving.
+    var startOverNeedsConfirmation: Bool {
+        !outputFiles.isEmpty && !resultsWereSaved
+    }
+
+    /// Back to an empty screen: every image, copy and message goes
+    /// (``tearDown()``), and so does what the last save did. The options
+    /// stay; they are the user's saved settings.
+    func startOver() {
+        tearDown()
+        forgetSaving()
+    }
+
+    /// Forgets the last Save to Photos and Save to Files and the saved
+    /// flag; they described copies that no longer exist.
+    private func forgetSaving() {
+        saver.reset()
+        exportMessage = nil
+        resultsWereSaved = false
+    }
+
     // MARK: - Processing
 
     /// Loads a thumbnail for every image that has none yet.
@@ -496,6 +578,9 @@ final class ImageToolsModel {
     /// generation so a run in progress cannot publish.
     private func invalidateResults() {
         generation += 1
+        // Every change to the images or options comes through here, so the
+        // copies a save described are gone: forget what it did.
+        forgetSaving()
         if let outputFolder {
             try? FileManager.default.removeItem(at: outputFolder)
         }
