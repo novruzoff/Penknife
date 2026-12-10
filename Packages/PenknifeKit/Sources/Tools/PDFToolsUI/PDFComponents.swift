@@ -176,7 +176,9 @@ struct PDFResultsSection: View {
         FileRow(
             name: output.url.lastPathComponent,
             detail: detail(output),
-            systemImage: output.result == nil ? "photo" : "doc.richtext"
+            // A document icon for any PDF, including Markup's copy, which
+            // has no PDFResult; a photo for PDF to Images' pictures.
+            systemImage: output.result == nil && output.url.pathExtension.lowercased() != "pdf" ? "photo" : "doc.richtext"
         ) {
             if let result = output.result {
                 if result.flags.contains(.passwordRemoved) {

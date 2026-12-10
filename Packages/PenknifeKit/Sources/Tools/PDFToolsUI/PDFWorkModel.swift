@@ -1,11 +1,16 @@
 import Foundation
 import Observation
+import PDFKit
 import PDFTools
 import PenknifeCore
 
 /// The PDF Tools operations, as the screens name them.
 public enum PDFOperation: String, Sendable, CaseIterable, Identifiable {
     case merge, editPages, imagesToPDF, toImages, compress
+    /// Markup: Quick Look's full Markup editor (sign, draw, highlight,
+    /// add text) on a copy of one PDF. Listed in Debug builds only
+    /// (``PDFToolsHome``) and never in the share sheet.
+    case markup
 
     public var id: String { rawValue }
 }
@@ -314,7 +319,7 @@ final class PDFWorkModel {
             return String(localized: "None of the PDFs could be compressed.", bundle: .module)
         case .toImages:
             return String(localized: "None of the PDFs could be converted to images.", bundle: .module)
-        case .merge, .editPages, .imagesToPDF:
+        case .merge, .editPages, .imagesToPDF, .markup:
             // These make one file and throw when they fail, so they never
             // report per-file failures; this line is only a fallback.
             return String(localized: "None of the files could be used.", bundle: .module)
@@ -407,6 +412,159 @@ extension PDFWorkModel {
         run(.editPages, savingPages: recordsSave ? pages : nil) { folder, _ in
             let result = try PDFProcessor.edit(source, pages: edits, suffix: suffix, into: folder)
             return ([PDFWorkModel.Output(result)], [:])
+        }
+    }
+}
+
+// MARK: - Markup
+
+extension PDFWorkModel {
+    /// One Quick Look Markup session: what Quick Look edits and where its
+    /// saves go. Sendable, so the Quick Look delegate, which is not bound
+    /// to an actor, can carry it to the main actor.
+    struct MarkupSession: Identifiable, Equatable, Sendable {
+        let id = UUID()
+        /// The unlocked copy Quick Look shows and marks up; never the
+        /// user's own file. Named as the original, so Quick Look's title
+        /// is the file's name.
+        let workingCopy: URL
+        /// The model's output folder for this session; the working copy,
+        /// the marked-up output and its staged saves all live in it.
+        let folder: URL
+        /// "<original name> Marked Up.pdf".
+        let outputName: String
+        /// The model's generation when the session began: a later change
+        /// to the files makes the session's saves stale.
+        let generation: Int
+    }
+
+    /// Why a PDF cannot be opened in Markup.
+    enum MarkupError: LocalizedError, Equatable {
+        /// The owner's permissions allow neither comments nor changes.
+        case notPermitted(name: String)
+
+        var errorDescription: String? {
+            switch self {
+            case .notPermitted(let name):
+                String(localized: "The owner of \"\(name)\" doesn't allow marking it up.", bundle: .module)
+            }
+        }
+    }
+
+    /// Starts a Markup session for the one PDF: clears any earlier
+    /// output, makes a fresh output folder and writes an unlocked working
+    /// copy into it, off the main actor. Returns nil, with a run error in
+    /// ``message`` where there is a reason to give, when the PDF cannot
+    /// be marked up or the files changed meanwhile.
+    func beginMarkup() async -> MarkupSession? {
+        // Markup takes exactly one ready PDF; the screen's button is
+        // disabled otherwise, so this only guards a stale tap.
+        guard pdfItems.count == 1, let item = pdfItems.first, item.isReady else { return nil }
+        invalidateOutputs()
+        let session = generation
+        let folder: URL
+        do {
+            folder = try makeWorkDirectory().url.appending(path: "Output-\(UUID().uuidString)", directoryHint: .isDirectory)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        } catch {
+            // No folder to write the copy into: nothing can be marked up.
+            message = .runError(error.localizedDescription)
+            return nil
+        }
+        // Owned by the model from now on, so any change to the files
+        // (``invalidateOutputs()``) deletes it with whatever it holds.
+        outputFolder = folder
+        isWorking = true
+        message = nil
+        let result = await Self.makeMarkupCopy(of: item.source, into: folder)
+        // The files changed while the copy was made: the folder is gone
+        // and the session would edit something no longer on screen.
+        guard session == generation else { return nil }
+        isWorking = false
+        switch result {
+        case .success(let copy):
+            // Ready: Quick Look may now open the copy.
+            let base = (item.name as NSString).deletingPathExtension
+            return MarkupSession(workingCopy: copy, folder: folder, outputName: "\(base) Marked Up.pdf", generation: session)
+        case .failure(let error):
+            // Refused (permissions) or unreadable: nothing was made, so an
+            // error, shown where the screen shows run errors.
+            try? FileManager.default.removeItem(at: folder)
+            outputFolder = nil
+            message = .runError(error.localizedDescription)
+            return nil
+        }
+    }
+
+    /// Copies Quick Look's edited file into the session's folder under a
+    /// hidden staging name and returns that copy. Synchronous and not bound
+    /// to an actor, so the delegate can call it before it returns: Quick
+    /// Look's file is temporary and may be gone afterwards.
+    nonisolated static func stageEditedCopy(at edited: URL, for session: MarkupSession) throws -> URL {
+        let staged = session.folder.appending(path: ".incoming-\(UUID().uuidString).pdf")
+        try FileManager.default.copyItem(at: edited, to: staged)
+        return staged
+    }
+
+    /// Publishes a staged save as the single Markup output, named
+    /// ``MarkupSession/outputName``. Quick Look may save several times in
+    /// one session: each save replaces the file and the output, so there
+    /// is never a second output.
+    func publishMarkedUpCopy(_ staged: Result<URL, any Error>, for session: MarkupSession) {
+        // A save from a session the files have moved on from: its folder
+        // was deleted or replaced, so drop it (and any staged file left).
+        guard session.generation == generation, outputFolder == session.folder else {
+            if case .success(let file) = staged { try? FileManager.default.removeItem(at: file) }
+            return
+        }
+        do {
+            let file = try staged.get()
+            let manager = FileManager.default
+            var destination = session.folder.appending(path: session.outputName)
+            if manager.fileExists(atPath: destination.path(percentEncoded: false)) {
+                // A later save: swap the new file in place of the earlier
+                // one in one step, so the output never points at nothing.
+                destination = try manager.replaceItemAt(destination, withItemAt: file) ?? destination
+            } else {
+                // The first save of the session.
+                try manager.moveItem(at: file, to: destination)
+            }
+            outputs = [Output(file: destination)]
+            outputOperation = .markup
+            failures = [:]
+            // A "Saved 1 file." from before described the earlier copy.
+            exportMessage = nil
+            message = nil
+        } catch {
+            // The save could not be kept: say so. An earlier output, if
+            // any, is left as it was.
+            message = .runError(error.localizedDescription)
+        }
+    }
+
+    /// Opens `source`, refuses it unless its owner allows comments or
+    /// changes (or it was opened with the owner password), and writes the
+    /// copy Quick Look edits into `folder`. The permission rule follows
+    /// PDFProcessor's compress check, with commenting added, since Markup
+    /// adds annotations. Runs off the main actor.
+    @concurrent
+    nonisolated static func makeMarkupCopy(of source: PDFSource, into folder: URL) async -> Result<URL, any Error> {
+        Result {
+            let document = try PDFProcessor.open(source)
+            guard document.allowsCommenting || document.allowsDocumentChanges || document.permissionsStatus == .owner else {
+                throw MarkupError.notPermitted(name: source.name)
+            }
+            let copy = folder.appending(path: source.name)
+            if document.isEncrypted {
+                // Encrypted (and now unlocked): PDFKit writes the open
+                // document without its encryption, as Edit Pages' output
+                // does, so Quick Look gets a copy it can open.
+                guard document.write(to: copy) else { throw PDFToolsError.couldNotWrite(name: source.name) }
+            } else {
+                // Not encrypted: a byte-for-byte copy keeps everything.
+                try FileManager.default.copyItem(at: source.url, to: copy)
+            }
+            return copy
         }
     }
 }

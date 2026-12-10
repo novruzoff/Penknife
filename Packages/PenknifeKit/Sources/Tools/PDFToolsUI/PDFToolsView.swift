@@ -39,7 +39,8 @@ final class PDFToolsSession {
     /// The model for `operation`, made when that operation is opened.
     func model(for operation: PDFOperation) -> PDFWorkModel {
         if let current, current.operation == operation { return current.model }
-        let model = PDFWorkModel(capacity: operation == .editPages ? 1 : PDFToolsEngine.maxItems)
+        // Edit Pages and Markup work on exactly one PDF.
+        let model = PDFWorkModel(capacity: operation == .editPages || operation == .markup ? 1 : PDFToolsEngine.maxItems)
         current = (operation, model)
         return model
     }
@@ -68,13 +69,20 @@ struct PDFToolsHome: View {
     var body: some View {
         Form {
             Section {
-                ForEach(PDFOperation.allCases) { operation in
+                ForEach(PDFOperation.allCases.filter { $0 != .markup }) { operation in
                     // Sets the session's open operation, so a rebuilt stack
                     // can show the same screen again.
                     SessionNavigationRow { shown = operation } label: {
                         PDFOperationLabel(operation: operation)
                     }
                 }
+                #if DEBUG
+                // Markup (Quick Look's Markup editor) stays gated to Debug
+                // builds until it has been verified on a device.
+                SessionNavigationRow { shown = .markup } label: {
+                    PDFOperationLabel(operation: .markup)
+                }
+                #endif
             }
         }
         .navigationTitle(Text(PDFToolsEngine.descriptor.title))
@@ -149,6 +157,7 @@ struct PDFOperationDestination: View {
         case .imagesToPDF: ImagesToPDFScreen(model: model, isShareSheet: isShareSheet)
         case .toImages: PDFToImagesScreen(model: model, isShareSheet: isShareSheet)
         case .compress: CompressPDFScreen(model: model, isShareSheet: isShareSheet)
+        case .markup: MarkupPDFScreen(model: model, isShareSheet: isShareSheet)
         }
     }
 }
@@ -159,7 +168,18 @@ struct PDFOperationLabel: View {
 
     var body: some View {
         Label {
-            Text(title)
+            if let subtitle {
+                // Title over a secondary subheadline, as the app's tool
+                // list shows a tool's summary (ToolRow).
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                    Text(subtitle)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+            } else {
+                Text(title)
+            }
         } icon: {
             // Tinted, as in a navigation link.
             Image(systemName: icon)
@@ -174,6 +194,16 @@ struct PDFOperationLabel: View {
         case .imagesToPDF: LocalizedStringResource("Images to PDF", bundle: .module)
         case .toImages: LocalizedStringResource("PDF to Images", bundle: .module)
         case .compress: LocalizedStringResource("Compress PDF", bundle: .module)
+        case .markup: LocalizedStringResource("Markup", bundle: .module)
+        }
+    }
+
+    /// A second line saying what the operation does, for operations whose
+    /// name alone doesn't: Markup, whose name doesn't say it can sign.
+    private var subtitle: LocalizedStringResource? {
+        switch operation {
+        case .markup: LocalizedStringResource("Sign, draw, highlight or add text", bundle: .module)
+        case .merge, .editPages, .imagesToPDF, .toImages, .compress: nil
         }
     }
 
@@ -184,6 +214,7 @@ struct PDFOperationLabel: View {
         case .imagesToPDF: "photo.on.rectangle"
         case .toImages: "photo"
         case .compress: "arrow.down.right.and.arrow.up.left"
+        case .markup: "pencil.tip.crop.circle"
         }
     }
 }

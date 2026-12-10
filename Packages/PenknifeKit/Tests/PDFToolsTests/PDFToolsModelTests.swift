@@ -311,3 +311,66 @@ private func turnFirstPage(_ model: PDFWorkModel) {
         #expect(model.hasUnsavedPageEdits)
     }
 }
+
+// MARK: - Markup
+
+/// A model holding one real PDF named Contract.pdf, read as the screen
+/// reads it, with a Markup session begun on it. No Quick Look: the tests
+/// stand in for its saves below.
+@MainActor
+private func markupModel(in folder: URL) async throws -> (PDFWorkModel, PDFWorkModel.MarkupSession) {
+    let pdf = try PDFFixture.write(named: "Contract.pdf", pages: [("Contract", PDFFixture.letter)], in: folder)
+    let model = PDFWorkModel(files: [pdf], workParent: folder.appending(path: "Work"), capacity: 1)
+    await model.loadInfo()
+    let session = try #require(await model.beginMarkup())
+    // Quick Look is given a copy in the model's folder, never the original.
+    #expect(session.workingCopy != pdf)
+    #expect(FileManager.default.fileExists(atPath: session.workingCopy.path(percentEncoded: false)))
+    return (model, session)
+}
+
+/// Does what the Quick Look delegate does with one save: stages the edited
+/// file synchronously, then publishes it on the main actor.
+@MainActor
+private func simulateQuickLookSave(of edited: URL, to model: PDFWorkModel, for session: PDFWorkModel.MarkupSession) {
+    let staged = Result { try PDFWorkModel.stageEditedCopy(at: edited, for: session) }
+    model.publishMarkedUpCopy(staged, for: session)
+}
+
+@MainActor
+@Test func savingAnEditedCopyPublishesOneMarkupOutput() async throws {
+    try await withFolder { folder in
+        let (model, session) = try await markupModel(in: folder)
+        // Stands in for Quick Look's temporary edited copy.
+        let edited = try PDFFixture.write(named: "QuickLookEdit.pdf", pages: [("Marked once", PDFFixture.letter)], in: folder)
+        simulateQuickLookSave(of: edited, to: model, for: session)
+        // Exactly one output, named after the original, holding the edit.
+        let outputs = model.outputs(for: .markup)
+        #expect(outputs.count == 1)
+        let output = try #require(outputs.first)
+        #expect(output.url.lastPathComponent == "Contract Marked Up.pdf")
+        #expect(try pageTexts(output.url) == ["Marked once"])
+        #expect(model.message == nil)
+    }
+}
+
+@MainActor
+@Test func aSecondSaveReplacesTheMarkupOutput() async throws {
+    try await withFolder { folder in
+        let (model, session) = try await markupModel(in: folder)
+        let first = try PDFFixture.write(named: "Edit1.pdf", pages: [("First", PDFFixture.letter)], in: folder)
+        let second = try PDFFixture.write(named: "Edit2.pdf", pages: [("Second", PDFFixture.letter)], in: folder)
+        simulateQuickLookSave(of: first, to: model, for: session)
+        simulateQuickLookSave(of: second, to: model, for: session)
+        // Still one output, same name, now holding the second save.
+        let outputs = model.outputs(for: .markup)
+        #expect(outputs.count == 1)
+        let output = try #require(outputs.first)
+        #expect(output.url.lastPathComponent == "Contract Marked Up.pdf")
+        #expect(try pageTexts(output.url) == ["Second"])
+        // The session's folder holds only the working copy and the one
+        // marked-up file: no second output and no staged leftovers.
+        let names = try FileManager.default.contentsOfDirectory(atPath: session.folder.path(percentEncoded: false)).sorted()
+        #expect(names == ["Contract Marked Up.pdf", "Contract.pdf"])
+    }
+}
