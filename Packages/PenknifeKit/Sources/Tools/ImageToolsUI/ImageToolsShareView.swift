@@ -23,10 +23,11 @@ import SwiftUI
 /// size, so the app still has "Original Size" afterwards.
 @MainActor
 public struct ImageToolsShareView: View {
+    // Saving to Photos and the Save to Files message live in the model
+    // (``ImageToolsModel/saver``, ``ImageToolsModel/exportMessage``), as on
+    // the app screen.
     @State private var model: ImageToolsModel
-    @State private var saver = PhotoLibrarySaver()
     @State private var isShowingExporter = false
-    @State private var exportMessage: String?
     /// Set when the last share-sheet run never ended: nothing converts
     /// until the user taps Convert.
     @State private var waitsForConvert: Bool
@@ -89,14 +90,14 @@ public struct ImageToolsShareView: View {
                             item: item,
                             isProcessing: model.isProcessing,
                             compression: model.options.compression,
-                            saveOutcome: item.result.flatMap { saver.outcomes[$0.outputURL] }
+                            saveOutcome: item.result.flatMap { model.saver.outcomes[$0.outputURL] }
                         )
                     }
                     if ImageToolsRowLines.showsTotal(itemCount: model.items.count), let totals = model.shownTotals {
                         ImageToolsTotalsRow(original: totals.original, output: totals.output, isUpdating: totals.isUpdating)
                     }
-                    PhotoSaveStatusRows(saver: saver)
-                    if let exportMessage {
+                    PhotoSaveStatusRows(saver: model.saver)
+                    if let exportMessage = model.exportMessage {
                         Label(exportMessage, systemImage: "folder")
                     }
                 } header: {
@@ -124,12 +125,13 @@ public struct ImageToolsShareView: View {
                 // scrolling form.
                 ToolbarItem(placement: .bottomBar) {
                     Button {
-                        Task { await saver.save(model.outputFiles) }
+                        // The model saves the current copies, as the app does.
+                        Task { await model.saveToPhotos() }
                     } label: {
                         Label(LocalizedStringResource("Save to Photos", bundle: .module), systemImage: "square.and.arrow.down")
                     }
                     .buttonStyle(.glassProminent)
-                    .disabled(!model.allProcessed || saver.isSaving)
+                    .disabled(!model.allProcessed || model.saver.isSaving)
                 }
             }
         }
@@ -156,14 +158,8 @@ public struct ImageToolsShareView: View {
             ExportedFile.files(model.outputFiles, fallbackStem: String(localized: "Penknife Image", bundle: .module)),
             isPresented: $isShowingExporter,
             onCompletion: { result in
-                switch result {
-                case .success(let urls):
-                    exportMessage = urls.count == 1
-                        ? String(localized: "Saved 1 file.", bundle: .module)
-                        : String(localized: "Saved \(urls.count) files.", bundle: .module)
-                case .failure(let error):
-                    exportMessage = String(localized: "The files could not be saved: \(error.localizedDescription)", bundle: .module)
-                }
+                // The model writes the same message the screen used to.
+                model.recordFilesExport(result)
             }
         )
         // The model runs one conversion at a time and waits for a quality
@@ -173,11 +169,8 @@ public struct ImageToolsShareView: View {
             guard !waitsForConvert else { return }
             await model.process()
         }
-        // New copies replace the old, so earlier outcomes no longer apply.
-        .onChange(of: model.runKey) {
-            saver.reset()
-            exportMessage = nil
-        }
+        // New copies replace the old; the model forgets the earlier save
+        // outcomes and message itself when it discards them.
         // Closing the screen normally is not a crash: forget the mark of a
         // run cut short by it.
         .onDisappear {
