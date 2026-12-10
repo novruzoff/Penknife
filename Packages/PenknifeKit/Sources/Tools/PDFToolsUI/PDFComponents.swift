@@ -129,6 +129,24 @@ struct PDFResultsSection: View {
     /// which shows it otherwise, so the message has one owner and never
     /// appears twice: the share sheet, and Edit Pages once its PDF is in.
     let ownsMessage: Bool
+    /// What tapping an output row does. Nil (the default, used by every
+    /// screen but Markup): rows are plain, not tappable, as they always
+    /// were. Set: each row is a button that calls this with its output;
+    /// Markup uses it to reopen the marked-up copy.
+    var onSelectOutput: ((PDFWorkModel.Output) -> Void)? = nil
+    /// VoiceOver's hint for a tappable row, saying what a tap does, e.g.
+    /// "Opens in Markup". Only used when ``onSelectOutput`` is set.
+    var outputHint: Text? = nil
+    /// Whether tappable rows are disabled, e.g. while Quick Look is
+    /// already open. Only used when ``onSelectOutput`` is set.
+    var outputsDisabled = false
+    /// Whether ``PDFWorkModel/message`` is also shown inside the Result
+    /// section next to the outputs, when this section owns the message.
+    /// Off by default: on most screens a message and outputs never exist
+    /// together, so the message shows only in its own section, when there
+    /// are no outputs. Markup turns it on, because reopening its marked-up
+    /// copy can fail while that copy stays listed.
+    var showsMessageWithOutputs = false
 
     var body: some View {
         let outputs = model.outputs(for: operation)
@@ -157,11 +175,32 @@ struct PDFResultsSection: View {
         if !outputs.isEmpty {
             Section {
                 ForEach(outputs) { output in
-                    outputRow(output)
+                    if let onSelectOutput {
+                        // A tappable row: a button around the same row, so
+                        // VoiceOver reads it as a button, with the hint.
+                        Button {
+                            onSelectOutput(output)
+                        } label: {
+                            outputRow(output)
+                        }
+                        // Primary text, as in a navigation row, not tinted
+                        // link text; the row still highlights when tapped.
+                        .foregroundStyle(.primary)
+                        .accessibilityHint(outputHint ?? Text(verbatim: ""))
+                        .disabled(outputsDisabled)
+                    } else {
+                        // Not tappable: the row as it always was.
+                        outputRow(output)
+                    }
                 }
                 ForEach(model.failures.keys.sorted(), id: \.self) { name in
                     Label(LocalizedStringResource("\(name): \(model.failures[name] ?? "")", bundle: .module), systemImage: "exclamationmark.triangle")
                         .foregroundStyle(.red)
+                }
+                // A message beside the outputs, only where the screen asks
+                // for it (``showsMessageWithOutputs``) and owns the message.
+                if showsMessageWithOutputs, ownsMessage, let message = model.message {
+                    StatusText(message.text, style: message.statusStyle)
                 }
                 if let exportMessage = model.exportMessage {
                     Label(exportMessage, systemImage: "folder")

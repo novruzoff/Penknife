@@ -47,16 +47,23 @@ struct MarkupPDFScreen: View {
             } footer: {
                 Text("To sign, tap + in Markup, then Add Signature.", bundle: .module)
             }
-            if let output = model.outputs(for: .markup).first {
-                // A marked-up copy exists: this screen's own Result section,
-                // whose row reopens Markup. PDFResultsSection's rows have no
-                // tap action and can't be given one from outside.
-                markedUpSection(output)
-            } else {
-                // Nothing marked up yet: the shared section, for progress
-                // and for why the PDF can't be marked up.
-                PDFResultsSection(model: model, operation: .markup, ownsMessage: !showsAddButtons)
-            }
+            // The marked-up copy, or why the PDF can't be marked up. The
+            // copy's row is a button: tapping it reopens Markup on the
+            // marked-up copy, not the original, so earlier marks are kept;
+            // the output stays until a save from that session replaces it.
+            // Disabled while Quick Look is open. The primary action stays
+            // Save PDF.
+            PDFResultsSection(
+                model: model,
+                operation: .markup,
+                ownsMessage: !showsAddButtons,
+                onSelectOutput: { _ in session = model.reopenMarkup() },
+                outputHint: Text("Opens in Markup", bundle: .module),
+                outputsDisabled: session != nil || model.isWorking,
+                // A failed reopen leaves the marked-up copy listed; its
+                // reason shows beside it.
+                showsMessageWithOutputs: true
+            )
         }
         .navigationTitle(LocalizedStringResource("Markup", bundle: .module))
         .pdfResultActions(model: model, operation: .markup, isShareSheet: isShareSheet)
@@ -75,43 +82,6 @@ struct MarkupPDFScreen: View {
                 }
                 .disabled(model.pdfItems.count != 1 || !model.allReady || model.isWorking || session != nil)
             }
-        }
-    }
-
-    /// The Result section once a marked-up copy exists. It matches what
-    /// PDFResultsSection shows for an output without a PDFResult (name,
-    /// size, the last Save to Files message), except that the file row is
-    /// a button: tapping it reopens Markup on the marked-up copy, so
-    /// earlier marks are kept. The primary action stays Save PDF.
-    private func markedUpSection(_ output: PDFWorkModel.Output) -> some View {
-        Section {
-            Button {
-                // Starts from the marked-up copy, not the original; the
-                // output stays until a save from this session replaces it.
-                session = model.reopenMarkup()
-            } label: {
-                FileRow(
-                    name: output.url.lastPathComponent,
-                    detail: Text(verbatim: Int64(output.byteSize).formatted(.byteCount(style: .file))),
-                    systemImage: "doc.richtext"
-                )
-            }
-            // Primary text, as in a navigation row, not tinted link text;
-            // the row still highlights when tapped.
-            .foregroundStyle(.primary)
-            // VoiceOver reads the row as one button and says what it does.
-            .accessibilityHint(Text("Opens in Markup", bundle: .module))
-            .disabled(session != nil || model.isWorking)
-            // A reopen that could not copy the file says why here: once the
-            // PDF is in, the add buttons that show messages are hidden.
-            if !showsAddButtons, let message = model.message {
-                StatusText(message.text, style: message.statusStyle)
-            }
-            if let exportMessage = model.exportMessage {
-                Label(exportMessage, systemImage: "folder")
-            }
-        } header: {
-            Text("Result", bundle: .module)
         }
     }
 }
