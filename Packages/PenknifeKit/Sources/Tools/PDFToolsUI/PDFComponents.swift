@@ -137,8 +137,10 @@ struct PDFResultsSection: View {
     /// VoiceOver's hint for a tappable row, saying what a tap does, e.g.
     /// "Opens in Markup". Only used when ``onSelectOutput`` is set.
     var outputHint: Text? = nil
-    /// Whether tappable rows are disabled, e.g. while Quick Look is
-    /// already open. Only used when ``onSelectOutput`` is set.
+    /// Whether the rows that act on the outputs are disabled, e.g. while
+    /// Quick Look is already open: tappable output rows (when
+    /// ``onSelectOutput`` is set) and the Start Over row (when
+    /// ``startOver`` is set). Has no effect otherwise.
     var outputsDisabled = false
     /// Whether ``PDFWorkModel/message`` is also shown inside the Result
     /// section next to the outputs, when this section owns the message.
@@ -147,6 +149,19 @@ struct PDFResultsSection: View {
     /// are no outputs. Markup turns it on, because reopening its marked-up
     /// copy can fail while that copy stays listed.
     var showsMessageWithOutputs = false
+    /// Clears the screen back to its empty state. Nil (the default, and
+    /// what every share-sheet screen passes): no Start Over row, as before.
+    /// Set: once there are outputs and nothing is running, the Result
+    /// section ends with a ``StartOverRow`` that asks first when
+    /// ``PDFWorkModel/startOverNeedsConfirmation`` says unsaved results
+    /// would go.
+    var startOver: (() -> Void)? = nil
+    /// Whether the Start Over row asks first. Nil (the default): the
+    /// model's rule, ``PDFWorkModel/startOverNeedsConfirmation``. Edit
+    /// Pages passes false while it has unsaved edits, because its action
+    /// then shows the screen's own Discard Changes dialog instead, so the
+    /// user is never asked twice.
+    var startOverNeedsConfirmation: Bool? = nil
 
     var body: some View {
         let outputs = model.outputs(for: operation)
@@ -204,6 +219,13 @@ struct PDFResultsSection: View {
                 }
                 if let exportMessage = model.exportMessage {
                     Label(exportMessage, systemImage: "folder")
+                }
+                // The section's last row, only where the screen offers it
+                // (the app, never the share sheet) and never during a run,
+                // whose progress section has Cancel instead.
+                if let startOver, !model.isWorking {
+                    StartOverRow(needsConfirmation: startOverNeedsConfirmation ?? model.startOverNeedsConfirmation, action: startOver)
+                        .disabled(outputsDisabled)
                 }
             } header: {
                 Text("Result", bundle: .module)

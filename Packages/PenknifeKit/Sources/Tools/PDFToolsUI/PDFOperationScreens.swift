@@ -37,7 +37,9 @@ struct MergePDFsScreen: View {
             }
             // Run errors: under the add buttons in the app, here in the
             // share sheet, which has no add buttons.
-            PDFResultsSection(model: model, operation: .merge, ownsMessage: isShareSheet)
+            // Start Over in the app only; nil in the share sheet, whose
+            // files are what was shared, so there is nothing to start over.
+            PDFResultsSection(model: model, operation: .merge, ownsMessage: isShareSheet, startOver: isShareSheet ? nil : { model.startOver() })
         }
         .navigationTitle(LocalizedStringResource("Merge PDFs", bundle: .module))
         .pdfResultActions(model: model, operation: .merge, isShareSheet: isShareSheet)
@@ -132,11 +134,24 @@ struct CompressPDFScreen: View {
                     if let jobError = model.compression.jobError {
                         Label(jobError, systemImage: "exclamationmark.triangle")
                     }
+                    // Start Over after a hand-off to Jobs, in the app only.
+                    // It forgets this screen's status and files; the job
+                    // keeps running in the Jobs tab with its own copies.
+                    // Hidden during a run, as in the outputs' section, and
+                    // when outputs exist, whose section has its own row, so
+                    // the screen never shows two.
+                    if !isShareSheet, !model.isWorking, model.outputs(for: .compress).isEmpty {
+                        StartOverRow(needsConfirmation: model.startOverNeedsConfirmation) {
+                            model.startOver()
+                        }
+                    }
                 }
             }
             // Run errors: under the add buttons in the app, here in the
             // share sheet, which has no add buttons.
-            PDFResultsSection(model: model, operation: .compress, ownsMessage: isShareSheet)
+            // Start Over in the app only; nil in the share sheet, whose
+            // files are what was shared, so there is nothing to start over.
+            PDFResultsSection(model: model, operation: .compress, ownsMessage: isShareSheet, startOver: isShareSheet ? nil : { model.startOver() })
         }
         .navigationTitle(LocalizedStringResource("Compress PDF", bundle: .module))
         .pdfResultActions(model: model, operation: .compress, isShareSheet: isShareSheet)
@@ -280,7 +295,9 @@ struct PDFToImagesScreen: View {
             }
             // Run errors: under the add buttons in the app, here in the
             // share sheet, which has no add buttons.
-            PDFResultsSection(model: model, operation: .toImages, ownsMessage: isShareSheet)
+            // Start Over in the app only; nil in the share sheet, whose
+            // files are what was shared, so there is nothing to start over.
+            PDFResultsSection(model: model, operation: .toImages, ownsMessage: isShareSheet, startOver: isShareSheet ? nil : { model.startOver() })
         }
         .navigationTitle(LocalizedStringResource("PDF to Images", bundle: .module))
         .pdfResultActions(model: model, operation: .toImages, isShareSheet: isShareSheet)
@@ -367,7 +384,9 @@ struct ImagesToPDFScreen: View {
             }
             // Run errors: under the add buttons in the app, here in the
             // share sheet, which has no add buttons.
-            PDFResultsSection(model: model, operation: .imagesToPDF, ownsMessage: isShareSheet)
+            // Start Over in the app only; nil in the share sheet, whose
+            // files are what was shared, so there is nothing to start over.
+            PDFResultsSection(model: model, operation: .imagesToPDF, ownsMessage: isShareSheet, startOver: isShareSheet ? nil : { model.startOver() })
         }
         .navigationTitle(LocalizedStringResource("Images to PDF", bundle: .module))
         .pdfResultActions(model: model, operation: .imagesToPDF, isShareSheet: isShareSheet)
