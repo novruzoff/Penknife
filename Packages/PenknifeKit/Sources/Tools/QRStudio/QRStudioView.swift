@@ -80,6 +80,21 @@ final class QRStudioDraft {
         self.link = link
         self.scanResults = scanResults.map { QRStudioView.ScanResult(string: $0) }
     }
+
+    /// Removes one scan result, e.g. swiped away. Scans live only in this
+    /// draft, in memory, so nothing else is deleted; Create mode's fields
+    /// are separate and stay as they are.
+    func removeScan(id: QRStudioView.ScanResult.ID) {
+        scanResults.removeAll { $0.id == id }
+    }
+
+    /// Removes every scan result, after Clear Scans is confirmed. Only the
+    /// results go: Create mode's fields, the chosen kind and the error
+    /// correction stay, and so does the last scan's error, if any, which
+    /// is about the photo just read.
+    func clearScans() {
+        scanResults = []
+    }
 }
 
 /// The QR Studio screen; its fields come from the session's draft (see
@@ -97,6 +112,8 @@ struct QRStudioScreen: View {
     @State private var isDecoding = false
     @State private var isShowingCamera = false
     @State private var linkToOpen: URL?
+    /// Whether Clear Scans is asking for confirmation.
+    @State private var isConfirmingClearScans = false
 
     @Environment(\.openURL) private var openURL
 
@@ -306,8 +323,41 @@ struct QRStudioScreen: View {
         ForEach(draft.scanResults) { result in
             Section {
                 scanResultRows(result.payload, raw: result.string)
+                    // Each result is a section of several rows, so the list's
+                    // onDelete (one row per item) doesn't fit. A modifier on
+                    // the section's content applies to each of its rows: a
+                    // swipe on any of them deletes this whole result. VoiceOver
+                    // offers it as an action on each row.
+                    .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                        Button(role: .destructive) {
+                            draft.removeScan(id: result.id)
+                        } label: {
+                            Label(LocalizedStringResource("Delete", bundle: .module), systemImage: "trash")
+                        }
+                    }
             } header: {
                 Text(result.payload.typeTitle)
+            }
+        }
+
+        // Clear Scans after the last result, once there are two or more (a
+        // single result is quicker to swipe away). A plain row in the
+        // default tint; it asks first, since it removes every result.
+        if draft.scanResults.count >= 2 {
+            Section {
+                Button(LocalizedStringResource("Clear Scans", bundle: .module)) {
+                    isConfirmingClearScans = true
+                }
+                .confirmationDialog(
+                    Text("Clear All Scans?", bundle: .module),
+                    isPresented: $isConfirmingClearScans,
+                    titleVisibility: .visible
+                ) {
+                    Button(LocalizedStringResource("Clear Scans", bundle: .module), role: .destructive) {
+                        draft.clearScans()
+                    }
+                    Button(LocalizedStringResource("Cancel", bundle: .module), role: .cancel) {}
+                }
             }
         }
     }
