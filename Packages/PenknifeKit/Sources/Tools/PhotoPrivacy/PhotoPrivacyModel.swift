@@ -2,6 +2,7 @@ import Foundation
 import ImageIO
 import Observation
 import PenknifeCore
+import PenknifeUI
 import PhotoMetadata
 import UIKit
 
@@ -96,6 +97,21 @@ final class PhotoPrivacyModel {
     /// with its severity (``GeneralMessage``).
     private(set) var generalMessage: GeneralMessage?
 
+    // MARK: Saving state
+    // Kept in the model, not the screen, so a screen created again after a
+    // width change still shows what the last save did and Start Over still
+    // knows whether the cleaned copies were saved.
+
+    /// Saves the cleaned copies to Photos with add-only access and keeps
+    /// each file's outcome, the summary and any access problem.
+    let saver: PhotoLibrarySaver
+    /// Whether every current cleaned copy was saved to Photos. Photo
+    /// Privacy has no Save to Files, so this is the only way to save.
+    /// Sharing does not set it: a `ShareLink` reports nothing back. Cleared
+    /// whenever the copies change (``invalidateResults()``) and by
+    /// ``startOver()``.
+    private(set) var resultsWereSaved = false
+
     /// The parent folder for the model's work directory.
     private let workParent: URL
 
@@ -136,12 +152,17 @@ final class PhotoPrivacyModel {
     ///     ``PhotoMetadataStripper/shareExtensionReencodePixelLimit``; larger
     ///     images that need it are marked ``Item/needsApp``.
     ///   - stripper: Writes each cleaned copy; tests pass one they control.
+    ///   - saver: Saves to Photos; nil for the device's photo library.
+    ///     Tests pass one with a fake library. Built in the body, not as a
+    ///     default argument, so it is made on the main actor.
     init(
         files: [URL] = [],
         workParent: URL = WorkDirectory.temporaryParent(),
         reencodePixelLimit: Int? = nil,
-        stripper: Stripper? = nil
+        stripper: Stripper? = nil,
+        saver: PhotoLibrarySaver? = nil
     ) {
+        self.saver = saver ?? PhotoLibrarySaver()
         self.workParent = workParent
         self.stripper = stripper ?? { input, mode, outputDirectory in
             try PhotoMetadataStripper.strip(input, mode: mode, outputDirectory: outputDirectory, maxReencodePixels: reencodePixelLimit)
@@ -263,6 +284,9 @@ final class PhotoPrivacyModel {
     /// run for the current inputs finishes.
     private func invalidateResults() {
         generation += 1
+        // Every change to the photos or the mode comes through here, so the
+        // copies a save described are gone: forget what it did.
+        forgetSaving()
         if let outputFolder {
             try? FileManager.default.removeItem(at: outputFolder)
         }
@@ -406,6 +430,46 @@ final class PhotoPrivacyModel {
     /// The work directory, when one has been created; tests use it to
     /// check when it is deleted.
     var workDirectoryURL: URL? { scratch?.directory.url }
+
+    // MARK: - Saving and Start Over
+
+    /// Save to Photos for the current cleaned copies. Marks them saved only
+    /// if every one was saved and they are still the current copies when
+    /// the save ends; a partial save, a failure or no access leaves them
+    /// unsaved.
+    func saveToPhotos() async {
+        let files = cleanedFiles
+        let run = generation
+        await saver.save(files)
+        // The photos or the mode changed during the save: these are no
+        // longer the current copies.
+        guard run == generation, files == cleanedFiles, !files.isEmpty else { return }
+        if files.allSatisfy({ saver.outcomes[$0] == .saved }) {
+            // Every cleaned copy is in Photos.
+            resultsWereSaved = true
+        }
+    }
+
+    /// Whether Start Over should ask first: there are cleaned copies that
+    /// were not all saved to Photos. Sharing alone does not count.
+    var startOverNeedsConfirmation: Bool {
+        !cleanedFiles.isEmpty && !resultsWereSaved
+    }
+
+    /// Back to an empty screen: every photo, cleaned copy and message goes
+    /// (``tearDown()``), and so does what the last save did. The strip
+    /// mode stays; it is the user's choice, not part of the photos.
+    func startOver() {
+        tearDown()
+        forgetSaving()
+    }
+
+    /// Forgets the last Save to Photos and the saved flag; they described
+    /// copies that no longer exist.
+    private func forgetSaving() {
+        saver.reset()
+        resultsWereSaved = false
+    }
 
     // MARK: - Background work
 

@@ -31,8 +31,6 @@ struct PhotoPrivacyScreen: View {
     @Bindable var model: PhotoPrivacyModel
     @State private var pickerItems: [PhotosPickerItem] = []
     @State private var isShowingFileImporter = false
-    /// Saves cleaned copies to Photos and remembers each photo's outcome.
-    @State private var saver = PhotoLibrarySaver()
     @Environment(\.openURL) private var openURL
 
     init(model: PhotoPrivacyModel) {
@@ -57,7 +55,7 @@ struct PhotoPrivacyScreen: View {
                         PhotoPrivacyItemRow(
                             item: item,
                             isCleaning: model.isCleaning,
-                            saveOutcome: item.result.flatMap { saver.outcomes[$0.outputURL] }
+                            saveOutcome: item.result.flatMap { model.saver.outcomes[$0.outputURL] }
                         )
                     }
                     .onDelete { offsets in
@@ -80,24 +78,22 @@ struct PhotoPrivacyScreen: View {
         .primaryActionBar(isShareSheet: false) {
             if !model.items.isEmpty {
                 Button {
-                    Task { await saver.save(model.cleanedFiles) }
+                    // The model saves and records whether every copy made it.
+                    Task { await model.saveToPhotos() }
                 } label: {
                     Label(LocalizedStringResource("Save to Photos", bundle: .module), systemImage: "square.and.arrow.down")
                 }
-                .disabled(!model.allCleaned || saver.isSaving)
+                .disabled(!model.allCleaned || model.saver.isSaving)
             }
         }
-        // Share and Clear All; two items, so no More menu.
+        // Share only. Clearing the screen is Start Over, the last row of
+        // the actions section.
         .resultToolbar(isShareSheet: false) {
             if !model.items.isEmpty {
                 ShareLink(items: model.cleanedFiles) {
                     Label(LocalizedStringResource("Share Clean Copies", bundle: .module), systemImage: "square.and.arrow.up")
                 }
                 .disabled(!model.allCleaned)
-                Button(LocalizedStringResource("Clear All", bundle: .module), systemImage: "trash", role: .destructive) {
-                    model.tearDown()
-                }
-                .tint(.red)
             }
         }
         .fileImporter(
@@ -122,11 +118,9 @@ struct PhotoPrivacyScreen: View {
         .task(id: model.cleaningKey) {
             await model.clean()
         }
-        // New photos or a new mode replace the cleaned copies, so the
-        // outcome of an earlier save no longer describes them.
-        .onChange(of: model.cleaningKey) {
-            saver.reset()
-        }
+        // New photos or a new mode replace the cleaned copies; the model
+        // forgets the earlier save outcomes itself when it discards them
+        // (invalidateResults).
         // No cleanup in onDisappear: it also runs when the user switches
         // tabs. The model deletes its scratch folder when it is released.
     }
@@ -212,7 +206,7 @@ struct PhotoPrivacyScreen: View {
 
     private var actionsSection: some View {
         Section {
-            if saver.isSaving {
+            if model.saver.isSaving {
                 ProgressView()
                     .frame(maxWidth: .infinity)
                     .accessibilityLabel(LocalizedStringResource("Saving to Photos", bundle: .module))
@@ -220,7 +214,7 @@ struct PhotoPrivacyScreen: View {
 
             // How many photos were saved and how many were not; each
             // photo's own row shows its outcome too.
-            if let summary = saver.summary {
+            if let summary = model.saver.summary {
                 Label(
                     summary.message,
                     systemImage: summary.failed == 0 ? "checkmark.circle" : "exclamationmark.triangle"
@@ -229,12 +223,22 @@ struct PhotoPrivacyScreen: View {
 
             // No access: explain why and offer the app's Settings page,
             // where the Photos permission can be changed.
-            if let problem = saver.accessProblem {
+            if let problem = model.saver.accessProblem {
                 Label(problem.message, systemImage: "lock")
                 Button(LocalizedStringResource("Open Settings", bundle: .module), systemImage: "gear") {
                     if let url = URL(string: UIApplication.openSettingsURLString) {
                         openURL(url)
                     }
+                }
+            }
+
+            // The section's last row, once there are cleaned copies and
+            // nothing is being imported, cleaned or saved. It asks first
+            // when the copies were not all saved to Photos. App only: the
+            // share screen is a separate view and has no Start Over.
+            if !model.cleanedFiles.isEmpty, !model.isImporting, !model.isCleaning, !model.saver.isSaving {
+                StartOverRow(needsConfirmation: model.startOverNeedsConfirmation) {
+                    model.startOver()
                 }
             }
         }
