@@ -14,8 +14,9 @@ import PhotoMetadata
 /// instead, through a job, and says why.
 @MainActor
 public struct PhotoPrivacyShareView: View {
+    // Saving to Photos lives in the model (``PhotoPrivacyModel/saver``),
+    // as on the app screen.
     @State private var model: PhotoPrivacyModel
-    @State private var saver = PhotoLibrarySaver()
     @State private var handoffOutcome: JobHandoff.Outcome?
     @State private var handoffProblem: String?
     @State private var isHandingOff = false
@@ -74,10 +75,10 @@ public struct PhotoPrivacyShareView: View {
                         PhotoPrivacyItemRow(
                             item: item,
                             isCleaning: model.isCleaning,
-                            saveOutcome: item.result.flatMap { saver.outcomes[$0.outputURL] }
+                            saveOutcome: item.result.flatMap { model.saver.outcomes[$0.outputURL] }
                         )
                     }
-                    PhotoSaveStatusRows(saver: saver)
+                    PhotoSaveStatusRows(saver: model.saver)
                 }
             } else {
                 ContentUnavailableView(
@@ -102,12 +103,13 @@ public struct PhotoPrivacyShareView: View {
             if hasOnlyImages {
                 ToolbarItem(placement: .bottomBar) {
                     Button {
-                        Task { await saver.save(model.cleanedFiles) }
+                        // The model saves the current copies, as the app does.
+                        Task { await model.saveToPhotos() }
                     } label: {
                         Label(LocalizedStringResource("Save to Photos", bundle: .module), systemImage: "square.and.arrow.down")
                     }
                     .buttonStyle(.glassProminent)
-                    .disabled(!model.allCleaned || saver.isSaving)
+                    .disabled(!model.allCleaned || model.saver.isSaving)
                     .accessibilityLabel(LocalizedStringResource("Save cleaned copies to Photos", bundle: .module))
                 }
             }
@@ -129,8 +131,9 @@ public struct PhotoPrivacyShareView: View {
             await model.clean()
         }
         // New copies replace the old, so earlier outcomes no longer apply.
+        // The model forgets the save outcomes itself when it discards the
+        // copies; the hand-off state is this screen's own.
         .onChange(of: model.cleaningKey) {
-            saver.reset()
             handoffOutcome = nil
             handoffProblem = nil
         }
