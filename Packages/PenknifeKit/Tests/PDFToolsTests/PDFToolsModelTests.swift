@@ -374,3 +374,29 @@ private func simulateQuickLookSave(of edited: URL, to model: PDFWorkModel, for s
         #expect(names == ["Contract Marked Up.pdf", "Contract.pdf"])
     }
 }
+
+@MainActor
+@Test func aSessionReopenedOnTheOutputReplacesIt() async throws {
+    try await withFolder { folder in
+        let (model, first) = try await markupModel(in: folder)
+        let marked = try PDFFixture.write(named: "Marked.pdf", pages: [("Marked", PDFFixture.letter)], in: folder)
+        simulateQuickLookSave(of: marked, to: model, for: first)
+        // Tapping the result row: a new session on the marked-up copy.
+        let reopened = try #require(model.reopenMarkup())
+        #expect(reopened.id != first.id)
+        // Quick Look gets a copy of the marked-up output, so earlier marks
+        // are kept; the output itself stays listed meanwhile.
+        #expect(try pageTexts(reopened.workingCopy) == ["Marked"])
+        #expect(model.outputs(for: .markup).count == 1)
+        // A save from the reopened session replaces the output: same name,
+        // new content, still exactly one output.
+        let remarked = try PDFFixture.write(named: "Remarked.pdf", pages: [("Remarked", PDFFixture.letter)], in: folder)
+        simulateQuickLookSave(of: remarked, to: model, for: reopened)
+        let outputs = model.outputs(for: .markup)
+        #expect(outputs.count == 1)
+        let output = try #require(outputs.first)
+        #expect(output.url.lastPathComponent == "Contract Marked Up.pdf")
+        #expect(try pageTexts(output.url) == ["Remarked"])
+        #expect(model.message == nil)
+    }
+}

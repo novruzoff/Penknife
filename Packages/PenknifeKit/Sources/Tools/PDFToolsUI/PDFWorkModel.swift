@@ -496,6 +496,43 @@ extension PDFWorkModel {
         }
     }
 
+    /// Starts another Markup session on the marked-up copy that already
+    /// exists, so earlier marks are kept and can be changed. Returns nil,
+    /// with a run error where there is a reason to give, when there is no
+    /// marked-up copy or it cannot be copied.
+    ///
+    /// Unlike ``beginMarkup()`` this keeps the current output: it stays
+    /// listed and saveable until a save from the new session replaces it,
+    /// so closing Quick Look without saving loses nothing. The session
+    /// reuses the output folder, output name and generation, so its saves
+    /// replace the single output as before, and any change to the files
+    /// still makes them stale.
+    func reopenMarkup() -> MarkupSession? {
+        // Only a published Markup output can be reopened.
+        guard outputOperation == .markup, let output = outputs.first, let folder = outputFolder, let item = pdfItems.first else { return nil }
+        // Quick Look edits a copy of the output, never the output itself:
+        // each save replaces the output file, which must not be the file
+        // Quick Look has open. The copy takes the working copy's place
+        // (named as the original, Quick Look's title); the old working
+        // copy is no longer needed. Synchronous: on APFS a copy is a clone,
+        // so it costs no time even for a large PDF, and there is no await
+        // for a second tap to slip into.
+        let workingCopy = folder.appending(path: item.name)
+        let manager = FileManager.default
+        do {
+            if manager.fileExists(atPath: workingCopy.path(percentEncoded: false)) {
+                try manager.removeItem(at: workingCopy)
+            }
+            try manager.copyItem(at: output.url, to: workingCopy)
+        } catch {
+            // No copy for Quick Look: say so. The output is untouched.
+            message = .runError(error.localizedDescription)
+            return nil
+        }
+        message = nil
+        return MarkupSession(workingCopy: workingCopy, folder: folder, outputName: output.url.lastPathComponent, generation: generation)
+    }
+
     /// Copies Quick Look's edited file into the session's folder under a
     /// hidden staging name and returns that copy. Synchronous and not bound
     /// to an actor, so the delegate can call it before it returns: Quick
