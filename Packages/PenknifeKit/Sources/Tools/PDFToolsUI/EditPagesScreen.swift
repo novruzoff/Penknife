@@ -130,6 +130,11 @@ struct EditPagesScreen: View {
     @State private var isReordering = false
     @State private var isConfirmingUndo = false
     @State private var isConfirmingDiscard = false
+    /// What Discard Changes leads to: true when Start Over opened it (the
+    /// screen goes back to its empty state), false when the close button
+    /// did (the edits are undone and the screen closes). Set each time the
+    /// dialog is opened.
+    @State private var discardStartsOver = false
     /// Columns for the page grid, from the width the grid gets.
     @State private var columnCount = 3
     /// The narrowest a page column may be; grows with the text size.
@@ -174,7 +179,16 @@ struct EditPagesScreen: View {
             // In the share sheet the bottom bar is full: Share and Save to
             // Files go top trailing. A failed Save or Extract shows here
             // whenever the add buttons, which show it otherwise, are hidden.
-            PDFResultsSection(model: model, operation: .editPages, ownsMessage: !showsAddButtons)
+            // Start Over in the app only, never in the share sheet. With
+            // unsaved edits it opens Discard Changes, so the row itself must
+            // not ask too; otherwise the row uses the model's rule.
+            PDFResultsSection(
+                model: model,
+                operation: .editPages,
+                ownsMessage: !showsAddButtons,
+                startOver: startOverAction,
+                startOverNeedsConfirmation: startOverRowAsks
+            )
         }
         .navigationTitle(LocalizedStringResource("Edit Pages", bundle: .module))
         // Top trailing even in the share sheet, where the page actions fill
@@ -188,7 +202,12 @@ struct EditPagesScreen: View {
                     Button(closeTitle) {
                         // Unsaved edits would be lost: ask first, with the
                         // Discard Changes dialog. Otherwise close directly.
-                        if model.hasUnsavedPageEdits { isConfirmingDiscard = true } else { dismiss() }
+                        if model.hasUnsavedPageEdits {
+                            discardStartsOver = false
+                            isConfirmingDiscard = true
+                        } else {
+                            dismiss()
+                        }
                     }
                 }
                 ToolbarItem(placement: .confirmationAction) {
@@ -209,10 +228,21 @@ struct EditPagesScreen: View {
         }
         .confirmationDialog(LocalizedStringResource("Discard Changes?", bundle: .module), isPresented: $isConfirmingDiscard, titleVisibility: .visible) {
             Button(LocalizedStringResource("Discard Changes", bundle: .module), role: .destructive) {
-                editor.reset()
-                dismiss()
+                if discardStartsOver {
+                    // From Start Over: clear everything and stay, showing
+                    // the add buttons. startOver() also replaces the page
+                    // editor, so no edits or selection are left behind.
+                    discardStartsOver = false
+                    model.startOver()
+                } else {
+                    // From the close button: undo the edits and close.
+                    editor.reset()
+                    dismiss()
+                }
             }
-            Button(LocalizedStringResource("Cancel", bundle: .module), role: .cancel) {}
+            Button(LocalizedStringResource("Cancel", bundle: .module), role: .cancel) {
+                discardStartsOver = false
+            }
         }
         .task(id: item.map { "\($0.id)-\($0.isReady)-\($0.info?.pageCount ?? 0)" }) {
             guard let item, item.isReady, let info = item.info else { return }
@@ -330,6 +360,38 @@ struct EditPagesScreen: View {
     }
 
     /// Save writes every page and records them as saved, in the model.
+    /// The Result section's Start Over action: in the app only; nil in the
+    /// share sheet, so the row never shows there. Typed here, outside the
+    /// body, to keep the body's type-checking simple.
+    private var startOverAction: (() -> Void)? {
+        guard !isShareSheet else { return nil }
+        return { startOver() }
+    }
+
+    /// Whether the Start Over row asks first: never while there are
+    /// unsaved edits, since ``startOver()`` then opens Discard Changes and
+    /// the user must not be asked twice; otherwise nil, the model's rule.
+    private var startOverRowAsks: Bool? {
+        model.hasUnsavedPageEdits ? false : nil
+    }
+
+    /// Start Over from the Result section. With unsaved edits, the screen's
+    /// own Discard Changes dialog asks first, as closing does. Otherwise
+    /// the row has already asked if it needed to (the model's rule), so
+    /// this clears at once. Either way the screen then shows its empty
+    /// state: no PDF, the add buttons, and a fresh editor; the sheets and
+    /// dialogs are closed.
+    private func startOver() {
+        if model.hasUnsavedPageEdits {
+            discardStartsOver = true
+            isConfirmingDiscard = true
+        } else {
+            isReordering = false
+            isConfirmingUndo = false
+            model.startOver()
+        }
+    }
+
     private func saveEdited() {
         model.saveEditedPages()
     }

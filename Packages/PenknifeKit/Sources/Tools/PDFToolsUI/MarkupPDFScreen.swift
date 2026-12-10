@@ -62,7 +62,16 @@ struct MarkupPDFScreen: View {
                 outputsDisabled: session != nil || model.isWorking,
                 // A failed reopen leaves the marked-up copy listed; its
                 // reason shows beside it.
-                showsMessageWithOutputs: true
+                showsMessageWithOutputs: true,
+                // Start Over in the app only. It forgets the Quick Look
+                // session first (the row is disabled while Quick Look is
+                // open, through outputsDisabled, so this only clears a
+                // finished one), then clears the model: any late save from
+                // that session is then stale and dropped.
+                startOver: isShareSheet ? nil : {
+                    session = nil
+                    model.startOver()
+                }
             )
         }
         .navigationTitle(LocalizedStringResource("Markup", bundle: .module))
