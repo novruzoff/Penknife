@@ -224,13 +224,16 @@ struct EditPagesScreen: View {
         }
     }
 
-    /// "Cancel" while there are unsaved edits (closing asks before
-    /// discarding them), "Done" otherwise (closing loses nothing). The same
-    /// rule as Save, so an Extract alone still says Cancel.
+    /// "Done" once something was made and nothing is pending: an output
+    /// exists (a Save, or an Extract) and no edits are unsaved. "Cancel"
+    /// otherwise, as Apple's editors show until something has been done,
+    /// including on an untouched screen. The label only names the action:
+    /// whether closing asks is decided by ``PDFWorkModel/hasUnsavedPageEdits``
+    /// alone, so Cancel on an untouched screen closes directly.
     private var closeTitle: LocalizedStringResource {
-        model.hasUnsavedPageEdits
-            ? LocalizedStringResource("Cancel", bundle: .module)
-            : LocalizedStringResource("Done", bundle: .module)
+        !model.outputs(for: .editPages).isEmpty && !model.hasUnsavedPageEdits
+            ? LocalizedStringResource("Done", bundle: .module)
+            : LocalizedStringResource("Cancel", bundle: .module)
     }
 
     /// Rotate Left, Rotate Right, Extract and Delete as icons, then the
