@@ -233,3 +233,81 @@ extension PageEditorModel {
     #expect(session.keptOperation == .compress)
     #expect(released == nil)
 }
+
+// MARK: - Edit Pages saved state
+
+/// A model holding one real 3-page PDF, with the editor listing its pages
+/// as the screen's load would, for the Save and Extract rule below.
+@MainActor
+private func editPagesModel(in folder: URL) async throws -> PDFWorkModel {
+    let pdf = try PDFFixture.write(named: "Pages.pdf", pages: [("1", PDFFixture.letter), ("2", PDFFixture.letter), ("3", PDFFixture.letter)], in: folder)
+    let model = PDFWorkModel(files: [pdf], workParent: folder.appending(path: "Work"), capacity: 1)
+    await model.loadInfo()
+    model.pageEditor.testLoad(pageCount: 3)
+    return model
+}
+
+/// Turns the first page, an edit the user would want to keep.
+@MainActor
+private func turnFirstPage(_ model: PDFWorkModel) {
+    model.pageEditor.selection = [model.pageEditor.pages[0].id]
+    model.pageEditor.rotateSelected(by: 90)
+}
+
+@MainActor
+@Test func anEditIsUnsaved() async throws {
+    try await withFolder { folder in
+        let model = try await editPagesModel(in: folder)
+        // Nothing edited yet: nothing to lose, so Save is off and close is Done.
+        #expect(!model.hasUnsavedPageEdits)
+        turnFirstPage(model)
+        // An edit no PDF holds: Save is on and close asks.
+        #expect(model.hasUnsavedPageEdits)
+    }
+}
+
+@MainActor
+@Test func saveRecordsTheEditAsSaved() async throws {
+    try await withFolder { folder in
+        let model = try await editPagesModel(in: folder)
+        turnFirstPage(model)
+        model.saveEditedPages()
+        await model.waitForRun()
+        // The saved PDF holds exactly these pages: Save is off, close is Done.
+        #expect(model.outputs(for: .editPages).count == 1)
+        #expect(model.savedEditPages == model.pageEditor.pages)
+        #expect(!model.hasUnsavedPageEdits)
+    }
+}
+
+@MainActor
+@Test func extractAloneLeavesTheEditUnsaved() async throws {
+    try await withFolder { folder in
+        let model = try await editPagesModel(in: folder)
+        turnFirstPage(model)
+        // The turned page is still selected; Extract writes only it.
+        model.extractSelectedPages()
+        await model.waitForRun()
+        // A PDF was made, but not of the whole edit: nothing is recorded as
+        // saved, so Save stays on and close still asks.
+        #expect(model.outputs(for: .editPages).count == 1)
+        #expect(model.savedEditPages == nil)
+        #expect(model.hasUnsavedPageEdits)
+    }
+}
+
+@MainActor
+@Test func anEditAfterSaveIsUnsavedAgain() async throws {
+    try await withFolder { folder in
+        let model = try await editPagesModel(in: folder)
+        turnFirstPage(model)
+        model.saveEditedPages()
+        await model.waitForRun()
+        #expect(!model.hasUnsavedPageEdits)
+        // Another turn: the pages now differ from the ones Save wrote.
+        // (The screen also clears the outputs on any edit; the rule does
+        // not depend on that.)
+        turnFirstPage(model)
+        #expect(model.hasUnsavedPageEdits)
+    }
+}

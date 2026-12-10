@@ -80,6 +80,14 @@ final class PDFWorkModel {
     let pageEditor = PageEditorModel()
     /// Compress PDF's choice and its last hand-off to Jobs.
     var compression = CompressionState()
+    /// The pages, in order and with their turns, that Edit Pages' last
+    /// successful Save wrote; nil when no saved PDF exists. The one record
+    /// of what has been saved: Save's enabled state and the close button
+    /// are both derived from it (``hasUnsavedPageEdits``). Kept here, not
+    /// on the screen, so a screen rebuilt after a width change keeps it.
+    /// Only Save sets it: Extract writes a selection, not the whole edit.
+    /// Cleared with the outputs, since the saved PDF goes with them.
+    private(set) var savedEditPages: [PageEditorModel.Page]?
 
     /// What Compress PDF shows besides the files.
     struct CompressionState {
@@ -209,6 +217,10 @@ final class PDFWorkModel {
         outputOperation = nil
         failures = [:]
         exportMessage = nil
+        // The PDF Save wrote was just deleted with the other outputs (an
+        // edit, a new run such as Extract, or a file change), so no saved
+        // PDF holds the pages any more.
+        savedEditPages = nil
         // A failed run's error described the files and options it ran
         // with; any change to them makes it stale, so it goes with the
         // outputs. Import messages are about adding files and keep their
@@ -231,8 +243,9 @@ final class PDFWorkModel {
 
     /// Runs `work` into a new output folder off the main actor and
     /// publishes its outputs, unless the files or options changed
-    /// meanwhile or it was cancelled.
-    func run(_ operation: PDFOperation, _ work: @escaping Work) {
+    /// meanwhile or it was cancelled. `savingPages`, given only by Edit
+    /// Pages' Save, becomes ``savedEditPages`` once the run publishes.
+    func run(_ operation: PDFOperation, savingPages: [PageEditorModel.Page]? = nil, _ work: @escaping Work) {
         invalidateOutputs()
         let run = generation
         let folder: URL
@@ -276,6 +289,10 @@ final class PDFWorkModel {
                 outputs = value.outputs
                 outputOperation = operation
                 failures = value.failures
+                // Only a Save that finished records its pages: a failed or
+                // cancelled one leaves nil (cleared when the run started),
+                // so Save stays enabled.
+                savedEditPages = savingPages
             case .failure(let error):
                 try? FileManager.default.removeItem(at: folder)
                 // The run failed and its files were deleted: nothing usable
@@ -357,6 +374,40 @@ final class PDFWorkModel {
             copies.append(destination)
         }
         return copies
+    }
+}
+
+// MARK: - Edit Pages
+
+extension PDFWorkModel {
+    /// Whether Edit Pages has edits that no saved PDF holds: the editor
+    /// differs from the original, and from the pages the last Save wrote.
+    /// Save is enabled exactly then, and closing asks before discarding.
+    /// An Extract does not count as saving, so it leaves this true.
+    var hasUnsavedPageEdits: Bool {
+        pageEditor.hasChanges && pageEditor.pages != savedEditPages
+    }
+
+    /// Save: writes every page, as edited, to a new PDF and, once that
+    /// succeeds, records the pages as saved.
+    func saveEditedPages() {
+        runPageEdit(pageEditor.pages, suffix: "-edited", recordsSave: true)
+    }
+
+    /// Extract: writes only the selected pages to a new PDF. The whole
+    /// edit is not in it, so the saved pages are not recorded.
+    func extractSelectedPages() {
+        runPageEdit(pageEditor.selectedPages, suffix: "-extracted", recordsSave: false)
+    }
+
+    private func runPageEdit(_ pages: [PageEditorModel.Page], suffix: String, recordsSave: Bool) {
+        guard let item = pdfItems.first else { return }
+        let source = item.source
+        let edits = PageEditorModel.edits(pages)
+        run(.editPages, savingPages: recordsSave ? pages : nil) { folder, _ in
+            let result = try PDFProcessor.edit(source, pages: edits, suffix: suffix, into: folder)
+            return ([PDFWorkModel.Output(result)], [:])
+        }
     }
 }
 

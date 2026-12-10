@@ -114,8 +114,9 @@ final class PageEditorModel {
 /// extract them; reorder them in a list; then save a new PDF.
 ///
 /// In the app it is a full-screen modal (``PDFToolsHome``), so the tab bar
-/// is covered rather than hidden: Cancel at the leading end (it asks
-/// before discarding unsaved edits), Save at the trailing end, the page
+/// is covered rather than hidden: Cancel at the leading end while there
+/// are unsaved edits (it asks before discarding them), Done otherwise;
+/// Save at the trailing end, the page
 /// actions in the bottom toolbar, and Reorder and Undo All Changes in a
 /// More menu. In the share sheet it is pushed, with no tab bar: the page
 /// actions, the More menu and Save share the bottom bar.
@@ -143,30 +144,12 @@ struct EditPagesScreen: View {
         return item.isReady && item.info != nil
     }
 
-    /// Edits that no saved PDF holds yet; a saved PDF's outputs are
-    /// cleared by any later edit.
-    private var hasUnsavedEdits: Bool {
-        editor.hasChanges && model.outputs(for: .editPages).isEmpty
-    }
-
-    /// Save is offered only while the current edits are not yet in a
-    /// saved PDF: after a successful save it is disabled until the next
-    /// edit, which clears the saved PDF's outputs.
+    /// Save is offered only while there are edits no saved PDF holds
+    /// (``PDFWorkModel/hasUnsavedPageEdits``, the same rule the close
+    /// button uses): off after a successful Save until the next edit, and
+    /// still on after an Extract, which saves only a selection.
     private var canSave: Bool {
-        hasPages && editor.hasChanges && !editor.pages.isEmpty && !model.isWorking && !holdsCurrentEdits
-    }
-
-    /// The pages the last run wrote, set when Save or Extract starts.
-    /// Extract writes only the selected pages, so its PDF does not hold
-    /// the whole edit and must not turn Save off; comparing the pages
-    /// tells the two apart without a separate flag.
-    @State private var lastRunPages: [PageEditorModel.Page]?
-
-    /// Whether a finished PDF holds exactly the current pages, turns and
-    /// order. Outputs exist only after a run succeeds, and any edit clears
-    /// them, so a failed save leaves Save enabled.
-    private var holdsCurrentEdits: Bool {
-        !model.outputs(for: .editPages).isEmpty && lastRunPages == editor.pages
+        hasPages && !editor.pages.isEmpty && !model.isWorking && model.hasUnsavedPageEdits
     }
 
     /// Whether the add buttons are shown: in the app, until a PDF is
@@ -203,7 +186,9 @@ struct EditPagesScreen: View {
             if !isShareSheet {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(closeTitle) {
-                        if hasUnsavedEdits { isConfirmingDiscard = true } else { dismiss() }
+                        // Unsaved edits would be lost: ask first, with the
+                        // Discard Changes dialog. Otherwise close directly.
+                        if model.hasUnsavedPageEdits { isConfirmingDiscard = true } else { dismiss() }
                     }
                 }
                 ToolbarItem(placement: .confirmationAction) {
@@ -239,11 +224,13 @@ struct EditPagesScreen: View {
         }
     }
 
-    /// "Done" once the edits are saved, "Cancel" before.
+    /// "Cancel" while there are unsaved edits (closing asks before
+    /// discarding them), "Done" otherwise (closing loses nothing). The same
+    /// rule as Save, so an Extract alone still says Cancel.
     private var closeTitle: LocalizedStringResource {
-        !hasUnsavedEdits && !model.outputs(for: .editPages).isEmpty
-            ? LocalizedStringResource("Done", bundle: .module)
-            : LocalizedStringResource("Cancel", bundle: .module)
+        model.hasUnsavedPageEdits
+            ? LocalizedStringResource("Cancel", bundle: .module)
+            : LocalizedStringResource("Done", bundle: .module)
     }
 
     /// Rotate Left, Rotate Right, Extract and Delete as icons, then the
@@ -292,7 +279,7 @@ struct EditPagesScreen: View {
 
     private var extractButton: some View {
         Button(LocalizedStringResource("Extract", bundle: .module), systemImage: "doc.on.doc") {
-            if let item { save(item, pages: editor.selectedPages, suffix: "-extracted") }
+            model.extractSelectedPages()
         }
         .disabled(editor.selection.isEmpty || model.isWorking)
     }
@@ -339,21 +326,9 @@ struct EditPagesScreen: View {
         }
     }
 
+    /// Save writes every page and records them as saved, in the model.
     private func saveEdited() {
-        guard let item else { return }
-        save(item, pages: editor.pages, suffix: "-edited")
-    }
-
-    private func save(_ item: PDFWorkModel.Item, pages: [PageEditorModel.Page], suffix: String) {
-        let source = item.source
-        let edits = PageEditorModel.edits(pages)
-        // Remembered for `holdsCurrentEdits`: a full save covers every
-        // page; an extract of a selection does not.
-        lastRunPages = pages
-        model.run(.editPages) { folder, _ in
-            let result = try PDFProcessor.edit(source, pages: edits, suffix: suffix, into: folder)
-            return ([PDFWorkModel.Output(result)], [:])
-        }
+        model.saveEditedPages()
     }
 }
 
