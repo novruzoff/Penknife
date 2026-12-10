@@ -400,3 +400,138 @@ private func simulateQuickLookSave(of edited: URL, to model: PDFWorkModel, for s
         #expect(model.message == nil)
     }
 }
+
+// MARK: - Start Over
+
+/// A model with two imported PDFs (each copied into a folder of its own)
+/// merged into one output, as the Merge screen would leave it.
+@MainActor
+private func mergedModel(in folder: URL) async throws -> PDFWorkModel {
+    let a = try PDFFixture.write(named: "A.pdf", pages: [("A", PDFFixture.letter)], in: folder)
+    let b = try PDFFixture.write(named: "B.pdf", pages: [("B", PDFFixture.letter)], in: folder)
+    let model = PDFWorkModel(workParent: folder.appending(path: "Work"))
+    await model.importFiles([a, b])
+    let sources = model.pdfItems.map(\.source)
+    model.run(.merge) { out, progress in
+        ([PDFWorkModel.Output(try PDFProcessor.merge(sources, into: out, progress: progress))], [:])
+    }
+    await model.waitForRun()
+    try #require(model.outputs(for: .merge).count == 1)
+    return model
+}
+
+@MainActor
+@Test func startOverClearsTheScreenAndKeepsSettings() async throws {
+    try await withFolder { folder in
+        let model = try await mergedModel(in: folder)
+        let itemFolders = model.items.compactMap(\.ownedFolder)
+        let outputFile = try #require(model.outputs.first?.url)
+        // Everything Start Over should clear, plus one setting it must keep.
+        model.message = .importWarning("Some files were left out.")
+        model.compression.flattensPages = true
+        model.compression.jobOutcome = .queued(jobID: UUID())
+        model.compression.jobError = "The job could not be queued."
+        model.pageEditor.testLoad(pageCount: 2)
+        model.pageEditor.selection = [model.pageEditor.pages[0].id]
+        model.pageEditor.rotateSelected(by: 90)
+        model.markOutputsExported()
+
+        model.startOver()
+
+        // Inputs and their copies are gone.
+        #expect(model.items.isEmpty)
+        for itemFolder in itemFolders {
+            #expect(!FileManager.default.fileExists(atPath: itemFolder.path(percentEncoded: false)))
+        }
+        // Outputs, their file and the export record are gone.
+        #expect(model.outputs.isEmpty)
+        #expect(!FileManager.default.fileExists(atPath: outputFile.path(percentEncoded: false)))
+        #expect(!model.outputsWereExported)
+        #expect(model.exportMessage == nil)
+        // Every message goes, import messages included.
+        #expect(model.message == nil)
+        // The screen's job status goes. The job itself is not observable
+        // here: there is no job store in these tests, and startOver() has no
+        // path to one (a queued job keeps its own copy of its inputs).
+        #expect(model.compression.jobOutcome == nil)
+        #expect(model.compression.jobError == nil)
+        // Edit Pages starts fresh.
+        #expect(model.pageEditor.pages.isEmpty)
+        #expect(!model.pageEditor.hasChanges)
+        #expect(model.savedEditPages == nil)
+        // Settings stay.
+        #expect(model.compression.flattensPages)
+        // Nothing left to confirm.
+        #expect(!model.startOverNeedsConfirmation)
+    }
+}
+
+@MainActor
+@Test func theExportFlagIsSetByAnExportAndClearedWithTheOutputs() async throws {
+    try await withFolder { folder in
+        let model = try await mergedModel(in: folder)
+        // A new result has not been saved.
+        #expect(!model.outputsWereExported)
+        // A failed Save to Files only sets the message text; the flag stays.
+        model.exportMessage = "The files could not be saved: Disk full."
+        #expect(!model.outputsWereExported)
+        // A successful one sets it.
+        model.markOutputsExported()
+        #expect(model.outputsWereExported)
+        // Clearing the outputs (any change to files or options) clears it.
+        model.invalidateOutputs()
+        #expect(!model.outputsWereExported)
+    }
+}
+
+@MainActor
+@Test func aNewMarkupSaveClearsTheExportFlag() async throws {
+    try await withFolder { folder in
+        let (model, session) = try await markupModel(in: folder)
+        let first = try PDFFixture.write(named: "Edit1.pdf", pages: [("First", PDFFixture.letter)], in: folder)
+        simulateQuickLookSave(of: first, to: model, for: session)
+        model.markOutputsExported()
+        // Markup replaces its output without clearing outputs first; the
+        // replacement is new content, so it is not saved yet.
+        let second = try PDFFixture.write(named: "Edit2.pdf", pages: [("Second", PDFFixture.letter)], in: folder)
+        simulateQuickLookSave(of: second, to: model, for: session)
+        #expect(!model.outputsWereExported)
+        #expect(model.startOverNeedsConfirmation)
+    }
+}
+
+@MainActor
+@Test func startOverAsksOnlyAboutUnsavedWork() async throws {
+    try await withFolder { folder in
+        // Files only, nothing made: nothing to lose.
+        let pdf = try PDFFixture.write(named: "Only.pdf", pages: [("1", PDFFixture.letter)], in: folder)
+        let filesOnly = PDFWorkModel(files: [pdf], workParent: folder.appending(path: "FilesOnly"))
+        #expect(!filesOnly.startOverNeedsConfirmation)
+
+        // Each case gets a folder of its own; the fixtures need it to exist.
+        let mergeFolder = folder.appending(path: "Merge", directoryHint: .isDirectory)
+        let editFolder = folder.appending(path: "Edit", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: mergeFolder, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: editFolder, withIntermediateDirectories: true)
+
+        // A result not yet saved: ask. Saved with Save to Files: don't.
+        let merged = try await mergedModel(in: mergeFolder)
+        #expect(merged.startOverNeedsConfirmation)
+        merged.markOutputsExported()
+        #expect(!merged.startOverNeedsConfirmation)
+
+        // Edit Pages: an edit with no saved PDF asks, even with no output.
+        let edit = try await editPagesModel(in: editFolder)
+        turnFirstPage(edit)
+        #expect(edit.outputs.isEmpty)
+        #expect(edit.startOverNeedsConfirmation)
+        // Saved as a PDF but not exported: the PDF is still unsaved work.
+        edit.saveEditedPages()
+        await edit.waitForRun()
+        #expect(!edit.hasUnsavedPageEdits)
+        #expect(edit.startOverNeedsConfirmation)
+        // Exported too: nothing to lose.
+        edit.markOutputsExported()
+        #expect(!edit.startOverNeedsConfirmation)
+    }
+}

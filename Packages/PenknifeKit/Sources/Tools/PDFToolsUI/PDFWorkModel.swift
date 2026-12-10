@@ -69,6 +69,13 @@ final class PDFWorkModel {
     /// What the last Save to Files did, for the Result section; cleared
     /// with the outputs.
     var exportMessage: String?
+    /// Whether the current outputs were saved with Save to Files. Set only
+    /// by a successful export (``markOutputsExported()``); cleared whenever
+    /// the outputs are cleared or replaced. Typed, unlike
+    /// ``exportMessage``, which holds the text for both success and
+    /// failure. Share does not set it: a `ShareLink` reports nothing back,
+    /// so the app can't know a share happened.
+    private(set) var outputsWereExported = false
     /// Whether Save to Files is shown. The single source of truth for the
     /// sheet, so the toolbar's Save to Files and the bottom bar's Save
     /// button share one presentation (``PDFResultActions``).
@@ -81,8 +88,10 @@ final class PDFWorkModel {
 
     // Screen state kept with the files, so a screen created again after a
     // width change shows it as it was.
-    /// Edit Pages' unsaved page order, deletions and turns.
-    let pageEditor = PageEditorModel()
+    /// Edit Pages' unsaved page order, deletions and turns. Replaced with a
+    /// fresh editor by ``startOver()``, which also forgets the PDF it had
+    /// loaded; screens read it through the model, so they follow.
+    private(set) var pageEditor = PageEditorModel()
     /// Compress PDF's choice and its last hand-off to Jobs.
     var compression = CompressionState()
     /// The pages, in order and with their turns, that Edit Pages' last
@@ -222,6 +231,9 @@ final class PDFWorkModel {
         outputOperation = nil
         failures = [:]
         exportMessage = nil
+        // The exported files were these outputs; whatever comes next has
+        // not been saved.
+        outputsWereExported = false
         // The PDF Save wrote was just deleted with the other outputs (an
         // edit, a new run such as Extract, or a file change), so no saved
         // PDF holds the pages any more.
@@ -238,6 +250,51 @@ final class PDFWorkModel {
     /// Stops a run in progress; whatever it wrote is deleted.
     func cancel() {
         invalidateOutputs()
+    }
+
+    // MARK: - Start Over
+
+    /// Puts the screen back to how it was before any file was added: every
+    /// item and its copy go, the outputs and their folder go (through
+    /// ``invalidateOutputs()``, which also cancels a run and forgets Edit
+    /// Pages' saved pages), the message goes, Compress forgets the job it
+    /// queued or handed off, and Edit Pages gets a fresh editor.
+    ///
+    /// Settings stay, such as Compress's Flatten Pages choice. The Jobs
+    /// store is never touched: a queued job holds its own copy of its
+    /// inputs, so it keeps running; only this screen's note about it goes.
+    func startOver() {
+        // Each imported copy has a folder of its own; shared files have
+        // none and are left where they are.
+        for item in items {
+            if let folder = item.ownedFolder { try? FileManager.default.removeItem(at: folder) }
+        }
+        items = []
+        invalidateOutputs()
+        // Import messages outlive invalidateOutputs() by design; starting
+        // over clears every message.
+        message = nil
+        isPresentingExporter = false
+        // The job's status on this screen, not the job; Flatten stays.
+        compression.jobOutcome = nil
+        compression.jobError = nil
+        // A new editor: no pages, no selection, no loaded PDF, so the next
+        // PDF loads from scratch.
+        pageEditor = PageEditorModel()
+    }
+
+    /// Records a successful Save to Files of the current outputs; called
+    /// only from the export's success completion.
+    func markOutputsExported() {
+        outputsWereExported = true
+    }
+
+    /// Whether Start Over should ask before clearing: there are outputs
+    /// that Save to Files has not saved, or Edit Pages has edits no saved
+    /// PDF holds. Sharing does not count as saving (see
+    /// ``outputsWereExported``), so shared-only outputs still ask.
+    var startOverNeedsConfirmation: Bool {
+        (!outputs.isEmpty && !outputsWereExported) || hasUnsavedPageEdits
     }
 
     // MARK: - Running
@@ -569,8 +626,10 @@ extension PDFWorkModel {
             outputs = [Output(file: destination)]
             outputOperation = .markup
             failures = [:]
-            // A "Saved 1 file." from before described the earlier copy.
+            // A "Saved 1 file." from before described the earlier copy,
+            // and so did the export flag: the new copy is not saved yet.
             exportMessage = nil
+            outputsWereExported = false
             message = nil
         } catch {
             // The save could not be kept: say so. An earlier output, if

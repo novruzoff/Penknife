@@ -312,6 +312,10 @@ private struct PDFResultActions: ViewModifier {
                 switch result {
                 case .success(let saved):
                     model.exportMessage = saved.count == 1 ? String(localized: "Saved 1 file.", bundle: .module) : String(localized: "Saved \(saved.count) files.", bundle: .module)
+                    // Saved: Start Over need not ask about these outputs. A
+                    // cancelled sheet never reaches here; an empty list is
+                    // not counted, to be safe.
+                    if !saved.isEmpty { model.markOutputsExported() }
                 case .failure(let error):
                     model.exportMessage = String(localized: "The files could not be saved: \(error.localizedDescription)", bundle: .module)
                 }
