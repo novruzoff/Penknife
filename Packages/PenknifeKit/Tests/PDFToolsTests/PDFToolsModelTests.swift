@@ -78,6 +78,63 @@ import Testing
     }
 }
 
+/// Compresses each source as Compress PDF's screen does: a PDF that fails
+/// is recorded by name and does not stop the others.
+private func compressEach(_ sources: [PDFSource]) -> PDFWorkModel.Work {
+    { folder, _ in
+        var outputs: [PDFWorkModel.Output] = []
+        var failures: [String: String] = [:]
+        for source in sources {
+            do {
+                outputs.append(PDFWorkModel.Output(try PDFProcessor.compress(source, into: folder)))
+            } catch {
+                failures[source.name] = error.localizedDescription
+            }
+        }
+        return (outputs, failures)
+    }
+}
+
+@MainActor
+@Test func aRunWhereEveryFileFailsReportsARunError() async throws {
+    try await withFolder { folder in
+        // Two damaged PDFs (junk bytes, as in aDamagedPDFIsMarkedAndBlocksTheRun):
+        // each fails on its own, so the run finishes with no outputs.
+        let first = folder.appending(path: "Bad1.pdf")
+        let second = folder.appending(path: "Bad2.pdf")
+        try Data("junk".utf8).write(to: first)
+        try Data("junk".utf8).write(to: second)
+        let model = PDFWorkModel(files: [first, second], workParent: folder.appending(path: "Work"))
+        model.run(.compress, compressEach(model.pdfItems.map(\.source)))
+        await model.waitForRun()
+        // Nothing was made, so the per-file list (shown only beside
+        // outputs) would be invisible: the run reports an error instead.
+        #expect(model.outputs(for: .compress).isEmpty)
+        guard case .runError? = model.message else {
+            Issue.record("Expected a run error, got \(String(describing: model.message))")
+            return
+        }
+    }
+}
+
+@MainActor
+@Test func aRunWhereSomeFilesFailKeepsThePerFileList() async throws {
+    try await withFolder { folder in
+        // One good PDF and one damaged one: the run makes one output.
+        let good = try PDFFixture.write(named: "Good.pdf", pages: [("A", PDFFixture.letter)], in: folder)
+        let bad = folder.appending(path: "Bad.pdf")
+        try Data("junk".utf8).write(to: bad)
+        let model = PDFWorkModel(files: [good, bad], workParent: folder.appending(path: "Work"))
+        model.run(.compress, compressEach(model.pdfItems.map(\.source)))
+        await model.waitForRun()
+        // Something was made, so the failure stays in the Result section's
+        // per-file list and no run error is set.
+        #expect(model.outputs(for: .compress).count == 1)
+        #expect(model.failures.keys.sorted() == ["Bad.pdf"])
+        #expect(model.message == nil)
+    }
+}
+
 @MainActor
 @Test func aChangeDuringARunDiscardsItsResult() async throws {
     try await withFolder { folder in

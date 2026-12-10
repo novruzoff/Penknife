@@ -261,6 +261,16 @@ final class PDFWorkModel {
             isWorking = false
             runTask = nil
             switch result {
+            case .success(let value) where value.outputs.isEmpty && !value.failures.isEmpty:
+                // Every file failed on its own (Compress and PDF to Images
+                // catch per-file errors so one bad PDF does not stop the
+                // rest). The per-file list only shows beside outputs, so
+                // with none it would show nothing: report the run as failed
+                // instead, in the message's usual place. Nothing was made,
+                // so it is an error, and the empty folder goes. A cancelled
+                // run never gets here (the guard above).
+                try? FileManager.default.removeItem(at: folder)
+                message = .runError(Self.allFailedText(value.failures, operation: operation))
             case .success(let value):
                 outputFolder = folder
                 outputs = value.outputs
@@ -272,6 +282,25 @@ final class PDFWorkModel {
                 // was made, an error.
                 message = .runError(error.localizedDescription)
             }
+        }
+    }
+
+    /// The run error for a run in which every file failed: the file's own
+    /// reason when there was one file, else one summary line, since a list
+    /// of the same failure per file says no more than the summary.
+    private static func allFailedText(_ failures: [String: String], operation: PDFOperation) -> String {
+        if failures.count == 1, let reason = failures.values.first {
+            return reason
+        }
+        switch operation {
+        case .compress:
+            return String(localized: "None of the PDFs could be compressed.", bundle: .module)
+        case .toImages:
+            return String(localized: "None of the PDFs could be converted to images.", bundle: .module)
+        case .merge, .editPages, .imagesToPDF:
+            // These make one file and throw when they fail, so they never
+            // report per-file failures; this line is only a fallback.
+            return String(localized: "None of the files could be used.", bundle: .module)
         }
     }
 
