@@ -200,11 +200,20 @@ func passwordEntropy(options: PasswordOptions, expected: Double) {
     #expect(abs(PasswordGenerator.entropyBits(for: options) - expected) < 1e-9)
 }
 
-@Test(arguments: [
-    (PassphraseOptions(), 5 * log2(7776.0)),
-    (PassphraseOptions(wordCount: 3), 3 * log2(7776.0)),
-    (PassphraseOptions(includeNumber: true), 5 * log2(7776.0) + log2(10.0) + log2(5.0)),
-])
+/// The cases for `passphraseEntropy`. An inline tuple literal in
+/// `@Test(arguments:)` left the compiler to infer the element type from
+/// the arithmetic, which timed out type-checking the x86_64 simulator
+/// slice; the explicit `[(PassphraseOptions, Double)]` type removes that
+/// inference. A namespace because the tests here are free functions.
+private enum PassphraseEntropyCases {
+    static let all: [(PassphraseOptions, Double)] = [
+        (PassphraseOptions(), 5 * log2(7776.0)),
+        (PassphraseOptions(wordCount: 3), 3 * log2(7776.0)),
+        (PassphraseOptions(includeNumber: true), 5 * log2(7776.0) + log2(10.0) + log2(5.0)),
+    ]
+}
+
+@Test(arguments: PassphraseEntropyCases.all)
 func passphraseEntropy(options: PassphraseOptions, expected: Double) {
     #expect(abs(PasswordGenerator.entropyBits(for: options) - expected) < 1e-9)
 }
