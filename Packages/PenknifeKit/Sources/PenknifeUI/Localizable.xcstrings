@@ -7,6 +7,9 @@
     "Adding photos is restricted on this iPhone, for example by Screen Time or device management." : {
 
     },
+    "Cancel" : {
+
+    },
     "Clear" : {
 
     },
@@ -47,6 +50,9 @@
 
     },
     "Penknife isn't allowed to add photos. You can allow it in Settings under Penknife > Photos." : {
+
+    },
+    "Results you haven't saved will be removed." : {
 
     },
     "Saved %lld items to Photos." : {
@@ -105,6 +111,12 @@
 
     },
     "Saving to Photos" : {
+
+    },
+    "Start Over" : {
+
+    },
+    "Start Over?" : {
 
     },
     "The photo could not be saved." : {
