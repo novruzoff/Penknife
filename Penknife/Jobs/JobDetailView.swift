@@ -125,6 +125,9 @@ struct JobDetailView: View {
                     exportMessage = urls.count == 1
                         ? String(localized: "Saved 1 file.")
                         : String(localized: "Saved \(urls.count) files.")
+                    // Files saved: a successful export, counted toward the
+                    // App Store review request.
+                    if !urls.isEmpty { ReviewPrompt.shared.recordSuccessfulExport() }
                 case .failure(let error):
                     exportMessage = String(localized: "The files could not be saved: \(error.localizedDescription)")
                 }
@@ -138,7 +141,15 @@ struct JobDetailView: View {
             // Only photos and videos can go to Photos.
             if !outputs.isEmpty, outputs.allSatisfy(PhotoLibrarySaver.canSave) {
                 Button {
-                    Task { await saver.save(outputs) }
+                    Task {
+                        await saver.save(outputs)
+                        // Every output in Photos: a successful export,
+                        // counted toward the App Store review request. A
+                        // partial save or no access doesn't count.
+                        if outputs.allSatisfy({ saver.outcomes[$0] == .saved }) {
+                            ReviewPrompt.shared.recordSuccessfulExport()
+                        }
+                    }
                 } label: {
                     Label("Save to Photos", systemImage: "square.and.arrow.down")
                 }

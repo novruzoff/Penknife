@@ -20,6 +20,17 @@ struct PenknifeApp: App {
     private let dependencies = AppDependencies.live()
 
     init() {
+        // Successful exports count toward the App Store review request in
+        // the app only; the share extension never turns this on. Debug
+        // builds, which UI tests run, keep it off unless launched with
+        // -review-prompt: there the system shows the review dialog on every
+        // request, which would cover the screen under test.
+        #if DEBUG
+        ReviewPrompt.shared.isEnabled = ProcessInfo.processInfo.arguments.contains("-review-prompt")
+        #else
+        ReviewPrompt.shared.isEnabled = true
+        #endif
+
         // Backstop for scratch folders that were never deleted, e.g. after
         // a crash. At launch no screen of this process has created one yet,
         // so every work directory in the app's temporary folder is left

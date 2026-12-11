@@ -287,6 +287,9 @@ final class PDFWorkModel {
     /// only from the export's success completion.
     func markOutputsExported() {
         outputsWereExported = true
+        // A successful export: counts toward the App Store review request
+        // (a no-op in the share extension and in tests).
+        ReviewPrompt.shared.recordSuccessfulExport()
     }
 
     /// Whether Start Over should ask before clearing: there are outputs

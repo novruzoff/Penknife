@@ -22,6 +22,15 @@ struct RootView: View {
     @Environment(JobsModel.self) private var jobs
     @Environment(ObservableSettings.self) private var settings
     @State private var isShowingGuide = false
+    /// Whether this session began with the first-launch guide. The App
+    /// Store review request never comes during it. Read from the existing
+    /// "has seen the guide" setting at launch; nothing new is stored.
+    @State private var isFirstLaunchSession = false
+
+    /// Whether a job is waiting or running; the review request waits for it.
+    private var hasActiveJob: Bool {
+        jobs.listing.jobs.contains { $0.state == .pending || $0.state == .running }
+    }
 
     /// The Tools tab's selected tool, search text and tool sessions, held
     /// above the stack or split view so folding or unfolding keeps them.
@@ -56,8 +65,16 @@ struct RootView: View {
             #if DEBUG
             if IntroSettings.isResetRequested { settings[IntroSettings.hasSeenKey] = false }
             #endif
-            if !settings[IntroSettings.hasSeenKey] { isShowingGuide = true }
+            if !settings[IntroSettings.hasSeenKey] {
+                isShowingGuide = true
+                // First launch: no review request this session.
+                isFirstLaunchSession = true
+            }
         }
+        // The App Store review request, after the 3rd successful export
+        // (ReviewPrompt); never in the first launch's session, never while
+        // a job is waiting or running.
+        .requestsReviewWhenDue(isBlocked: isFirstLaunchSession || hasActiveJob)
         .sheet(isPresented: $isShowingGuide, onDismiss: {
             settings[IntroSettings.hasSeenKey] = true
         }) {

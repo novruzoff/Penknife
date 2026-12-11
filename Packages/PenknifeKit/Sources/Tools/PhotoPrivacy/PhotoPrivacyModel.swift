@@ -445,8 +445,10 @@ final class PhotoPrivacyModel {
         // longer the current copies.
         guard run == generation, files == cleanedFiles, !files.isEmpty else { return }
         if files.allSatisfy({ saver.outcomes[$0] == .saved }) {
-            // Every cleaned copy is in Photos.
+            // Every cleaned copy is in Photos: a successful export, which
+            // also counts toward the App Store review request.
             resultsWereSaved = true
+            ReviewPrompt.shared.recordSuccessfulExport()
         }
     }
 

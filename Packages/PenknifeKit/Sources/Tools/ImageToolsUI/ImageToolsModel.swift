@@ -400,8 +400,10 @@ final class ImageToolsModel {
         // longer the current copies.
         guard run == generation, files == outputFiles, !files.isEmpty else { return }
         if files.allSatisfy({ saver.outcomes[$0] == .saved }) {
-            // Every copy is in Photos.
+            // Every copy is in Photos: a successful export, which also
+            // counts toward the App Store review request.
             resultsWereSaved = true
+            ReviewPrompt.shared.recordSuccessfulExport()
         }
     }
 
@@ -414,8 +416,12 @@ final class ImageToolsModel {
             exportMessage = urls.count == 1
                 ? String(localized: "Saved 1 file.", bundle: .module)
                 : String(localized: "Saved \(urls.count) files.", bundle: .module)
-            // An empty list saved nothing; don't count it.
-            if !urls.isEmpty { resultsWereSaved = true }
+            // An empty list saved nothing; don't count it. Files saved: a
+            // successful export, which also counts toward the review request.
+            if !urls.isEmpty {
+                resultsWereSaved = true
+                ReviewPrompt.shared.recordSuccessfulExport()
+            }
         case .failure(let error):
             // Nothing saved: show why; the flag stays as it was.
             exportMessage = String(localized: "The files could not be saved: \(error.localizedDescription)", bundle: .module)
