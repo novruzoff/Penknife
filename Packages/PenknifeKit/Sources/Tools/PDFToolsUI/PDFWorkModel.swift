@@ -8,8 +8,7 @@ import PenknifeCore
 public enum PDFOperation: String, Sendable, CaseIterable, Identifiable {
     case merge, editPages, imagesToPDF, toImages, compress
     /// Markup: Quick Look's full Markup editor (sign, draw, highlight,
-    /// add text) on a copy of one PDF. Listed in Debug builds only
-    /// (``PDFToolsHome``) and never in the share sheet.
+    /// add text) on a copy of one PDF.
     case markup
 
     public var id: String { rawValue }

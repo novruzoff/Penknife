@@ -15,9 +15,6 @@ import UniformTypeIdentifiers
 /// (``PDFPrimaryAction``); Share and Save to Files are the usual toolbar
 /// icons. Nothing leaves the device: the copy, Quick Look's saves and the
 /// marked-up PDF all stay in the model's output folder.
-///
-/// Listed in Debug builds only (``PDFToolsHome``) and never offered in
-/// the share sheet.
 struct MarkupPDFScreen: View {
     @State var model: PDFWorkModel
     let isShareSheet: Bool
