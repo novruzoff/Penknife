@@ -69,20 +69,16 @@ struct PDFToolsHome: View {
     var body: some View {
         Form {
             Section {
-                ForEach(PDFOperation.allCases.filter { $0 != .markup }) { operation in
+                // Every operation, Markup included (last, as declared): it was
+                // verified on a device and ships in all builds. The share
+                // sheet keeps its own list (PDFToolsShareView), without it.
+                ForEach(PDFOperation.allCases) { operation in
                     // Sets the session's open operation, so a rebuilt stack
                     // can show the same screen again.
                     SessionNavigationRow { shown = operation } label: {
                         PDFOperationLabel(operation: operation)
                     }
                 }
-                #if DEBUG
-                // Markup (Quick Look's Markup editor) stays gated to Debug
-                // builds until it has been verified on a device.
-                SessionNavigationRow { shown = .markup } label: {
-                    PDFOperationLabel(operation: .markup)
-                }
-                #endif
             }
         }
         .navigationTitle(Text(PDFToolsEngine.descriptor.title))
