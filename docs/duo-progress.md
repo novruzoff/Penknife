@@ -18,51 +18,39 @@ If context is lost, re-read this file and `git log` first.
 
 - Branch `v1-completion`, clean tree, stash "share-extension diagnostics"
   present and untouched.
-- `xcodebuild -version`: Xcode 27.2, build 27B52. SDK iPhoneOS27.2.
+- Xcode 27.2 with the iOS 27.2 SDK.
 
-### iPhone Duo APIs in the SDK (exact declarations)
+### iPhone Duo APIs in the SDK
 
-SwiftUI (`SwiftUI.swiftmodule/arm64e-apple-ios.swiftinterface`):
-- `@available(iOS 27.0, macOS 26.1, watchOS 27.0, tvOS 27.0, visionOS 27.0, *) public struct ToolbarItemVisibilityPriority : Hashable, Sendable`
-  with `static let automatic`, `low` and `high` (iOS 27.0),
-  `init(lowerThan:)` and `init(higherThan:)` (iOS 27.0), `Comparable`
-  (anyAppleOS 27.0); `ToolbarContent.visibilityPriority(_:) -> some ToolbarContent`
-  and `CustomizableToolbarContent.visibilityPriority(_:)` (iOS 27.0).
-- `@available(anyAppleOS 27.1, *) public struct ToolbarVerticalCompressionBehavior : Hashable, Sendable`
-  with `static let automatic`, `prefersToolbarItems` and `prefersTabBar`
-  (iOS 27.1); `View.toolbarVerticalCompressionBehavior(_:) -> some View`
-  (anyAppleOS 27.1).
-- `@available(iOS 27.0, visionOS 27.0, *) public struct ToolbarOverflowMenu<Content: View> : ToolbarContent, CustomizableToolbarContent`
-  with `init(@ContentBuilder content:)`; `View.toolbarOverflowMenu(content:)`
-  (iOS 27.0).
+A summary of what the SDK offers for the Duo, read from the SDK. See
+Apple's documentation for the exact signatures.
+
+- SwiftUI toolbars (iOS 27.0): a toolbar item can be given a visibility
+  priority (automatic, low or high, or relative to another priority), so
+  the system knows which items to move to the overflow menu first
+  (`ToolbarItemVisibilityPriority`, applied with `visibilityPriority`).
+  There is also a system toolbar overflow menu that items can be placed
+  in (`ToolbarOverflowMenu`).
+- SwiftUI bar compression (iOS 27.1): a view can say what gives way when
+  bars are short of vertical space, the tool's own toolbar items or the
+  tab bar (`ToolbarVerticalCompressionBehavior`).
 - `TabViewStyle.sidebarAdaptable` (iOS 18, existing).
-
-SwiftUICore (`SwiftUICore.swiftmodule/arm64e-apple-ios.swiftinterface`):
-- `@available(anyAppleOS 27.1, *) public struct ReservedRegion : Equatable, Hashable, Identifiable, Sendable`
-  with `id`, `kind: ReservedRegion.Kind`, `frame: CGRect`,
-  `margins: EdgeInsets`, `isActive: Bool`; `Kind` has `occlusion` and
-  `division`; `QueryOptions` has `includeInactive`.
-- `GeometryProxy.reservedRegions(kind:options:layoutDirectionBehavior:) -> [ReservedRegion]`
-  (anyAppleOS 27.1; options default `[]`, direction default `.mirrors`).
-- `@available(anyAppleOS 27.1, *) public struct ArrangementView<Primary: View, Secondary: View> : View`
-  with `init(@ContentBuilder primary:, @ContentBuilder secondary:)`;
-  `View.arrangementViewStyle(_ style: some ArrangementViewStyle)`;
-  `ArrangementViewStyle.split` (`SplitArrangementViewStyle`, with
-  `axes(_:)`) and `.overlay` (`OverlayArrangementViewStyle`).
-
-UIKit (`UIKit.swiftmodule`): `UIView.ReservedRegion` (`occlusion`,
-`division`, `includeInactive`), `UIView.reservedRegions(kind:options:)`,
-`UIArrangementViewController` with `UISplitArrangement` and
-`UIOverlayArrangement`; `UIKit/Headers/UIViewReservedRegion.h`.
+- Reserved regions (iOS 27.1): geometry can report the parts of the
+  display that content should avoid, either a fold that divides it or an
+  area that covers it (`ReservedRegion`, kinds `division` and
+  `occlusion`). Each region has a frame, margins and an active flag;
+  inactive regions can be included on request.
+- Arrangement view (iOS 27.1): places a primary and a secondary view
+  either split side by side or as an overlay (`ArrangementView`, with
+  split and overlay styles).
+- UIKit has equivalents of reserved regions and of the arrangement view.
 
 ### Simulators
 
-- Device types include `iPhone Duo` (`com.apple.CoreSimulator.SimDeviceType.iPhone-Duo`).
-  Runtimes: iOS 26.5, iOS 27.0, iOS 27.2 (24B8117) and a Duo runtime
-  iOS 27.2 (24B91016s, `com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4`).
-- Created "Penknife iPhone Duo" on the Duo runtime:
-  `802A4D63-25B9-4324-98A3-E79CBE0512DC`. Gate step 3 runs the app tests
-  on it.
+- The simulator list has an iPhone Duo device type and a separate iPhone
+  Duo runtime of iOS 27.2, alongside the iOS 26.5, 27.0 and 27.2 runtimes.
+- Created a "Penknife iPhone Duo" simulator on the Duo runtime. Gate step 3
+  runs the app tests on it.
 - iOS 26 floor: iPhone 18 Pro cannot run iOS 26.5 (simctl: "Incompatible
   device"), so the floor build uses the existing iPhone 17 Pro, iOS 26.5.
 
@@ -390,8 +378,7 @@ Commit: `feat(layout): split input and output on wide displays`, e2457bf.
 
 ### API
 
-`ArrangementView(primary:secondary:)` with `.arrangementViewStyle(.split)`
-(SwiftUICore, `@available(anyAppleOS 27.1, *)`; declarations quoted in
+`ArrangementView` with the split style (iOS 27.1; summarized in
 Phase 0). It is used inside the tool screen, which already sits in the
 navigation container's detail; it never wraps a `NavigationStack` or
 `NavigationSplitView`.
@@ -459,17 +446,17 @@ classification and the activation rule are unchanged.
 | 4 Toolbars and side bars | done | 7bb9fd3 | `.visibilityPriority` (high for primary and Done, low for Clear All) through `toolbar(overflowing:_:)`; Clear All as a Label with `trash`; Image Tools share actions in one `ToolbarItemGroup`; `.prefersToolbarItems` on tool screens | Duo UI tests drive the side bar (tabs, back button) | `ToolbarOverflowMenu` not used: the system overflow menu is enough, and there is no custom menu to move into it |
 | 5 Input beside output | done (Text Tools only) | e2457bf | Text Tools shows input and result in an `ArrangementView` (split) on regular width with iOS 27.1; one column otherwise | `testTextToolsShowsInputBesideResultOnRegularWidth` (passes on Pro Max, skips where landscape is compact); catalog test checks the new hint | Link Cleaner (one link in, one link out; half-width columns wrap long links more) and the contrast checker (already result first; a split would separate the preview from its colors) |
 
-### SDK citations for every Duo API used
+### Duo APIs used
 
-All from the iOS 27.2 SDK in Xcode 27.2 (27B52), read from the module
-interfaces; each use has an iOS 26 path that keeps the old behavior.
+All from the iOS 27.2 SDK in Xcode 27.2; each use has an iOS 26 path that
+keeps the old behavior.
 
-| API | Declaration | Availability | Used in | iOS 26 path |
-|---|---|---|---|---|
-| `ToolbarItemVisibilityPriority` (`.high`, `.low`) and `ToolbarContent.visibilityPriority(_:)` | SwiftUI.swiftinterface: `public struct ToolbarItemVisibilityPriority : Hashable, Sendable`; `func visibilityPriority(_ priority: ToolbarItemVisibilityPriority) -> some ToolbarContent` | iOS 27.0 | PenknifeUI `ToolbarAdaptation.swift` (`PrioritizedToolbar`) | items added without a priority |
-| `ToolbarVerticalCompressionBehavior.prefersToolbarItems` and `View.toolbarVerticalCompressionBehavior(_:)` | SwiftUI.swiftinterface: `public struct ToolbarVerticalCompressionBehavior : Hashable, Sendable` | anyAppleOS 27.1 | PenknifeUI `prefersToolbarItemsOverTabBar()`, applied in `ToolScreenFactory.screen(for:)` | no modifier |
-| `ReservedRegion` (`kind` `.division`/`.occlusion`, `frame`, `margins`, `isActive`) and `GeometryProxy.reservedRegions(kind:options:layoutDirectionBehavior:)` | SwiftUICore.swiftinterface: `public struct ReservedRegion : Equatable, Hashable, Identifiable, Sendable` | anyAppleOS 27.1 | PenknifeUI `ReservedRegionLayout.swift` (`keepsClearOfReservedRegions()`, `isDividedByFold(_:)`); QR code, Color Picker photo, PDF page grid | no padding; column count unchanged |
-| `ArrangementView(primary:secondary:)` and `.arrangementViewStyle(.split)` | SwiftUICore.swiftinterface: `public struct ArrangementView<Primary: View, Secondary: View> : View`; `SplitArrangementViewStyle` | anyAppleOS 27.1 | TextTools `TextToolsScreen` | one Form, as before |
+| API | Availability | Used in | iOS 26 path |
+|---|---|---|---|
+| Toolbar item visibility priority (high and low) | iOS 27.0 | PenknifeUI `ToolbarAdaptation.swift` (`PrioritizedToolbar`) | items added without a priority |
+| Vertical compression that prefers the toolbar items | iOS 27.1 | PenknifeUI `prefersToolbarItemsOverTabBar()`, applied in `ToolScreenFactory.screen(for:)` | no modifier |
+| Reserved regions (fold and covered areas) read from the view's geometry | iOS 27.1 | PenknifeUI `ReservedRegionLayout.swift` (`keepsClearOfReservedRegions()`, `isDividedByFold(_:)`); QR code, Color Picker photo, PDF page grid | no padding; column count unchanged |
+| Arrangement view, split style | iOS 27.1 | TextTools `TextToolsScreen` | one Form, as before |
 
 Standard APIs that Phase 3 relies on, from before iOS 26:
 `NavigationSplitView` (iOS 16), `SceneStorage` (iOS 14) and
