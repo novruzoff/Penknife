@@ -33,6 +33,9 @@ public enum ColorConversion {
 
     // MARK: - XYZ
 
+    // Matrices as given in CSS Color Module Level 4's color conversion
+    // sample code, https://www.w3.org/TR/css-color-4/. Copyright © 2026
+    // World Wide Web Consortium. See THIRD_PARTY_NOTICES.md.
     private static let sRGBToXYZ: [[Double]] = [
         [506_752.0 / 1_228_815, 87_881.0 / 245_763, 12_673.0 / 70_218],
         [87_098.0 / 409_605, 175_762.0 / 245_763, 12_673.0 / 175_545],
@@ -186,6 +189,10 @@ public enum ColorConversion {
         let hue = hsl.hue.truncatingRemainder(dividingBy: 360) + (hsl.hue < 0 ? 360 : 0)
         let s = min(max(hsl.saturation, 0), 1), l = min(max(hsl.lightness, 0), 1)
         // CSS Color 4, "Converting HSL colors to sRGB colors".
+        // Ported from the spec's sample function hslToRgb: material derived
+        // from CSS Color Module Level 4, https://www.w3.org/TR/css-color-4/.
+        // Copyright © 2026 World Wide Web Consortium. W3C Software and
+        // Document License, see THIRD_PARTY_NOTICES.md.
         func channel(_ n: Double) -> Double {
             let k = (n + hue / 30).truncatingRemainder(dividingBy: 12)
             let a = s * min(l, 1 - l)

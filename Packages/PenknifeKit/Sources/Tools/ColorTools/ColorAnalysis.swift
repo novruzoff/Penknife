@@ -13,6 +13,11 @@ public enum GamutMapping {
     /// OKLCH lightness and hue, lower chroma until clipping the result
     /// changes it by less than a just noticeable difference (deltaE OK
     /// 0.02), then clip. An sRGB color is returned unchanged.
+    ///
+    /// Derived from the algorithm in CSS Color Module Level 4,
+    /// https://www.w3.org/TR/css-color-4/. Copyright © 2026 World Wide Web
+    /// Consortium. W3C Software and Document License, see
+    /// THIRD_PARTY_NOTICES.md.
     public static func nearestSRGB(_ color: ColorValue) -> ColorValue {
         let srgb = ColorConversion.convert(color, to: .sRGB)
         if srgb.isInside(1e-4) { return srgb.clamped }
